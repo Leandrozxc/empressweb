@@ -1,0 +1,180 @@
+@import "./theme.css";
+
+/*
+ * EMPress and Co. — Global Editorial Base Styles
+ * Imports Tailwind CSS v4 + brand @theme tokens from ./theme.css.
+ */
+
+@layer base {
+  html {
+    background-color: var(--color-navy);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    scroll-padding-top: calc(var(--navbar-height) + 1rem);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    font-feature-settings: "kern" 1, "liga" 1;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100svh;
+    background-color: var(--color-ivory);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.65;
+    overflow-x: clip;
+  }
+
+  h1,
+  h2 {
+    font-family: var(--font-serif);
+    font-weight: 400;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  /* Crisp brand text selection */
+  ::selection {
+    background-color: var(--color-gold);
+    color: var(--color-navy);
+  }
+
+  /* Surface-aware focus ring: Antique Gold Ink on light, Signature Gold on dark sections */
+  [data-surface="dark"],
+  footer {
+    --focus-ring-color: var(--color-gold);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--focus-ring-color);
+    outline-offset: 2px;
+  }
+
+  /* Accessible form controls base */
+  input,
+  select,
+  textarea,
+  button {
+    font-family: inherit;
+  }
+
+  /* Subtle editorial scrollbar */
+  html {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(183, 161, 86, 0.5) transparent;
+  }
+
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background-color: rgba(183, 161, 86, 0.45);
+    border-radius: var(--radius-xs);
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(216, 171, 49, 0.72);
+  }
+
+  /* Respect user motion preferences: remove scroll & positional animations */
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer utilities {
+  /* Fluid vertical rhythm helpers */
+  .section-py-sm {
+    padding-block: var(--section-py-sm);
+  }
+
+  .section-py-md {
+    padding-block: var(--section-py-md);
+  }
+
+  .section-py-lg {
+    padding-block: var(--section-py-lg);
+  }
+
+  /* Tabular numerals for dates, dimensions, guest counts, and references */
+  .editorial-nums {
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+
+  /* Tactile button/link press response (Emil design-eng principle) */
+  .empress-press {
+    transition:
+      transform var(--duration-press) var(--ease-out),
+      background-color var(--duration-ui) var(--ease-out),
+      border-color var(--duration-ui) var(--ease-out),
+      color var(--duration-ui) var(--ease-out);
+  }
+
+  .empress-press:active {
+    transform: scale(0.97);
+  }
+
+  /* Editorial image hover lift — only on true pointer devices */
+  .empress-media-zoom {
+    transition: transform 420ms var(--ease-editorial);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .group:hover .empress-media-zoom {
+      transform: scale(1.03);
+    }
+  }
+
+  /* Subtle gold eyebrow rule prefix */
+  .eyebrow-rule {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .eyebrow-rule::before {
+    content: "";
+    display: inline-block;
+    width: 1.5rem;
+    height: 1px;
+    background-color: currentColor;
+    opacity: 0.7;
+  }
+
+  /* Crisp hairline divider for dark and light sections */
+  .hairline-light {
+    border-color: var(--color-border-light);
+  }
+
+  .hairline-dark {
+    border-color: var(--color-border-dark);
+  }
+
+  .hairline-gold {
+    border-color: var(--color-border-dark-gold);
+  }
+}
