@@ -1,0 +1,2 @@
+[functions.submit-booking-inquiry]
+verify_jwt = false
