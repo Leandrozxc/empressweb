@@ -1,0 +1,132 @@
+@import "tailwindcss";
+
+/*
+ * EMPress and Co. — Design System Tokens (Tailwind CSS v4)
+ * Minimalist premium photobooth studio — Cebu, Philippines.
+ *
+ * Strictly governed by docs/DESIGN_SYSTEM.md.
+ * Never introduce unapproved gradients, glassmorphism tints, or SaaS shadows.
+ */
+
+@theme {
+  /* -------------------------------------------------------------------------
+   * Brand Palette (Non-Negotiable Core)
+   * ---------------------------------------------------------------------- */
+  --color-navy: #031d3e;           /* Midnight Navy — primary dark surface */
+  --color-navy-royal: #042856;     /* Royal Navy — secondary dark surface */
+  --color-navy-elevated: #063063;  /* Elevated Navy — subtle dark hover/card */
+  --color-gold: #d8ab31;           /* Signature Gold — primary restrained accent */
+  --color-gold-hover: #e2bb4d;     /* Champagne Lift — gold CTA hover on dark */
+  --color-gold-press: #c79b26;     /* Burnished Gold — gold CTA active/press */
+  --color-gold-muted: #b7a156;     /* Muted Gold — hairlines, dark-surface meta */
+  --color-gold-ink: #7c6522;       /* Antique Gold Ink — WCAG AA gold text on light */
+  --color-ivory: #f8fcf7;          /* Soft White — primary light editorial canvas */
+  --color-ivory-alt: #eef3ec;      /* Linen Tint — subtle light section alternation */
+
+  /* -------------------------------------------------------------------------
+   * Editorial Ink Tokens (WCAG 2.1 Verified)
+   * ---------------------------------------------------------------------- */
+  --color-ink: #031d3e;                  /* Primary text on light (16.22:1 AAA) */
+  --color-ink-secondary: #3f4e62;        /* Body prose on light (8.18:1 AAA) */
+  --color-ink-muted: #56657a;            /* Metadata / captions on light (5.73:1 AA) */
+  --color-ink-on-dark: #f8fcf7;          /* Primary text on dark (16.22:1 AAA) */
+  --color-ink-on-dark-muted: #c9d2dc;    /* Body prose on dark (11.00:1 AAA) */
+  --color-ink-on-dark-subtle: #8f9eb2;   /* Captions / hints on dark (6.17:1 AA) */
+
+  /* -------------------------------------------------------------------------
+   * Hairline Border Tokens
+   * ---------------------------------------------------------------------- */
+  --color-border-light: rgba(3, 29, 62, 0.12);
+  --color-border-light-strong: rgba(3, 29, 62, 0.24);
+  --color-border-dark: rgba(248, 252, 247, 0.14);
+  --color-border-dark-gold: rgba(183, 161, 86, 0.34);
+  --color-border-gold: rgba(216, 171, 49, 0.65);
+
+  /* -------------------------------------------------------------------------
+   * Semantic Feedback Tokens (Light & Dark Pairs, WCAG AA+)
+   * ---------------------------------------------------------------------- */
+  --color-success-light: #245940;        /* 7.86:1 AAA on Soft White */
+  --color-success-dark: #8fd1b0;         /* 9.54:1 AAA on Midnight Navy */
+  --color-error-light: #a42d35;          /* 6.74:1 AA on Soft White */
+  --color-error-dark: #f2a6ac;           /* 8.67:1 AAA on Midnight Navy */
+  --color-warning-light: #8a5e14;        /* 5.49:1 AA on Soft White */
+  --color-warning-dark: #e5bf5d;         /* 9.56:1 AAA on Midnight Navy */
+
+  /* -------------------------------------------------------------------------
+   * Typography
+   * ---------------------------------------------------------------------- */
+  --font-serif: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --font-sans: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+  /* Fluid Editorial Display Scale (semantic names avoid overriding default text-sm/base) */
+  --text-display: clamp(2.75rem, 6.2vw, 5.25rem);
+  --text-display--line-height: 1.03;
+  --text-display--letter-spacing: -0.02em;
+
+  --text-h1: clamp(2.25rem, 4.4vw, 3.75rem);
+  --text-h1--line-height: 1.08;
+  --text-h1--letter-spacing: -0.015em;
+
+  --text-h2: clamp(1.875rem, 3.2vw, 2.875rem);
+  --text-h2--line-height: 1.14;
+  --text-h2--letter-spacing: -0.012em;
+
+  --text-h3: clamp(1.375rem, 2vw, 1.875rem);
+  --text-h3--line-height: 1.24;
+  --text-h3--letter-spacing: -0.008em;
+
+  --text-lead: clamp(1.0625rem, 1.25vw, 1.1875rem);
+  --text-lead--line-height: 1.65;
+
+  --text-eyebrow: 0.6875rem;
+  --text-eyebrow--line-height: 1.2;
+  --text-eyebrow--letter-spacing: 0.22em;
+
+  /* -------------------------------------------------------------------------
+   * Layout & Container Widths (matches Container size prop)
+   * ---------------------------------------------------------------------- */
+  --container-narrow: 48rem;   /* 768px  — prose, booking form, about story */
+  --container-default: 72rem;  /* 1152px — standard editorial grids */
+  --container-wide: 82rem;     /* 1312px — hero, featured gallery, footer */
+
+  /* -------------------------------------------------------------------------
+   * Crisp Editorial Border Radii (2px–4px max, never pill-card SaaS)
+   * ---------------------------------------------------------------------- */
+  --radius-none: 0px;
+  --radius-xs: 2px;
+  --radius-sm: 3px;
+  --radius-md: 4px;
+
+  /* -------------------------------------------------------------------------
+   * Motion Easing Curves (strong custom curves, never ease-in on UI)
+   * ---------------------------------------------------------------------- */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* -------------------------------------------------------------------------
+   * Elevation (minimal — rely on hairline borders over heavy shadows)
+   * ---------------------------------------------------------------------- */
+  --shadow-none: 0 0 #0000;
+  --shadow-hairline: 0 1px 0 0 rgba(3, 29, 62, 0.08);
+  --shadow-lightbox: 0 24px 64px -16px rgba(3, 29, 62, 0.55);
+}
+
+:root {
+  /* Vertical section rhythm */
+  --section-py-sm: clamp(3.5rem, 6vw, 5rem);
+  --section-py-md: clamp(4.5rem, 8vw, 7rem);
+  --section-py-lg: clamp(5.5rem, 10vw, 8.75rem);
+
+  /* Header dimensions */
+  --navbar-height: 4.75rem;
+
+  /* Motion durations (UI <= 300ms; editorial reveals 550ms max) */
+  --duration-press: 140ms;
+  --duration-ui: 200ms;
+  --duration-panel: 280ms;
+  --duration-reveal: 520ms;
+
+  /* Surface-adaptive focus ring (overrides to Signature Gold on dark surfaces) */
+  --focus-ring-color: var(--color-gold-ink);
+}

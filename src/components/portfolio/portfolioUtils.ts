@@ -1,0 +1,56 @@
+import type { LightboxItem } from '@/components/ui/Lightbox';
+import type { PortfolioEvent } from '@/types';
+
+export function formatEventDate(dateStr?: string | null): string | null {
+  if (!dateStr) return null;
+  const parsed = new Date(`${dateStr}T00:00:00`);
+  if (Number.isNaN(parsed.getTime())) return dateStr;
+  return parsed.toLocaleDateString('en-US', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+  });
+}
+
+/**
+ * Flattens all displayable photos across events (falling back to coverImageUrl
+ * when an event has a cover photo but empty `photos` array) for the Lightbox.
+ */
+export function buildLightboxItems(events: PortfolioEvent[]): {
+  items: LightboxItem[];
+  startIndexByEventId: Record<string, number>;
+} {
+  const items: LightboxItem[] = [];
+  const startIndexByEventId: Record<string, number> = {};
+
+  for (const event of events) {
+    if (event.photos.length > 0) {
+      startIndexByEventId[event.id] = items.length;
+      const ordered = [...event.photos].sort(
+        (a, b) => a.displayOrder - b.displayOrder,
+      );
+      for (const photo of ordered) {
+        items.push({
+          id: photo.id,
+          url: photo.url,
+          altText: photo.altText || `${event.title} — ${event.category}`,
+          eventTitle: event.title,
+          category: event.category,
+          eventDate: event.eventDate,
+        });
+      }
+    } else if (event.coverImageUrl) {
+      startIndexByEventId[event.id] = items.length;
+      items.push({
+        id: `${event.id}-cover`,
+        url: event.coverImageUrl,
+        altText: `${event.title} — ${event.category}`,
+        eventTitle: event.title,
+        category: event.category,
+        eventDate: event.eventDate,
+      });
+    }
+  }
+
+  return { items, startIndexByEventId };
+}

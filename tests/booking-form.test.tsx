@@ -1,0 +1,307 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { BookPage } from '@/pages/BookPage';
+import { bookingInquirySchema } from '@/hooks/useBookingForm';
+import { submitBookingInquiry } from '@/services/bookingService';
+
+vi.mock('@/services/bookingService', () => ({
+  submitBookingInquiry: vi.fn(),
+}));
+
+const mockedSubmit = vi.mocked(submitBookingInquiry);
+
+function getFutureIsoDate(daysAhead = 30): string {
+  const date = new Date();
+  date.setDate(date.getDate() + daysAhead);
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+function getPastIsoDate(daysAgo = 5): string {
+  const date = new Date();
+  date.setDate(date.getDate() - daysAgo);
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+function renderBookPage() {
+  return render(
+    <MemoryRouter>
+      <BookPage />
+    </MemoryRouter>,
+  );
+}
+
+function fillValidForm(overrides?: Partial<Record<string, string>>) {
+  const values = {
+    clientName: 'Alex Reyes',
+    contactInfo: 'alex@example.test',
+    eventName: 'Annual Campus Summit',
+    eventType: 'University Events',
+    eventDate: getFutureIsoDate(21),
+    expectedGuests: '120',
+    eventLocation: 'Cebu City Hall Annex',
+    preferredService: '2×6 Print Strip Package',
+    additionalRequirements: 'Custom university crest header',
+    ...overrides,
+  };
+
+  fireEvent.change(screen.getByLabelText(/full name/i), {
+    target: { value: values.clientName },
+  });
+  fireEvent.change(screen.getByLabelText(/email, phone, or handle/i), {
+    target: { value: values.contactInfo },
+  });
+  fireEvent.change(screen.getByLabelText(/event name/i), {
+    target: { value: values.eventName },
+  });
+  fireEvent.change(screen.getByLabelText(/event type/i), {
+    target: { value: values.eventType },
+  });
+  fireEvent.change(screen.getByLabelText(/event date/i), {
+    target: { value: values.eventDate },
+  });
+  fireEvent.change(screen.getByLabelText(/expected guests/i), {
+    target: { value: values.expectedGuests },
+  });
+  fireEvent.change(screen.getByLabelText(/venue \/ city in cebu/i), {
+    target: { value: values.eventLocation },
+  });
+  fireEvent.change(screen.getByLabelText(/preferred service/i), {
+    target: { value: values.preferredService },
+  });
+  fireEvent.change(screen.getByLabelText(/additional requirements/i), {
+    target: { value: values.additionalRequirements },
+  });
+
+  return values;
+}
+
+describe('BookPage Inquiry Form', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('renders all 9 inquiry fields and zero payment/card inputs', () => {
+    renderBookPage();
+
+    expect(screen.getByLabelText(/full name/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/email, phone, or handle/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/event name/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/event type/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/event date/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/expected guests/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/venue \/ city in cebu/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/preferred service/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/additional requirements/i)).toBeInTheDocument();
+
+    // Ensure zero payment / credit card / checkout fields exist
+    const form = screen.getByRole('button', { name: /submit inquiry/i }).closest('form')!;
+    const inputs = Array.from(form.querySelectorAll('input, select, textarea'));
+    inputs.forEach((el) => {
+      const id = (el.getAttribute('id') ?? '').toLowerCase();
+      const name = (el.getAttribute('name') ?? '').toLowerCase();
+      const ac = (el.getAttribute('autocomplete') ?? '').toLowerCase();
+      expect(id).not.toMatch(/card|cvv|cvc|expir|billing|payment|gcash|paypal|stripe/);
+      expect(name).not.toMatch(/card|cvv|cvc|expir|billing|payment|gcash|paypal|stripe/);
+      expect(ac).not.toMatch(/cc-/);
+    });
+    expect(screen.getByText(/no payment is collected online/i)).toBeInTheDocument();
+  });
+
+  it('shows validation errors for all 8 required fields on empty submit and does not call submitBookingInquiry', async () => {
+    renderBookPage();
+
+    fireEvent.click(screen.getByRole('button', { name: /submit inquiry/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/please enter your full name\./i)).toBeInTheDocument();
+    });
+    expect(
+      screen.getByText(/please enter an email address, phone number, or messaging handle\./i),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/please enter the event name or occasion\./i)).toBeInTheDocument();
+    expect(screen.getByText(/please select an event type\./i)).toBeInTheDocument();
+    expect(screen.getByText(/please select a valid event date\./i)).toBeInTheDocument();
+    expect(screen.getByText(/please enter the venue or city in cebu\./i)).toBeInTheDocument();
+    expect(screen.getByText(/please enter an estimated guest count\./i)).toBeInTheDocument();
+    expect(screen.getByText(/please select a preferred service option\./i)).toBeInTheDocument();
+
+    expect(mockedSubmit).not.toHaveBeenCalled();
+  });
+
+  it('rejects additionalRequirements longer than 1500 characters', async () => {
+    renderBookPage();
+
+    fillValidForm({ additionalRequirements: 'a'.repeat(1501) });
+    fireEvent.click(screen.getByRole('button', { name: /submit inquiry/i }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(/additional notes must be 1,500 characters or fewer\./i),
+      ).toBeInTheDocument();
+    });
+    expect(mockedSubmit).not.toHaveBeenCalled();
+  });
+
+  it('rejects expectedGuests <= 0, > 5000, and non-integers', async () => {
+    renderBookPage();
+
+    fillValidForm({ expectedGuests: '0' });
+    fireEvent.click(screen.getByRole('button', { name: /submit inquiry/i }));
+    await waitFor(() => {
+      expect(screen.getByText(/guest count must be at least 1\./i)).toBeInTheDocument();
+    });
+
+    fireEvent.change(screen.getByLabelText(/expected guests/i), { target: { value: '-10' } });
+    fireEvent.click(screen.getByRole('button', { name: /submit inquiry/i }));
+    await waitFor(() => {
+      expect(screen.getByText(/guest count must be at least 1\./i)).toBeInTheDocument();
+    });
+
+    fireEvent.change(screen.getByLabelText(/expected guests/i), { target: { value: '5001' } });
+    fireEvent.click(screen.getByRole('button', { name: /submit inquiry/i }));
+    await waitFor(() => {
+      expect(
+        screen.getByText(/please enter a guest count of 5,000 or fewer\./i),
+      ).toBeInTheDocument();
+    });
+
+    fireEvent.change(screen.getByLabelText(/expected guests/i), { target: { value: '25.5' } });
+    fireEvent.click(screen.getByRole('button', { name: /submit inquiry/i }));
+    await waitFor(() => {
+      expect(screen.getByText(/guest count must be a whole number\./i)).toBeInTheDocument();
+    });
+
+    expect(mockedSubmit).not.toHaveBeenCalled();
+  });
+
+  it('rejects past and invalid calendar rollover eventDates', async () => {
+    renderBookPage();
+
+    fillValidForm({ eventDate: getPastIsoDate(3) });
+    fireEvent.click(screen.getByRole('button', { name: /submit inquiry/i }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(/please choose a valid future event date \(or today\)\./i),
+      ).toBeInTheDocument();
+    });
+    expect(mockedSubmit).not.toHaveBeenCalled();
+
+    // Non-existent calendar date (Feb 31) must be rejected by schema instead of rolling over to March
+    const rolloverCheck = bookingInquirySchema.safeParse({
+      clientName: 'Alex Reyes',
+      contactInfo: 'alex@example.test',
+      eventName: 'Annual Campus Summit',
+      eventType: 'University Events',
+      eventDate: '2099-02-31',
+      eventLocation: 'Cebu City Hall Annex',
+      expectedGuests: 120,
+      preferredService: '2×6 Print Strip Package',
+    });
+    expect(rolloverCheck.success).toBe(false);
+    if (!rolloverCheck.success) {
+      expect(rolloverCheck.error.flatten().fieldErrors.eventDate).toContain(
+        'Please choose a valid future event date (or today).',
+      );
+    }
+  });
+
+  it('submits valid inquiry and renders honest local-preview confirmation with reference ID', async () => {
+    mockedSubmit.mockResolvedValue({
+      success: true,
+      mode: 'local-preview',
+      referenceId: 'PREVIEW-261226-ABC123',
+      message: 'Preview mode is active: your inquiry passed validation, but was not saved.',
+    });
+
+    renderBookPage();
+    const values = fillValidForm();
+
+    fireEvent.click(screen.getByRole('button', { name: /submit inquiry/i }));
+
+    await waitFor(() => {
+      expect(mockedSubmit).toHaveBeenCalledWith({
+        clientName: values.clientName,
+        contactInfo: values.contactInfo,
+        eventName: values.eventName,
+        eventType: values.eventType,
+        eventDate: values.eventDate,
+        eventLocation: values.eventLocation,
+        expectedGuests: 120,
+        preferredService: values.preferredService,
+        additionalRequirements: values.additionalRequirements,
+      });
+    });
+
+    const status = await screen.findByRole('status');
+    expect(status).toHaveTextContent(/preview mode submission/i);
+    expect(status).toHaveTextContent('PREVIEW-261226-ABC123');
+    expect(status).toHaveTextContent(/no live booking record was saved/i);
+    expect(status).toHaveTextContent(/no email was sent/i);
+
+    // Clicking "Submit Another Inquiry" returns to the empty form
+    fireEvent.click(screen.getByRole('button', { name: /submit another inquiry/i }));
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /submit inquiry/i })).toBeInTheDocument();
+    });
+    expect(screen.getByLabelText(/full name/i)).toHaveValue('');
+    expect(screen.getByLabelText(/preferred service/i)).toHaveValue('');
+    expect(screen.getByLabelText(/event type/i)).toHaveValue('');
+  });
+
+  it('renders live edge-function confirmation state with reference ID', async () => {
+    mockedSubmit.mockResolvedValue({
+      success: true,
+      mode: 'edge-function',
+      referenceId: 'EMP-261226-99AA11',
+      message: 'Thank you for inquiring with EMPress and Co. Your request has been received.',
+    });
+
+    renderBookPage();
+    fillValidForm();
+
+    fireEvent.click(screen.getByRole('button', { name: /submit inquiry/i }));
+
+    const status = await screen.findByRole('status');
+    expect(status).toHaveTextContent(/inquiry received/i);
+    expect(status).toHaveTextContent('EMP-261226-99AA11');
+    expect(status).not.toHaveTextContent(/preview mode/i);
+  });
+
+  it('renders error banner on failed submission and supports retry', async () => {
+    mockedSubmit
+      .mockResolvedValueOnce({
+        success: false,
+        mode: 'edge-function',
+        message: 'Temporary service error. Please try again.',
+      })
+      .mockResolvedValueOnce({
+        success: true,
+        mode: 'edge-function',
+        referenceId: 'EMP-261226-RETRY1',
+        message: 'Your inquiry has been received.',
+      });
+
+    renderBookPage();
+    fillValidForm();
+
+    fireEvent.click(screen.getByRole('button', { name: /submit inquiry/i }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(/we couldn’t submit your inquiry/i);
+    expect(alert).toHaveTextContent(/temporary service error/i);
+
+    fireEvent.click(screen.getByRole('button', { name: /retry/i }));
+
+    const status = await screen.findByRole('status');
+    expect(status).toHaveTextContent('EMP-261226-RETRY1');
+    expect(mockedSubmit).toHaveBeenCalledTimes(2);
+  });
+});
