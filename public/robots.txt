@@ -1,0 +1,9 @@
+# EMPress and Co. — robots.txt
+# Allow search engines to crawl all public pages.
+
+User-agent: *
+Allow: /
+
+# TODO (Domain Launch): Uncomment and replace with your registered production domain.
+# Example:
+# Sitemap: https://example.com/sitemap.xml
