@@ -13,11 +13,30 @@ export default defineConfig({
   build: {
     rollupOptions: {
       output: {
-        manualChunks: {
-          'react-vendor': ['react', 'react-dom', 'react-router-dom'],
-          motion: ['motion'],
-          supabase: ['@supabase/supabase-js'],
-          forms: ['react-hook-form', '@hookform/resolvers', 'zod'],
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return;
+          if (
+            /node_modules[\\/](motion|framer-motion|motion-dom|motion-utils)[\\/]/.test(
+              id
+            )
+          ) {
+            return 'motion';
+          }
+          if (
+            /node_modules[\\/](react|react-dom|react-router|react-router-dom|scheduler)[\\/]/.test(
+              id
+            )
+          ) {
+            return 'react-vendor';
+          }
+          if (/node_modules[\\/]@supabase[\\/]/.test(id)) {
+            return 'supabase';
+          }
+          if (
+            /node_modules[\\/](react-hook-form|@hookform|zod)[\\/]/.test(id)
+          ) {
+            return 'forms';
+          }
         },
       },
     },

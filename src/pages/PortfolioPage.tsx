@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { motion, useReducedMotion } from 'motion/react';
 import { AlertCircle, RotateCw } from 'lucide-react';
 import { usePortfolio } from '@/hooks/usePortfolio';
@@ -26,10 +27,48 @@ const FILTER_OPTIONS: readonly PortfolioFilter[] = [
 
 const TAB_EASE = [0.23, 1, 0.32, 1] as const;
 
+function parseCategoryParam(value: string | null): PortfolioFilter {
+  if (!value) return 'All';
+  return (PORTFOLIO_CATEGORIES as readonly string[]).includes(value)
+    ? (value as PortfolioFilter)
+    : 'All';
+}
+
 export function PortfolioPage() {
   const prefersReducedMotion = useReducedMotion();
-  const { events, filter, setFilter, isLoading, error, reload } = usePortfolio();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const filter = parseCategoryParam(searchParams.get('category'));
+  const { events, isLoading, error, source, reload } = usePortfolio({ filter });
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const [hasSeenLiveEvents, setHasSeenLiveEvents] = useState(false);
+
+  useEffect(() => {
+    const previousTitle = document.title;
+    document.title = 'Portfolio — EMPress and Co.';
+    return () => {
+      document.title = previousTitle;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (source === 'supabase' && events.length > 0 && !hasSeenLiveEvents) {
+      setHasSeenLiveEvents(true);
+    }
+  }, [source, events.length, hasSeenLiveEvents]);
+
+  function handleFilterChange(nextFilter: PortfolioFilter) {
+    closeLightbox();
+    const nextParams = new URLSearchParams(searchParams);
+    if (nextFilter === 'All') {
+      nextParams.delete('category');
+    } else {
+      nextParams.set('category', nextFilter);
+    }
+    setSearchParams(nextParams, { replace: true });
+  }
+
+  const detailQuery =
+    filter === 'All' ? '' : `?category=${encodeURIComponent(filter)}`;
 
   const filteredCuratedDocs = useMemo(
     () =>
@@ -39,12 +78,15 @@ export function PortfolioPage() {
     [filter],
   );
 
-  // Use live Supabase events when populated; fall back seamlessly to curated local archives
+  // Use live Supabase events when populated; fall back to curated local archives
+  // only when unconfigured or when Supabase has no published live events.
   const displayedEvents = useMemo(() => {
+    if (isLoading || error) return [];
     if (events.length > 0) return events;
-    if (!isLoading && !error) return filteredCuratedDocs;
+    if (source === 'unconfigured') return filteredCuratedDocs;
+    if (source === 'supabase' && !hasSeenLiveEvents) return filteredCuratedDocs;
     return [];
-  }, [events, isLoading, error, filteredCuratedDocs]);
+  }, [events, isLoading, error, source, hasSeenLiveEvents, filteredCuratedDocs]);
 
   const filteredSoftCopies = useMemo(
     () =>
@@ -104,50 +146,57 @@ export function PortfolioPage() {
       {/* Sticky underline category filter strip */}
       <div className="sticky top-[var(--navbar-height)] z-30 border-b border-border-light bg-ivory">
         <Container size="wide">
-          <div
-            role="tablist"
-            aria-label="Filter portfolio by event category"
-            className="flex gap-6 overflow-x-auto sm:gap-8"
-          >
-            {FILTER_OPTIONS.map((option) => {
-              const isActive = filter === option;
-              return (
-                <button
-                  key={option}
-                  type="button"
-                  role="tab"
-                  aria-selected={isActive}
-                  onClick={() => {
-                    closeLightbox();
-                    setFilter(option);
-                  }}
-                  className={cn(
-                    'relative shrink-0 cursor-pointer whitespace-nowrap py-4 font-sans text-xs font-medium uppercase tracking-[0.14em] transition-colors duration-200',
-                    isActive
-                      ? 'text-navy'
-                      : 'text-ink-muted hover:text-navy',
-                  )}
-                >
-                  {option}
-                  {isActive ? (
-                    prefersReducedMotion ? (
-                      <span
-                        aria-hidden="true"
-                        className="absolute inset-x-0 bottom-0 h-[2px] bg-gold"
-                      />
-                    ) : (
-                      <motion.span
-                        layoutId="portfolio-filter-indicator"
-                        transition={{ duration: 0.2, ease: TAB_EASE }}
-                        aria-hidden="true"
-                        className="absolute inset-x-0 bottom-0 h-[2px] bg-gold"
-                      />
-                    )
-                  ) : null}
-                </button>
-              );
-            })}
+          <div className="relative">
+            <div
+              role="group"
+              aria-label="Filter portfolio by event category"
+              className="flex gap-6 overflow-x-auto pr-10 [scrollbar-width:none] sm:gap-8 sm:pr-0 [&::-webkit-scrollbar]:hidden"
+            >
+              {FILTER_OPTIONS.map((option) => {
+                const isActive = filter === option;
+                return (
+                  <button
+                    key={option}
+                    type="button"
+                    aria-pressed={isActive}
+                    onClick={() => handleFilterChange(option)}
+                    className={cn(
+                      'relative shrink-0 cursor-pointer whitespace-nowrap py-4 font-sans text-xs font-medium uppercase tracking-[0.14em] transition-colors duration-200',
+                      isActive
+                        ? 'text-navy'
+                        : 'text-ink-muted hover:text-navy',
+                    )}
+                  >
+                    {option}
+                    {isActive ? (
+                      prefersReducedMotion ? (
+                        <span
+                          aria-hidden="true"
+                          className="absolute inset-x-0 bottom-0 h-[2px] bg-gold"
+                        />
+                      ) : (
+                        <motion.span
+                          layoutId="portfolio-filter-indicator"
+                          transition={{ duration: 0.2, ease: TAB_EASE }}
+                          aria-hidden="true"
+                          className="absolute inset-x-0 bottom-0 h-[2px] bg-gold"
+                        />
+                      )
+                    ) : null}
+                  </button>
+                );
+              })}
+            </div>
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-ivory to-transparent sm:hidden"
+            />
           </div>
+          <p className="sr-only" aria-live="polite" aria-atomic="true">
+            {!isLoading && !error
+              ? `Showing ${displayedEvents.length} ${displayedEvents.length === 1 ? 'event documentation' : 'event documentations'} and ${filteredSoftCopies.length} ${filteredSoftCopies.length === 1 ? 'soft copy' : 'soft copies'}${filter === 'All' ? '' : ` in ${filter}`}.`
+              : ''}
+          </p>
         </Container>
       </div>
 
@@ -230,7 +279,10 @@ export function PortfolioPage() {
                   delay={Math.min(index * 0.04, 0.2)}
                   className="h-full"
                 >
-                  <PortfolioCard event={event} />
+                  <PortfolioCard
+                    event={event}
+                    to={`/portfolio/${event.slug}${detailQuery}`}
+                  />
                 </Reveal>
               ))}
             </div>
@@ -251,7 +303,7 @@ export function PortfolioPage() {
                   type="button"
                   variant="outline-dark"
                   size="sm"
-                  onClick={() => setFilter('All')}
+                  onClick={() => handleFilterChange('All')}
                 >
                   View All Categories
                 </Button>
@@ -301,7 +353,7 @@ export function PortfolioPage() {
                   type="button"
                   variant="outline-dark"
                   size="sm"
-                  onClick={() => setFilter('All')}
+                  onClick={() => handleFilterChange('All')}
                 >
                   View All Categories
                 </Button>

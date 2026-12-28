@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { MotionConfig } from 'motion/react';
 import { PageShell } from '@/components/layout/PageShell';
 import { ScrollToTop } from '@/components/layout/ScrollToTop';
+import { ErrorBoundary } from '@/components/ui/ErrorBoundary';
 import { HomePage } from '@/pages/HomePage';
 
 const PortfolioPage = lazy(() =>
@@ -43,17 +44,19 @@ export function App() {
       <BrowserRouter>
         <ScrollToTop />
         <PageShell>
-          <Suspense fallback={<RouteFallback />}>
-            <Routes>
-              <Route path="/" element={<HomePage />} />
-              <Route path="/portfolio" element={<PortfolioPage />} />
-              <Route path="/portfolio/:slug" element={<EventDocumentationPage />} />
-              <Route path="/services" element={<ServicesPage />} />
-              <Route path="/about" element={<AboutPage />} />
-              <Route path="/book" element={<BookPage />} />
-              <Route path="*" element={<Navigate to="/" replace />} />
-            </Routes>
-          </Suspense>
+          <ErrorBoundary>
+            <Suspense fallback={<RouteFallback />}>
+              <Routes>
+                <Route path="/" element={<HomePage />} />
+                <Route path="/portfolio" element={<PortfolioPage />} />
+                <Route path="/portfolio/:slug" element={<EventDocumentationPage />} />
+                <Route path="/services" element={<ServicesPage />} />
+                <Route path="/about" element={<AboutPage />} />
+                <Route path="/book" element={<BookPage />} />
+                <Route path="*" element={<Navigate to="/" replace />} />
+              </Routes>
+            </Suspense>
+          </ErrorBoundary>
         </PageShell>
       </BrowserRouter>
     </MotionConfig>

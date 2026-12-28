@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { App } from '@/App';
+import { ErrorBoundary } from '@/components/ui/ErrorBoundary';
+import { Footer } from '@/components/layout/Footer';
 
 vi.mock('@/services/portfolioService', () => ({
   fetchPublishedPortfolioEvents: vi.fn().mockResolvedValue({
@@ -9,6 +12,10 @@ vi.mock('@/services/portfolioService', () => ({
   }),
   fetchFeaturedPortfolioEvents: vi.fn().mockResolvedValue({
     events: [],
+    source: 'unconfigured',
+  }),
+  fetchPortfolioEventBySlug: vi.fn().mockResolvedValue({
+    event: null,
     source: 'unconfigured',
   }),
 }));
@@ -307,5 +314,126 @@ describe('Routing & Navigation', () => {
     await waitFor(() => {
       expect(screen.getByText(/moments in/i)).toBeInTheDocument();
     });
+  });
+
+  it('ErrorBoundary renders branded fallback with Reload and Back to Home controls when a child throws', () => {
+    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    function BrokenChild(): never {
+      throw new Error('Test render boom');
+    }
+
+    render(
+      <ErrorBoundary>
+        <BrokenChild />
+      </ErrorBoundary>,
+    );
+
+    const alert = screen.getByRole('alert');
+    expect(alert).toHaveTextContent(/something went wrong/i);
+    expect(
+      screen.getByRole('heading', {
+        level: 1,
+        name: /we hit an unexpected\s*interruption\./i,
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /reload page/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /back to home/i })).toBeInTheDocument();
+
+    consoleErrorSpy.mockRestore();
+  });
+
+  it('Navbar traps focus inside mobile drawer, restores focus on Escape/close, toggles aria-controls, and sets aria-current="page" on /book', async () => {
+    renderAtRoute('/book');
+
+    expect(
+      await screen.findByRole(
+        'heading',
+        { level: 1, name: /reserve your\s*date\./i },
+        { timeout: 5000 },
+      ),
+    ).toBeInTheDocument();
+
+    const desktopNav = screen.getByRole('navigation', { name: /primary navigation/i });
+    expect(within(desktopNav).getByRole('link', { name: 'Book Us' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+
+    const openBtn = screen.getByRole('button', { name: /open navigation menu/i });
+    expect(openBtn).not.toHaveAttribute('aria-controls');
+
+    fireEvent.click(openBtn);
+    const dialog = screen.getByRole('dialog', { name: /mobile navigation/i });
+    expect(openBtn).toHaveAttribute('aria-controls', 'mobile-navigation-drawer');
+
+    const focusable = Array.from(
+      dialog.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      ),
+    );
+    expect(focusable.length).toBeGreaterThanOrEqual(2);
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+
+    // Shift+Tab from first wraps to last
+    first.focus();
+    fireEvent.keyDown(window, { key: 'Tab', shiftKey: true });
+    expect(last).toHaveFocus();
+
+    // Tab from last wraps to first
+    last.focus();
+    fireEvent.keyDown(window, { key: 'Tab' });
+    expect(first).toHaveFocus();
+
+    // Close via Escape restores focus to openBtn
+    fireEvent.keyDown(window, { key: 'Escape' });
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog', { name: /mobile navigation/i })).not.toBeInTheDocument();
+    });
+    expect(openBtn).toHaveFocus();
+    expect(openBtn).not.toHaveAttribute('aria-controls');
+
+    // Re-open and close via close button also restores focus
+    fireEvent.click(openBtn);
+    const closeBtn = screen.getByRole('button', { name: /close navigation menu/i });
+    fireEvent.click(closeBtn);
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog', { name: /mobile navigation/i })).not.toBeInTheDocument();
+    });
+    expect(openBtn).toHaveFocus();
+  });
+
+  it('Footer renders h2 section headings and displays populated contact/social env vars with rel="noopener noreferrer"', () => {
+    vi.stubEnv('VITE_CONTACT_EMAIL', 'hello@empress.test');
+    vi.stubEnv('VITE_CONTACT_PHONE', '+63 917 555 0100');
+    vi.stubEnv('VITE_INSTAGRAM_URL', 'https://instagram.com/empressandco');
+    vi.stubEnv('VITE_FACEBOOK_URL', 'https://facebook.com/empressandco');
+
+    render(
+      <MemoryRouter>
+        <Footer />
+      </MemoryRouter>,
+    );
+
+    const footer = screen.getByRole('contentinfo');
+    expect(within(footer).getByRole('heading', { level: 2, name: /explore/i })).toBeInTheDocument();
+    expect(within(footer).getByRole('heading', { level: 2, name: /inquiries/i })).toBeInTheDocument();
+
+    const emailLink = within(footer).getByRole('link', { name: 'hello@empress.test' });
+    expect(emailLink).toHaveAttribute('href', 'mailto:hello@empress.test');
+
+    const phoneLink = within(footer).getByRole('link', { name: '+63 917 555 0100' });
+    expect(phoneLink).toHaveAttribute('href', 'tel:+639175550100');
+
+    const igLink = within(footer).getByRole('link', { name: /instagram/i });
+    expect(igLink).toHaveAttribute('href', 'https://instagram.com/empressandco');
+    expect(igLink).toHaveAttribute('target', '_blank');
+    expect(igLink).toHaveAttribute('rel', 'noopener noreferrer');
+
+    const fbLink = within(footer).getByRole('link', { name: /facebook/i });
+    expect(fbLink).toHaveAttribute('href', 'https://facebook.com/empressandco');
+    expect(fbLink).toHaveAttribute('target', '_blank');
+    expect(fbLink).toHaveAttribute('rel', 'noopener noreferrer');
   });
 });

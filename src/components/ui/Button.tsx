@@ -24,7 +24,7 @@ const variantClasses: Record<NonNullable<ButtonProps['variant']>, string> = {
 };
 
 const sizeClasses: Record<NonNullable<ButtonProps['size']>, string> = {
-  sm: 'h-9 px-4 text-xs tracking-[0.12em]',
+  sm: 'min-h-11 px-4 text-xs tracking-[0.12em] sm:h-9 sm:min-h-0',
   md: 'h-11 px-6 text-xs tracking-[0.14em]',
   lg: 'h-[3.25rem] px-8 text-[13px] tracking-[0.15em]',
 };
@@ -49,11 +49,30 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   const classes = cn(baseClasses, variantClasses[variant], sizeClasses[size], className);
 
   if (to) {
+    const {
+      id,
+      onClick,
+      tabIndex,
+      'aria-current': ariaCurrent,
+      'aria-label': ariaLabel,
+    } = props;
+
     return (
       <Link
+        id={id}
         to={to}
-        className={cn(classes, disabled && 'pointer-events-none opacity-55')}
+        aria-current={ariaCurrent}
+        aria-label={ariaLabel}
         aria-disabled={disabled || undefined}
+        tabIndex={disabled ? -1 : tabIndex}
+        className={cn(classes, disabled && 'pointer-events-none opacity-55')}
+        onClick={(event) => {
+          if (disabled) {
+            event.preventDefault();
+            return;
+          }
+          onClick?.(event as unknown as React.MouseEvent<HTMLButtonElement>);
+        }}
       >
         {children}
       </Link>

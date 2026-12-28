@@ -1,7 +1,8 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ImageOff, X } from 'lucide-react';
+import { formatEventDate } from '@/components/portfolio/portfolioUtils';
 import { cn } from '@/components/ui/cn';
 
 export interface LightboxItem {
@@ -21,17 +22,7 @@ export interface LightboxProps {
 }
 
 const EASE_OUT = [0.23, 1, 0.32, 1] as const;
-
-function formatOptionalDate(dateStr?: string | null): string | null {
-  if (!dateStr) return null;
-  const parsed = new Date(`${dateStr}T00:00:00`);
-  if (Number.isNaN(parsed.getTime())) return dateStr;
-  return parsed.toLocaleDateString('en-US', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  });
-}
+const SWIPE_THRESHOLD_PX = 45;
 
 export function Lightbox({
   items,
@@ -43,18 +34,27 @@ export function Lightbox({
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const previouslyFocusedRef = useRef<HTMLElement | null>(null);
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
 
   const isOpen = currentIndex !== null && items.length > 0 && currentIndex >= 0 && currentIndex < items.length;
   const currentItem = isOpen ? items[currentIndex] : null;
   const hasMultiple = items.length > 1;
+  const hasImageError = currentItem ? failedUrl === currentItem.url : false;
 
-  // Save/restore focus and lock document scroll while open
+  // Save/restore focus, set inert on #root, and lock document scroll while open
   useEffect(() => {
     if (!isOpen) return;
 
     previouslyFocusedRef.current = document.activeElement as HTMLElement | null;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
+
+    const rootEl = document.getElementById('root');
+    const rootWasInert = rootEl?.hasAttribute('inert') ?? false;
+    if (rootEl) {
+      rootEl.setAttribute('inert', '');
+    }
 
     // Focus close control once mounted
     const frameId = window.requestAnimationFrame(() => {
@@ -64,6 +64,9 @@ export function Lightbox({
     return () => {
       window.cancelAnimationFrame(frameId);
       document.body.style.overflow = previousOverflow;
+      if (rootEl && !rootWasInert) {
+        rootEl.removeAttribute('inert');
+      }
       previouslyFocusedRef.current?.focus();
     };
   }, [isOpen]);
@@ -115,7 +118,35 @@ export function Lightbox({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, currentIndex, hasMultiple, items.length, onClose, onNavigate]);
 
-  const formattedDate = currentItem ? formatOptionalDate(currentItem.eventDate) : null;
+  const formattedDate = currentItem ? formatEventDate(currentItem.eventDate) : null;
+
+  function handleTouchStart(event: React.TouchEvent<HTMLDivElement>) {
+    if (!hasMultiple || event.touches.length !== 1) {
+      touchStartRef.current = null;
+      return;
+    }
+    const touch = event.touches[0];
+    touchStartRef.current = { x: touch.clientX, y: touch.clientY };
+  }
+
+  function handleTouchEnd(event: React.TouchEvent<HTMLDivElement>) {
+    const start = touchStartRef.current;
+    touchStartRef.current = null;
+    if (!start || !hasMultiple || currentIndex === null || event.changedTouches.length !== 1) {
+      return;
+    }
+    const touch = event.changedTouches[0];
+    const deltaX = touch.clientX - start.x;
+    const deltaY = touch.clientY - start.y;
+    if (Math.abs(deltaX) < SWIPE_THRESHOLD_PX || Math.abs(deltaX) <= Math.abs(deltaY)) {
+      return;
+    }
+    if (deltaX < 0) {
+      onNavigate((currentIndex + 1) % items.length);
+    } else {
+      onNavigate((currentIndex - 1 + items.length) % items.length);
+    }
+  }
 
   const portalContent = (
     <AnimatePresence>
@@ -137,6 +168,11 @@ export function Lightbox({
             }
           }}
         >
+          {/* Live region announcement for screen readers */}
+          <p className="sr-only" aria-live="polite" aria-atomic="true">
+            Photo {currentIndex + 1} of {items.length}: {currentItem.eventTitle}
+          </p>
+
           {/* Minimal hairline top bar */}
           <div className="flex shrink-0 items-center justify-between gap-4 border-b border-border-dark px-5 py-4 sm:px-8">
             <div className="min-w-0">
@@ -169,7 +205,7 @@ export function Lightbox({
                 type="button"
                 onClick={onClose}
                 aria-label="Close photo viewer"
-                className="empress-press inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-xs border border-border-dark text-ink-on-dark hover:border-gold hover:text-gold"
+                className="empress-press inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-xs border border-border-dark text-ink-on-dark hover:border-gold hover:text-gold"
               >
                 <X className="h-5 w-5" strokeWidth={1.5} aria-hidden="true" />
               </button>
@@ -178,7 +214,9 @@ export function Lightbox({
 
           {/* Center photograph stage */}
           <div
-            className="relative flex min-h-0 flex-1 items-center justify-center px-4 py-6 sm:px-16 sm:py-8"
+            className="relative flex min-h-0 flex-1 items-center justify-center px-4 py-5 sm:px-16 sm:py-8"
+            onTouchStart={handleTouchStart}
+            onTouchEnd={handleTouchEnd}
             onClick={(event) => {
               if (event.target === event.currentTarget) {
                 onClose();
@@ -213,16 +251,40 @@ export function Lightbox({
                   : { opacity: 1, transform: 'scale(1)' }
               }
               transition={{ duration: prefersReducedMotion ? 0.12 : 0.24, ease: EASE_OUT }}
-              className="flex max-h-full max-w-full flex-col items-center justify-center"
+              className="flex min-h-0 max-h-full max-w-full flex-col items-center justify-center"
             >
-              <img
-                src={currentItem.url}
-                alt={currentItem.altText}
-                decoding="async"
-                className="max-h-[72vh] max-w-[90vw] rounded-xs object-contain shadow-[var(--shadow-lightbox)] sm:max-h-[78vh] sm:max-w-[82vw]"
-              />
+              {hasImageError ? (
+                <div
+                  role="img"
+                  aria-label={currentItem.altText}
+                  className="flex min-h-[220px] w-[min(86vw,440px)] flex-col items-center justify-center rounded-xs border border-border-dark bg-navy-royal px-6 py-10 text-center"
+                >
+                  <ImageOff
+                    className="h-8 w-8 text-gold-muted"
+                    strokeWidth={1.5}
+                    aria-hidden="true"
+                  />
+                  <p className="mt-3 font-serif text-lg font-normal text-ink-on-dark">
+                    Image unavailable
+                  </p>
+                  <p className="mt-1 font-sans text-xs text-ink-on-dark-muted">
+                    This photograph could not be loaded right now.
+                  </p>
+                </div>
+              ) : (
+                <img
+                  src={currentItem.url}
+                  alt={currentItem.altText}
+                  decoding="async"
+                  onError={() => setFailedUrl(currentItem.url)}
+                  className="max-h-[70dvh] max-w-[90vw] rounded-xs object-contain shadow-[var(--shadow-lightbox)] sm:max-h-[76dvh] sm:max-w-[82vw]"
+                />
+              )}
               {currentItem.altText ? (
-                <figcaption className="mt-3 max-w-xl text-center font-sans text-xs text-ink-on-dark-muted">
+                <figcaption
+                  aria-hidden="true"
+                  className="mt-3 max-w-xl text-center font-sans text-xs text-ink-on-dark-muted"
+                >
                   {currentItem.altText}
                 </figcaption>
               ) : null}
@@ -251,7 +313,7 @@ export function Lightbox({
                   onNavigate((currentIndex - 1 + items.length) % items.length)
                 }
                 aria-label="Previous photo"
-                className="empress-press inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xs border border-border-dark px-4 font-sans text-xs uppercase tracking-[0.12em] text-ink-on-dark hover:border-gold hover:text-gold"
+                className="empress-press inline-flex h-11 cursor-pointer items-center gap-1.5 rounded-xs border border-border-dark px-4 font-sans text-xs uppercase tracking-[0.12em] text-ink-on-dark hover:border-gold hover:text-gold"
               >
                 <ChevronLeft className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
                 Prev
@@ -260,7 +322,7 @@ export function Lightbox({
                 type="button"
                 onClick={() => onNavigate((currentIndex + 1) % items.length)}
                 aria-label="Next photo"
-                className="empress-press inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xs border border-border-dark px-4 font-sans text-xs uppercase tracking-[0.12em] text-ink-on-dark hover:border-gold hover:text-gold"
+                className="empress-press inline-flex h-11 cursor-pointer items-center gap-1.5 rounded-xs border border-border-dark px-4 font-sans text-xs uppercase tracking-[0.12em] text-ink-on-dark hover:border-gold hover:text-gold"
               >
                 Next
                 <ChevronRight className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />

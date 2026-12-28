@@ -10,7 +10,8 @@
 - **Migrations Applied:**
   - `202612260001_initial_schema.sql`
   - `202612260002_rls_policies.sql`
-- **Edge Function Deployed:** `submit-booking-inquiry` (`ACTIVE`, `verify_jwt: false`)
+  - `202612280003_private_is_admin_and_rls_date_check.sql` *(applied & verified; `get_advisors(type="security")` reports `0` lints)*
+- **Edge Function Deployed:** `submit-booking-inquiry` (`ACTIVE`, **v3**, `verify_jwt: false`)
 - **Seed Data:** None. No fabricated client events, testimonials, or bookings were inserted.
 
 Existing unrelated projects (`onewallet`, `EVE`, `on time`) were not modified.
@@ -92,16 +93,17 @@ All timestamp triggers use `public.handle_updated_at()` (`SECURITY INVOKER`, `se
 
 ## 3. Row Level Security (RLS) Matrix
 
-Helper: `public.is_admin()` (`SECURITY DEFINER`, `STABLE`, `set search_path = ''`).
-- `EXECUTE` is **revoked** from `public` and `anon`, and granted only to `authenticated` and `service_role`.
+Helper: `private.is_admin()` (`SECURITY DEFINER`, `STABLE`, `set search_path = ''`) — defined in [`202612280003_private_is_admin_and_rls_date_check.sql`](file:///c:/Users/LOQ/Documents/PROJECTS/empress/supabase/migrations/202612280003_private_is_admin_and_rls_date_check.sql) to replace `public.is_admin()`.
+- Placed in the non-exposed `private` schema (not exposed via PostgREST `/rest/v1/rpc/*`).
+- `USAGE` on schema `private` and `EXECUTE` on `private.is_admin()` are **revoked** from `public` and `anon`, and granted only to `authenticated` and `service_role`.
 - Checks `exists (select 1 from public.admin_profiles ap where ap.id = (select auth.uid()))`.
-- Note on Supabase Security Advisor lint `0029_authenticated_security_definer_function_executable`: this warning is expected and safe because `public.is_admin()` takes no arguments, returns only a boolean for the caller's own `auth.uid()`, and must be executable by `authenticated` for RLS policy evaluation.
+- Moving the helper out of `public` resolved Supabase Security Advisor lint `0029_authenticated_security_definer_function_executable` (`0` warnings verified).
 
 | Table | `anon` | `authenticated` (non-admin) | `authenticated` (admin) |
 | :--- | :--- | :--- | :--- |
 | `portfolio_events` | `SELECT` where `is_published = true` | `SELECT` where `is_published = true` | `SELECT`, `INSERT`, `UPDATE`, `DELETE` |
 | `portfolio_photos` | `SELECT` where parent event `is_published = true` | `SELECT` where parent event `is_published = true` | `SELECT`, `INSERT`, `UPDATE`, `DELETE` |
-| `booking_inquiries` | `INSERT` only (`status = 'new'`, `admin_notes IS NULL`) | `INSERT` only (`status = 'new'`, `admin_notes IS NULL`) | `SELECT`, `INSERT`, `UPDATE`, `DELETE` |
+| `booking_inquiries` | `INSERT` only (`status = 'new'`, `admin_notes IS NULL`, `event_date >= (now() at time zone 'Asia/Manila')::date`) | `INSERT` only (`status = 'new'`, `admin_notes IS NULL`, `event_date >= (now() at time zone 'Asia/Manila')::date`) | `SELECT`, `INSERT`, `UPDATE`, `DELETE` |
 | `admin_profiles` | Denied | Denied | `SELECT`, `INSERT`, `UPDATE`, `DELETE` |
 | `client_galleries` | Denied | Denied | `SELECT`, `INSERT`, `UPDATE`, `DELETE` |
 | `organization_frames` | Denied | Denied | `SELECT`, `INSERT`, `UPDATE`, `DELETE` |
@@ -116,29 +118,33 @@ Explicit table grants match the RLS matrix (`anon` has only `SELECT` on portfoli
 - **Allowed MIME types:** `image/jpeg`, `image/png`, `image/webp`, `image/avif`
 - **Policies on `storage.objects`:**
   - `SELECT` for `anon` and `authenticated` where `bucket_id = 'portfolio-media'`
-  - `INSERT`, `UPDATE`, `DELETE` restricted to `authenticated` admins (`(select public.is_admin())`)
+  - `INSERT`, `UPDATE`, `DELETE` restricted to `authenticated` admins (`(select private.is_admin())` after `202612280003`)
 
 ---
 
-## 5. Edge Function: `submit-booking-inquiry`
+## 5. Edge Function: `submit-booking-inquiry` (v3)
 - **Endpoint:** `POST https://vbsrbddfurjxjbgaanrv.supabase.co/functions/v1/submit-booking-inquiry`
 - **Source:** [`supabase/functions/submit-booking-inquiry/index.ts`](file:///c:/Users/LOQ/Documents/PROJECTS/empress/supabase/functions/submit-booking-inquiry/index.ts)
 - **JWT Verification:** `verify_jwt = false` (supports both modern `sb_publishable_...` keys and legacy `anon` keys without `Invalid JWT` rejections; performs full input validation server-side).
-- **CORS:** Controlled via `ALLOWED_ORIGIN` secret (comma-separated origins allowed); falls back to `*` if unset. Allows `POST, OPTIONS`.
-- **Database Write:** Reads privileged key from `SUPABASE_SECRET_KEYS['default']`, falling back to `SUPABASE_SERVICE_ROLE_KEY`. Forces `status = 'new'` and `admin_notes = null`.
+- **Body Limit:** Enforces a strict **32 KB (`32768` bytes)** cap on both `Content-Length` header and actual UTF-8 byte length read via `req.text()`, returning `413` even for chunked requests without `Content-Length`.
+- **CORS:** Controlled via `ALLOWED_ORIGIN` secret (comma-separated origins allowed). When configured and a browser `Origin` header is not in the allowlist, returns `403` (`Origin not allowed.`) with `Access-Control-Allow-Origin: null`. Allows `POST, OPTIONS`. Falls back to `*` only when `ALLOWED_ORIGIN` is unset.
+- **Database Write:** Reads privileged key from `SUPABASE_SECRET_KEYS['default']`, falling back to `SUPABASE_SERVICE_ROLE_KEY`. Forces `status = 'new'` and `admin_notes = null`. Accepts an optional validated `referenceCode` (`^EMP-\d{6}-[A-F0-9]{6}$`), generates an `Asia/Manila`-dated code if omitted, and retries once on `23505` (`unique_violation`).
+- **Email Notification:** Best-effort Resend API call with a **5 s timeout** (`AbortSignal.timeout(5000)`). Emits a `console.warn` naming missing secret key(s) (never values) when `RESEND_API_KEY` or `ADMIN_NOTIFICATION_EMAIL` is unset.
+- **Anti-abuse hook:** Inline comment marks the pre-parse entry point for Cloudflare Turnstile verification and/or IP-based rate limiting prior to custom-domain launch.
 
-### Request Body (`BookingInquiryInput`)
+### Request Body (`BookingInquiryInput` + optional `referenceCode`)
 ```json
 {
   "clientName": "string (2-120 chars)",
   "contactInfo": "string (3-200 chars)",
   "eventName": "string (2-160 chars)",
   "eventType": "Birthdays | University Events | Corporate Events | Weddings & Celebrations | Private Events | Other",
-  "eventDate": "YYYY-MM-DD",
+  "eventDate": "YYYY-MM-DD (>= today in Asia/Manila)",
   "eventLocation": "string (2-240 chars)",
   "expectedGuests": 120,
   "preferredService": "string (2-160 chars)",
-  "additionalRequirements": "optional string (<= 2000 chars)"
+  "additionalRequirements": "optional string (<= 2000 chars; client UI enforces <= 1500)",
+  "referenceCode": "optional EMP-YYMMDD-XXXXXX"
 }
 ```
 
@@ -147,7 +153,7 @@ Explicit table grants match the RLS matrix (`anon` has only `SELECT` on portfoli
   ```json
   {
     "success": true,
-    "referenceId": "EMP-261226-A1B2C3",
+    "referenceId": "EMP-261228-A1B2C3",
     "message": "Thank you for inquiring with EMPress and Co. Your request has been received and our team will reach out shortly.",
     "mode": "edge-function"
   }
@@ -157,29 +163,30 @@ Explicit table grants match the RLS matrix (`anon` has only `SELECT` on portfoli
   {
     "success": false,
     "message": "Please review the highlighted fields and try again.",
-    "fieldErrors": { "eventDate": "Please provide a valid event date (YYYY-MM-DD)." },
+    "fieldErrors": { "eventDate": "Event date cannot be in the past." },
     "mode": "edge-function"
   }
   ```
-- **`405 Method Not Allowed`** / **`500 Internal Server Error`** with `{ success: false, message, mode: "edge-function" }`.
+- **`403 Forbidden`** (disallowed browser `Origin`), **`405 Method Not Allowed`**, **`413 Payload Too Large`**, **`500 Internal Server Error`** with `{ success: false, message, mode: "edge-function" }`.
 
-### Optional Edge Function Secrets
+### Launch Secrets Checklist (Edge Functions → Secrets)
 Configure via Supabase Dashboard (**Edge Functions → Secrets**) or CLI (`supabase secrets set`). Never place these in `.env.local` with a `VITE_` prefix:
-| Secret | Purpose |
-| :--- | :--- |
-| `ALLOWED_ORIGIN` | Allowed browser origin(s) for CORS (comma-separated for multiple domains) |
-| `RESEND_API_KEY` | Optional Resend API key for admin email notifications |
-| `ADMIN_NOTIFICATION_EMAIL` | Recipient email for new booking alerts (email skipped cleanly if unset) |
-| `RESEND_FROM_EMAIL` | Optional verified sender address (defaults to Resend onboarding sender) |
+| Secret | Status / Action | Purpose |
+| :--- | :--- | :--- |
+| `ALLOWED_ORIGIN` | Required before custom-domain launch | Comma-separated allowed browser origin(s) for CORS; rejects unlisted origins with `403` |
+| `RESEND_API_KEY` | Recommended for launch | Resend API key for admin booking email notifications (warns in logs if unset) |
+| `ADMIN_NOTIFICATION_EMAIL` | Recommended for launch | Recipient email for new booking alerts (warns in logs if unset) |
+| `RESEND_FROM_EMAIL` | Optional | Verified sender address (defaults to Resend onboarding sender) |
+| Turnstile / IP rate limiter | Future launch hardening | Plug into the anti-abuse hook in `submit-booking-inquiry/index.ts` |
 
-Email notifications are strictly best-effort: missing secrets or email API failures never prevent the booking inquiry from being saved in PostgreSQL.
+Email notifications are strictly best-effort: missing secrets, API failures, or 5 s timeouts never prevent the booking inquiry from being saved in PostgreSQL.
 
 ---
 
 ## 6. Frontend Service Layer
 
 ### `src/lib/supabase.ts`
-Exports `isSupabaseConfigured: boolean` and `supabase: SupabaseClient | null`. Reads only `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`, validates the URL format, and never throws when unconfigured.
+Exports `isSupabaseConfigured: boolean` and `supabase: SupabaseClient | null`. Reads only `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`, validates the URL format, configures `auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }` (v1 is anon-only), and never throws when unconfigured.
 
 ### `src/services/portfolioService.ts`
 - `fetchPublishedPortfolioEvents(filter?: PortfolioFilter): Promise<PortfolioQueryResult>`
@@ -188,9 +195,15 @@ Exports `isSupabaseConfigured: boolean` and `supabase: SupabaseClient | null`. R
 Filters strictly to `is_published = true`, maps snake_case columns to camelCase `PortfolioEvent` / `PortfolioPhoto`, sorts events by `displayOrder ASC, eventDate DESC NULLS LAST, createdAt DESC` and photos by `displayOrder ASC, createdAt ASC`. Returns `{ events: [], source: 'unconfigured' }` when Supabase is not configured.
 
 ### `src/services/bookingService.ts`
+- `generateReferenceCode(prefix?: 'EMP' | 'PREVIEW'): string` — uses `Asia/Manila` `YYMMDD` + 6 uppercase hex chars.
 - `submitBookingInquiry(input: BookingInquiryInput): Promise<BookingSubmissionResult>`
 
 Submission flow:
 1. **Unconfigured (`local-preview`):** Returns `{ success: true, mode: 'local-preview', referenceId: 'PREVIEW-...', message }` without claiming the inquiry was saved or emailed.
-2. **Primary (`edge-function`):** Invokes `submit-booking-inquiry`. If the Edge Function returns a `4xx` validation error (excluding `404`), surfaces `fieldErrors` directly without bypassing server validation.
-3. **Fallback (`supabase`):** If the Edge Function is unreachable/not deployed (`404`, `5xx`, or network/relay error), performs a direct `INSERT` into `booking_inquiries` (without `.select()`, since `anon` has no `SELECT` policy) and returns a generated `EMP-YYMMDD-XXXXXX` reference code.
+2. **Primary (`edge-function`):** Generates one `referenceCode` per submission attempt and invokes `submit-booking-inquiry`.
+   - HTTP `200` with `{ success: false, message, fieldErrors }` returns the server's message/field errors.
+   - HTTP `400` / `422`: parses `response.clone().json()` and surfaces `fieldErrors` directly.
+   - HTTP `401` / `403`: returns `"Booking service is temporarily unavailable. Please try again later."` (no fallback).
+   - HTTP `429`: returns `"Too many requests. Please wait a moment and try again."` (no fallback).
+   - HTTP `5xx` / other non-`404` `4xx`: returns error without falling back (prevents duplicate inserts if DB succeeded before email failed).
+3. **Fallback (`supabase`):** Runs **only** on HTTP `404` (undeployed) or network/relay errors (`FunctionsFetchError` / `FunctionsRelayError`). Performs a direct `INSERT` into `booking_inquiries` reusing the same `referenceCode` (without `.select()`, since `anon` has no `SELECT` policy), and retries once with a fresh code on `23505` (`unique_violation`).

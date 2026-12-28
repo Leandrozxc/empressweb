@@ -1,5 +1,9 @@
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
-import { createClient } from 'npm:@supabase/supabase-js@2';
+import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
+
+const MAX_BODY_BYTES = 32768;
+const REFERENCE_CODE_REGEX = /^EMP-\d{6}-[A-F0-9]{6}$/;
+const RESEND_TIMEOUT_MS = 5000;
 
 const VALID_EVENT_TYPES = new Set([
   'Birthdays',
@@ -20,30 +24,51 @@ interface BookingInquiryInput {
   expectedGuests: number;
   preferredService: string;
   additionalRequirements?: string;
+  referenceCode?: string;
 }
 
 type FieldErrors = Partial<Record<keyof BookingInquiryInput, string>>;
 
-function getCorsHeaders(req: Request): HeadersInit {
+interface CorsResolution {
+  headers: HeadersInit;
+  originDenied: boolean;
+}
+
+function resolveCors(req: Request): CorsResolution {
   const configuredOrigin = Deno.env.get('ALLOWED_ORIGIN')?.trim();
-  const requestOrigin = req.headers.get('origin') ?? '';
+  const requestOrigin = req.headers.get('origin')?.trim() ?? '';
   let allowOrigin = '*';
+  let originDenied = false;
 
   if (configuredOrigin && configuredOrigin !== '*') {
     const allowedList = configuredOrigin
       .split(',')
       .map((origin) => origin.trim())
       .filter(Boolean);
-    allowOrigin = allowedList.includes(requestOrigin)
-      ? requestOrigin
-      : allowedList[0] ?? '*';
+
+    if (allowedList.length > 0) {
+      if (requestOrigin) {
+        if (allowedList.includes(requestOrigin)) {
+          allowOrigin = requestOrigin;
+        } else {
+          allowOrigin = 'null';
+          originDenied = true;
+        }
+      } else {
+        // Non-browser / server-to-server call with no Origin header.
+        allowOrigin = allowedList[0];
+      }
+    }
   }
 
   return {
-    'Access-Control-Allow-Origin': allowOrigin,
-    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-    'Access-Control-Allow-Methods': 'POST, OPTIONS',
-    'Vary': 'Origin',
+    headers: {
+      'Access-Control-Allow-Origin': allowOrigin,
+      'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+      'Access-Control-Allow-Methods': 'POST, OPTIONS',
+      'Vary': 'Origin',
+    },
+    originDenied,
   };
 }
 
@@ -97,10 +122,8 @@ function escapeHtml(input: string): string {
 }
 
 function generateReferenceCode(): string {
-  const now = new Date();
-  const yy = String(now.getUTCFullYear()).slice(-2);
-  const mm = String(now.getUTCMonth() + 1).padStart(2, '0');
-  const dd = String(now.getUTCDate()).padStart(2, '0');
+  const [yyyy, mm, dd] = getTodayManilaIsoDate().split('-');
+  const yy = yyyy.slice(-2);
   const randBytes = new Uint8Array(3);
   crypto.getRandomValues(randBytes);
   const suffix = Array.from(randBytes, (b) => b.toString(16).padStart(2, '0'))
@@ -133,6 +156,24 @@ function validateInput(raw: unknown): {
   const eventLocation = readStr('eventLocation');
   const preferredService = readStr('preferredService');
   const additionalRequirementsRaw = readStr('additionalRequirements');
+  const rawReferenceCode = record.referenceCode;
+  let referenceCode: string | undefined;
+
+  if (
+    rawReferenceCode !== undefined &&
+    rawReferenceCode !== null &&
+    rawReferenceCode !== ''
+  ) {
+    if (
+      typeof rawReferenceCode === 'string' &&
+      REFERENCE_CODE_REGEX.test(rawReferenceCode.trim())
+    ) {
+      referenceCode = rawReferenceCode.trim();
+    } else {
+      fieldErrors.referenceCode = 'Invalid reference code format.';
+    }
+  }
+
   const rawGuests = record.expectedGuests;
   const expectedGuests =
     typeof rawGuests === 'number'
@@ -190,6 +231,7 @@ function validateInput(raw: unknown): {
       expectedGuests,
       preferredService,
       additionalRequirements: additionalRequirementsRaw || undefined,
+      referenceCode,
     },
     fieldErrors,
   };
@@ -208,6 +250,27 @@ function getPrivilegedSupabaseKey(): string | undefined {
   return Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
 }
 
+async function insertBookingInquiry(
+  supabaseAdmin: SupabaseClient,
+  data: BookingInquiryInput,
+  referenceCode: string
+) {
+  return supabaseAdmin.from('booking_inquiries').insert({
+    reference_code: referenceCode,
+    client_name: data.clientName,
+    contact_info: data.contactInfo,
+    event_name: data.eventName,
+    event_type: data.eventType,
+    event_date: data.eventDate,
+    event_location: data.eventLocation,
+    expected_guests: data.expectedGuests,
+    preferred_service: data.preferredService,
+    additional_requirements: data.additionalRequirements ?? null,
+    status: 'new',
+    admin_notes: null,
+  });
+}
+
 async function sendAdminNotificationEmail(
   inquiry: BookingInquiryInput,
   referenceCode: string
@@ -216,6 +279,12 @@ async function sendAdminNotificationEmail(
   const notificationEmail = Deno.env.get('ADMIN_NOTIFICATION_EMAIL')?.trim();
 
   if (!resendApiKey || !notificationEmail) {
+    const missing: string[] = [];
+    if (!resendApiKey) missing.push('RESEND_API_KEY');
+    if (!notificationEmail) missing.push('ADMIN_NOTIFICATION_EMAIL');
+    console.warn(
+      `Admin notification email skipped: missing secret(s) (${missing.join(', ')})`
+    );
     return false;
   }
 
@@ -257,6 +326,7 @@ async function sendAdminNotificationEmail(
         subject: `[EMPress Inquiry ${referenceCode}] ${inquiry.eventName} — ${inquiry.eventDate}`,
         html,
       }),
+      signal: AbortSignal.timeout(RESEND_TIMEOUT_MS),
     });
 
     if (!response.ok) {
@@ -265,13 +335,28 @@ async function sendAdminNotificationEmail(
     }
     return true;
   } catch (error) {
-    console.error('Admin notification email request error:', error instanceof Error ? error.name : 'unknown');
+    console.error(
+      'Admin notification email request error:',
+      error instanceof Error ? error.name : 'unknown'
+    );
     return false;
   }
 }
 
 Deno.serve(async (req: Request) => {
-  const corsHeaders = getCorsHeaders(req);
+  const { headers: corsHeaders, originDenied } = resolveCors(req);
+
+  if (originDenied) {
+    return jsonResponse(
+      {
+        success: false,
+        message: 'Origin not allowed.',
+        mode: 'edge-function',
+      },
+      403,
+      corsHeaders
+    );
+  }
 
   if (req.method === 'OPTIONS') {
     return new Response(null, { status: 204, headers: corsHeaders });
@@ -289,14 +374,14 @@ Deno.serve(async (req: Request) => {
     );
   }
 
-  // P1-02 (custom-domain launch readiness): Enforce edge/IP rate limiting here
+  // Anti-abuse / rate-limiting hook (custom-domain launch readiness):
+  // Plug in Cloudflare Turnstile token verification and/or IP-based throttling
   // (e.g., Upstash Redis / Cloudflare WAF / Supabase DB bucket keyed by client IP
-  // from x-forwarded-for or cf-connecting-ip) before high-traffic public launch.
-  // Keep request body size guard active to reduce abuse surface in v1.
+  // from cf-connecting-ip or x-forwarded-for) here before parsing request payloads.
   const contentLengthHeader = req.headers.get('content-length');
   if (contentLengthHeader) {
     const contentLength = Number(contentLengthHeader);
-    if (Number.isFinite(contentLength) && contentLength > 32768) {
+    if (Number.isFinite(contentLength) && contentLength > MAX_BODY_BYTES) {
       return jsonResponse(
         {
           success: false,
@@ -309,9 +394,36 @@ Deno.serve(async (req: Request) => {
     }
   }
 
+  let rawBody: string;
+  try {
+    rawBody = await req.text();
+  } catch {
+    return jsonResponse(
+      {
+        success: false,
+        message: 'Unable to read request body.',
+        mode: 'edge-function',
+      },
+      400,
+      corsHeaders
+    );
+  }
+
+  if (new TextEncoder().encode(rawBody).byteLength > MAX_BODY_BYTES) {
+    return jsonResponse(
+      {
+        success: false,
+        message: 'Request payload is too large.',
+        mode: 'edge-function',
+      },
+      413,
+      corsHeaders
+    );
+  }
+
   let body: unknown;
   try {
-    body = await req.json();
+    body = JSON.parse(rawBody);
   } catch {
     return jsonResponse(
       {
@@ -358,22 +470,21 @@ Deno.serve(async (req: Request) => {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
-  const referenceCode = generateReferenceCode();
+  let referenceCode = data.referenceCode ?? generateReferenceCode();
+  let { error: insertError } = await insertBookingInquiry(
+    supabaseAdmin,
+    data,
+    referenceCode
+  );
 
-  const { error: insertError } = await supabaseAdmin.from('booking_inquiries').insert({
-    reference_code: referenceCode,
-    client_name: data.clientName,
-    contact_info: data.contactInfo,
-    event_name: data.eventName,
-    event_type: data.eventType,
-    event_date: data.eventDate,
-    event_location: data.eventLocation,
-    expected_guests: data.expectedGuests,
-    preferred_service: data.preferredService,
-    additional_requirements: data.additionalRequirements ?? null,
-    status: 'new',
-    admin_notes: null,
-  });
+  if (insertError?.code === '23505') {
+    referenceCode = generateReferenceCode();
+    ({ error: insertError } = await insertBookingInquiry(
+      supabaseAdmin,
+      data,
+      referenceCode
+    ));
+  }
 
   if (insertError) {
     console.error('Failed to insert booking inquiry:', insertError.code ?? 'unknown');

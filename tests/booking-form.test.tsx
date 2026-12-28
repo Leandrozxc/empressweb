@@ -304,4 +304,100 @@ describe('BookPage Inquiry Form', () => {
     expect(status).toHaveTextContent('EMP-261226-RETRY1');
     expect(mockedSubmit).toHaveBeenCalledTimes(2);
   });
+
+  it('guards against rapid double submits while pending and sets aria-busy="true"', async () => {
+    let resolveSubmit!: (value: {
+      success: boolean;
+      mode: 'edge-function';
+      referenceId: string;
+      message: string;
+    }) => void;
+    mockedSubmit.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveSubmit = resolve;
+        }),
+    );
+
+    renderBookPage();
+    fillValidForm();
+
+    const submitBtn = screen.getByRole('button', { name: /submit inquiry/i });
+    const form = submitBtn.closest('form')!;
+
+    // Trigger two rapid submissions synchronously while the first promise is pending
+    fireEvent.submit(form);
+    fireEvent.submit(form);
+
+    await waitFor(() => {
+      expect(mockedSubmit).toHaveBeenCalledTimes(1);
+      expect(form).toHaveAttribute('aria-busy', 'true');
+    });
+    expect(submitBtn).toBeDisabled();
+
+    resolveSubmit({
+      success: true,
+      mode: 'edge-function',
+      referenceId: 'EMP-261228-ONCE01',
+      message: 'Received once.',
+    });
+
+    const status = await screen.findByRole('status');
+    expect(status).toHaveTextContent('EMP-261228-ONCE01');
+    expect(mockedSubmit).toHaveBeenCalledTimes(1);
+  });
+
+  it('maps server fieldErrors onto form inputs via aria-describedby', async () => {
+    mockedSubmit.mockResolvedValue({
+      success: false,
+      mode: 'edge-function',
+      message: 'Please review the highlighted fields and try again.',
+      fieldErrors: {
+        eventDate: 'Selected date is fully booked.',
+      },
+    });
+
+    renderBookPage();
+    fillValidForm();
+
+    fireEvent.click(screen.getByRole('button', { name: /submit inquiry/i }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(/please review the highlighted fields/i);
+
+    const dateInput = screen.getByLabelText(/event date/i);
+    expect(dateInput).toHaveAttribute('aria-invalid', 'true');
+    expect(dateInput).toHaveAttribute('aria-describedby', 'eventDate-error');
+    const errorEl = document.getElementById('eventDate-error');
+    expect(errorEl).toHaveTextContent('Selected date is fully booked.');
+  });
+
+  it('updates live character counter for additionalRequirements', () => {
+    renderBookPage();
+
+    expect(screen.getByText('0 / 1,500')).toBeInTheDocument();
+
+    const textarea = screen.getByLabelText(/additional requirements/i);
+    fireEvent.change(textarea, { target: { value: 'Navy and gold minimalist frame' } });
+    expect(screen.getByText('30 / 1,500')).toBeInTheDocument();
+  });
+
+  it('moves focus to the confirmation card on successful submission', async () => {
+    mockedSubmit.mockResolvedValue({
+      success: true,
+      mode: 'edge-function',
+      referenceId: 'EMP-261228-FOCUS1',
+      message: 'Your inquiry has been received.',
+    });
+
+    renderBookPage();
+    fillValidForm();
+
+    fireEvent.click(screen.getByRole('button', { name: /submit inquiry/i }));
+
+    const status = await screen.findByRole('status');
+    await waitFor(() => {
+      expect(status).toHaveFocus();
+    });
+  });
 });

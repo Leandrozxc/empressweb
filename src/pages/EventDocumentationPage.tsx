@@ -1,12 +1,15 @@
-import { useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft } from 'lucide-react';
-import { usePortfolio } from '@/hooks/usePortfolio';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { AlertCircle, ArrowLeft, RotateCw } from 'lucide-react';
+import { usePortfolioEvent } from '@/hooks/usePortfolio';
 import { CURATED_DOCUMENTATION_EVENTS } from '@/data/curatedGallery';
+import { PORTFOLIO_CATEGORIES } from '@/types';
 import { Button } from '@/components/ui/Button';
 import { Container } from '@/components/ui/Container';
 import { Lightbox } from '@/components/ui/Lightbox';
 import { Reveal } from '@/components/ui/Reveal';
+import { ArchivePlaceholderFrame } from '@/components/portfolio/ArchivePlaceholderFrame';
+import { GalleryImage } from '@/components/portfolio/GalleryImage';
 import {
   buildLightboxItems,
   formatEventDate,
@@ -14,18 +17,56 @@ import {
 
 export function EventDocumentationPage() {
   const { slug } = useParams<{ slug: string }>();
-  const { events, isLoading } = usePortfolio();
+  const [searchParams] = useSearchParams();
+  const {
+    event: remoteEvent,
+    isLoading,
+    error,
+    source,
+    reload,
+  } = usePortfolioEvent(slug);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const previousTitleRef = useRef<string | null>(null);
+
+  const categoryParam = searchParams.get('category');
+  const activeCategory =
+    categoryParam &&
+    (PORTFOLIO_CATEGORIES as readonly string[]).includes(categoryParam)
+      ? categoryParam
+      : null;
+  const backToPortfolioUrl = activeCategory
+    ? `/portfolio?category=${encodeURIComponent(activeCategory)}`
+    : '/portfolio';
+
+  useEffect(() => {
+    setLightboxIndex(null);
+  }, [slug]);
 
   const event = useMemo(() => {
-    if (!slug) return null;
-    if (events.length > 0) {
-      return events.find((item) => item.slug === slug) ?? null;
+    if (!slug || isLoading || error) return null;
+    if (remoteEvent) return remoteEvent;
+    if (source === 'unconfigured' || source === 'supabase') {
+      return (
+        CURATED_DOCUMENTATION_EVENTS.find((item) => item.slug === slug) ?? null
+      );
     }
-    return (
-      CURATED_DOCUMENTATION_EVENTS.find((item) => item.slug === slug) ?? null
-    );
-  }, [events, slug]);
+    return null;
+  }, [slug, isLoading, error, remoteEvent, source]);
+
+  useEffect(() => {
+    previousTitleRef.current = document.title;
+    return () => {
+      if (previousTitleRef.current !== null) {
+        document.title = previousTitleRef.current;
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    document.title = event
+      ? `${event.title} — EMPress and Co.`
+      : 'Event Documentation — EMPress and Co.';
+  }, [event]);
 
   const orderedPhotos = useMemo(() => {
     if (!event) return [];
@@ -89,6 +130,61 @@ export function EventDocumentationPage() {
     );
   }
 
+  if (error) {
+    return (
+      <section className="section-py-lg bg-ivory text-ink">
+        <Container size="narrow">
+          <div
+            role="alert"
+            className="mx-auto max-w-xl rounded-xs border border-border-light border-l-2 border-l-error-light bg-ivory-alt p-8"
+          >
+            <div className="flex items-start gap-3">
+              <AlertCircle
+                className="mt-0.5 h-5 w-5 shrink-0 text-error-light"
+                strokeWidth={1.5}
+                aria-hidden="true"
+              />
+              <div>
+                <p className="font-sans text-eyebrow font-medium uppercase text-gold-ink">
+                  Event Documentation
+                </p>
+                <h1 className="mt-2 font-serif text-3xl font-normal text-ink">
+                  Unable to load gallery
+                </h1>
+                <p className="mt-2 font-sans text-sm leading-relaxed text-ink-secondary">
+                  {error}
+                </p>
+                <div className="mt-6 flex flex-wrap items-center gap-3">
+                  <Button
+                    type="button"
+                    variant="outline-dark"
+                    size="sm"
+                    onClick={reload}
+                  >
+                    <RotateCw
+                      className="h-3.5 w-3.5"
+                      strokeWidth={1.5}
+                      aria-hidden="true"
+                    />
+                    Try Again
+                  </Button>
+                  <Button to={backToPortfolioUrl} variant="secondary" size="sm">
+                    <ArrowLeft
+                      className="h-4 w-4"
+                      strokeWidth={1.5}
+                      aria-hidden="true"
+                    />
+                    Back to Event Documentations
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </Container>
+      </section>
+    );
+  }
+
   if (!event) {
     return (
       <section className="section-py-lg bg-ivory text-ink">
@@ -104,7 +200,7 @@ export function EventDocumentationPage() {
             published yet.
           </p>
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3.5">
-            <Button to="/portfolio" variant="outline-dark" size="md">
+            <Button to={backToPortfolioUrl} variant="outline-dark" size="md">
               <ArrowLeft
                 className="h-4 w-4"
                 strokeWidth={1.5}
@@ -134,7 +230,7 @@ export function EventDocumentationPage() {
       >
         <Container size="wide">
           <Link
-            to="/portfolio"
+            to={backToPortfolioUrl}
             className="group inline-flex items-center gap-2 font-sans text-xs font-medium uppercase tracking-[0.14em] text-ink-on-dark-muted no-underline underline-offset-4 transition-colors duration-200 hover:text-gold hover:underline"
           >
             <ArrowLeft
@@ -180,14 +276,22 @@ export function EventDocumentationPage() {
                   aria-label={`Open photo ${index + 1} of ${photoCount}: ${photo.altText || event.title}`}
                   className="group relative block aspect-[5/4] w-full cursor-pointer overflow-hidden rounded-xs border border-border-light bg-navy text-left focus-visible:outline-offset-4"
                 >
-                  <img
+                  <GalleryImage
                     src={photo.url}
                     alt={photo.altText || event.title}
                     width={photo.width || 1600}
                     height={photo.height || 1280}
-                    loading="lazy"
+                    loading={index < 3 ? 'eager' : 'lazy'}
                     decoding="async"
                     className="empress-media-zoom h-full w-full object-cover"
+                    fallback={
+                      <ArchivePlaceholderFrame
+                        label={event.title}
+                        caption="Photograph temporarily unavailable."
+                        aspectClassName="aspect-[5/4]"
+                        className="rounded-none border-0"
+                      />
+                    }
                   />
                 </button>
               </Reveal>
@@ -195,7 +299,7 @@ export function EventDocumentationPage() {
           </div>
 
           <div className="mt-14 flex flex-col items-start justify-between gap-4 border-t border-border-light pt-8 sm:flex-row sm:items-center">
-            <Button to="/portfolio" variant="outline-dark" size="md">
+            <Button to={backToPortfolioUrl} variant="outline-dark" size="md">
               <ArrowLeft
                 className="h-4 w-4"
                 strokeWidth={1.5}

@@ -11,23 +11,13 @@ const EDITORIAL_EASE = [0.22, 1, 0.36, 1] as const;
 
 /**
  * Restrained scroll-triggered reveal using GPU-composited opacity + transform.
- * Respects `prefers-reduced-motion` by degrading to a subtle opacity fade.
+ * Respects `prefers-reduced-motion` by rendering immediately without hiding content.
  */
 export function Reveal({ children, className, delay = 0, y = 14 }: RevealProps) {
   const prefersReducedMotion = useReducedMotion();
 
   if (prefersReducedMotion) {
-    return (
-      <motion.div
-        className={className}
-        initial={{ opacity: 0 }}
-        whileInView={{ opacity: 1 }}
-        viewport={{ once: true, amount: 0.15 }}
-        transition={{ duration: 0.2, delay: Math.min(delay, 0.1), ease: 'easeOut' }}
-      >
-        {children}
-      </motion.div>
-    );
+    return <div className={className}>{children}</div>;
   }
 
   return (

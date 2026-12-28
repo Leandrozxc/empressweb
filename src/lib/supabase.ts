@@ -27,8 +27,8 @@ function createBrowserClient(): SupabaseClient | null {
   try {
     return createClient(supabaseUrl, supabaseAnonKey, {
       auth: {
-        persistSession: true,
-        autoRefreshToken: true,
+        persistSession: false,
+        autoRefreshToken: false,
         detectSessionInUrl: false,
       },
     });
