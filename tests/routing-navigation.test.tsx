@@ -43,9 +43,14 @@ describe('Routing & Navigation', () => {
       '/portfolio',
     );
 
-    const heroImg = screen.getByAltText(/dual 2×6 photobooth strip from college of tourism masquerade ball/i);
+    const heroImg = screen.getByAltText(
+      /dual 2×6 photobooth strip from a masquerade ball showing a smiling guest in a black asymmetric evening gown/i,
+    );
     expect(heroImg).toHaveAttribute('loading', 'eager');
     expect(heroImg).toHaveAttribute('fetchpriority', 'high');
+    expect(
+      screen.getByRole('link', { name: /view college of tourism masquerade ball/i }),
+    ).toHaveAttribute('href', '/portfolio/uc-tourism-masquerade-ball');
 
     await waitFor(() => {
       expect(screen.getByText(/moments in/i)).toBeInTheDocument();

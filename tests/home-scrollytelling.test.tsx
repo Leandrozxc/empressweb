@@ -133,7 +133,7 @@ describe('HomePage 6-Act Cinematic Scrollytelling', () => {
     );
   });
 
-  it('Act 01 Opening preserves headline, CTAs, eager high-priority hero image, and onError PrintStripDiagram fallback', () => {
+  it('Act 01 Opening preserves headline, CTAs, eager high-priority hero image, and onError PrintStripDiagram fallback when all visible strips fail', () => {
     renderHomePage();
 
     expect(
@@ -151,23 +151,141 @@ describe('HomePage 6-Act Cinematic Scrollytelling', () => {
       screen.getByRole('link', { name: /view portfolio/i }),
     ).toHaveAttribute('href', '/portfolio');
 
+    const orbitRegion = screen.getByRole('region', {
+      name: /orbiting showcase of empress and co\. photobooth strips/i,
+    });
+    const stripImgs = within(orbitRegion).getAllByRole('img');
+    expect(stripImgs).toHaveLength(4);
+
+    // Primary strip keeps eager high-priority loading; secondary strips lazy load
     const heroImg = screen.getByAltText(
-      /dual 2×6 photobooth strip from college of tourism masquerade ball/i,
+      /dual 2×6 photobooth strip from a masquerade ball showing a smiling guest in a black asymmetric evening gown/i,
     );
     expect(heroImg).toHaveAttribute('loading', 'eager');
     expect(heroImg).toHaveAttribute('fetchpriority', 'high');
+    expect(heroImg).toHaveAttribute('decoding', 'sync');
 
-    // Trigger image failure -> falls back to Print Specimen diagram (1×4 & 2×6)
+    for (const img of stripImgs) {
+      if (img !== heroImg) {
+        expect(img).toHaveAttribute('loading', 'lazy');
+        expect(img).not.toHaveAttribute('fetchpriority');
+        expect(img).toHaveAttribute('decoding', 'async');
+      }
+    }
+
+    // Failing only the primary strip leaves remaining strips intact (no premature fallback)
     fireEvent.error(heroImg);
-
     expect(
       screen.queryByAltText(
-        /dual 2×6 photobooth strip from college of tourism masquerade ball/i,
+        /dual 2×6 photobooth strip from a masquerade ball showing a smiling guest in a black asymmetric evening gown/i,
       ),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/print specimen/i)).not.toBeInTheDocument();
+    expect(within(orbitRegion).getAllByRole('img')).toHaveLength(3);
+
+    // Failing all remaining visible strips triggers Print Specimen diagram fallback (1×4 & 2×6)
+    for (const img of within(orbitRegion).getAllByRole('img')) {
+      fireEvent.error(img);
+    }
+
+    expect(
+      screen.queryByRole('region', {
+        name: /orbiting showcase of empress and co\. photobooth strips/i,
+      }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /pause orbit|resume orbit/i }),
     ).not.toBeInTheDocument();
     expect(screen.getByText(/print specimen/i)).toBeInTheDocument();
     expect(screen.getAllByText(/single strip/i).length).toBeGreaterThanOrEqual(2);
     expect(screen.getAllByText(/twin strip/i).length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('Act 01 Memory Orbit renders responsive strip counts (4 mobile, 5 tablet, 6 desktop) with authentic /portfolio links and Pause/Resume toggle', () => {
+    const expectedAllLinks = [
+      {
+        name: /view college of tourism masquerade ball/i,
+        href: '/portfolio/uc-tourism-masquerade-ball',
+      },
+      { name: /view shanen turns 18/i, href: '/portfolio/shanen-turns-18' },
+      {
+        name: /view shs photobooth coverage/i,
+        href: '/portfolio/shs-photobooth-coverage',
+      },
+      { name: /view pice cup 26\/27/i, href: '/portfolio/pice-cup-26-27' },
+      {
+        name: /view psychology enchanted reverie/i,
+        href: '/portfolio?category=University%20Events',
+      },
+      {
+        name: /view kff foundation 29th anniversary/i,
+        href: '/portfolio?category=Corporate%20Events',
+      },
+    ];
+
+    // Mobile (<640px): 4 strips
+    mockMatchMedia({ desktop: false, twoColumn: false, reducedMotion: false });
+    const mobileRender = renderHomePage();
+    const mobileOrbit = screen.getByRole('region', {
+      name: /orbiting showcase of empress and co\. photobooth strips/i,
+    });
+    expect(within(mobileOrbit).getAllByRole('link')).toHaveLength(4);
+    for (const linkDef of expectedAllLinks.slice(0, 4)) {
+      expect(within(mobileOrbit).getByRole('link', { name: linkDef.name })).toHaveAttribute(
+        'href',
+        linkDef.href,
+      );
+    }
+    mobileRender.unmount();
+
+    // Tablet (640px-1023px): 5 strips
+    mockMatchMedia({ desktop: false, twoColumn: true, reducedMotion: false });
+    const tabletRender = renderHomePage();
+    const tabletOrbit = screen.getByRole('region', {
+      name: /orbiting showcase of empress and co\. photobooth strips/i,
+    });
+    expect(within(tabletOrbit).getAllByRole('link')).toHaveLength(5);
+    for (const linkDef of expectedAllLinks.slice(0, 5)) {
+      expect(within(tabletOrbit).getByRole('link', { name: linkDef.name })).toHaveAttribute(
+        'href',
+        linkDef.href,
+      );
+    }
+    tabletRender.unmount();
+
+    // Desktop (>=1024px): 6 strips + eager primary + lazy secondary + Pause/Resume toggle
+    mockMatchMedia({ desktop: true, twoColumn: true, reducedMotion: false });
+    renderHomePage();
+    const desktopOrbit = screen.getByRole('region', {
+      name: /orbiting showcase of empress and co\. photobooth strips/i,
+    });
+    const desktopLinks = within(desktopOrbit).getAllByRole('link');
+    expect(desktopLinks).toHaveLength(6);
+    for (const linkDef of expectedAllLinks) {
+      expect(within(desktopOrbit).getByRole('link', { name: linkDef.name })).toHaveAttribute(
+        'href',
+        linkDef.href,
+      );
+    }
+
+    const desktopImgs = within(desktopOrbit).getAllByRole('img');
+    expect(desktopImgs).toHaveLength(6);
+    expect(desktopImgs[0]).toHaveAttribute('loading', 'eager');
+    expect(desktopImgs[0]).toHaveAttribute('fetchpriority', 'high');
+    for (const img of desktopImgs.slice(1)) {
+      expect(img).toHaveAttribute('loading', 'lazy');
+      expect(img).not.toHaveAttribute('fetchpriority');
+    }
+
+    const toggleBtn = screen.getByRole('button', { name: /pause orbit/i });
+    expect(toggleBtn).not.toHaveAttribute('aria-pressed');
+
+    fireEvent.click(toggleBtn);
+    const resumeBtn = screen.getByRole('button', { name: /resume orbit/i });
+    expect(resumeBtn).not.toHaveAttribute('aria-pressed');
+
+    fireEvent.click(resumeBtn);
+    expect(screen.getByRole('button', { name: /pause orbit/i })).toBeInTheDocument();
   });
 
   it('Act 02 Experience renders all 4 narrative stages with verified /gallery/documentations/*.webp paths (stacked mobile)', () => {
@@ -372,6 +490,49 @@ describe('HomePage 6-Act Cinematic Scrollytelling', () => {
 
     // No scroll cue in Act 01
     expect(screen.queryByText(/scroll to explore/i)).not.toBeInTheDocument();
+
+    // Act 01 Memory Orbit renders balanced static composition with all 6 strips clickable and NO Pause button
+    expect(
+      screen.queryByRole('region', {
+        name: /orbiting showcase of empress and co\. photobooth strips/i,
+      }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /pause orbit|resume orbit/i }),
+    ).not.toBeInTheDocument();
+
+    const staticShowcase = screen.getByLabelText(
+      /selected empress and co\. photobooth keepsake strips/i,
+    );
+    const staticLinks = within(staticShowcase).getAllByRole('link');
+    expect(staticLinks).toHaveLength(6);
+    expect(staticLinks[0]).toHaveAttribute(
+      'href',
+      '/portfolio/uc-tourism-masquerade-ball',
+    );
+    expect(staticLinks[1]).toHaveAttribute('href', '/portfolio/shanen-turns-18');
+    expect(staticLinks[2]).toHaveAttribute(
+      'href',
+      '/portfolio/shs-photobooth-coverage',
+    );
+    expect(staticLinks[3]).toHaveAttribute('href', '/portfolio/pice-cup-26-27');
+    expect(staticLinks[4]).toHaveAttribute(
+      'href',
+      '/portfolio?category=University%20Events',
+    );
+    expect(staticLinks[5]).toHaveAttribute(
+      'href',
+      '/portfolio?category=Corporate%20Events',
+    );
+
+    const staticImgs = within(staticShowcase).getAllByRole('img');
+    expect(staticImgs).toHaveLength(6);
+    expect(staticImgs[0]).toHaveAttribute('loading', 'eager');
+    expect(staticImgs[0]).toHaveAttribute('fetchpriority', 'high');
+    for (const img of staticImgs.slice(1)) {
+      expect(img).toHaveAttribute('loading', 'lazy');
+      expect(img).not.toHaveAttribute('fetchpriority');
+    }
 
     // No pinned spacer track in Act 02 even on desktop width
     const act2 = sections[1];
