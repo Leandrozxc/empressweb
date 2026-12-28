@@ -1,4 +1,5 @@
 import type { LightboxItem } from '@/components/ui/Lightbox';
+import type { CuratedSoftCopyItem } from '@/data/curatedGallery';
 import type { PortfolioEvent } from '@/types';
 
 export function formatEventDate(dateStr?: string | null): string | null {
@@ -53,4 +54,27 @@ export function buildLightboxItems(events: PortfolioEvent[]): {
   }
 
   return { items, startIndexByEventId };
+}
+
+/**
+ * Converts curated soft copy items into Lightbox entries with an index lookup.
+ */
+export function buildSoftCopyLightboxItems(softCopies: CuratedSoftCopyItem[]): {
+  items: LightboxItem[];
+  indexById: Record<string, number>;
+} {
+  const indexById: Record<string, number> = {};
+  const items: LightboxItem[] = softCopies.map((item, idx) => {
+    indexById[item.id] = idx;
+    return {
+      id: item.id,
+      url: item.url,
+      altText: item.altText,
+      eventTitle: item.eventTitle,
+      category: `${item.category} · ${item.printFormat}`,
+      eventDate: null,
+    };
+  });
+
+  return { items, indexById };
 }

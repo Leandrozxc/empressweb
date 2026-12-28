@@ -24,7 +24,7 @@ describe('Routing & Navigation', () => {
     window.history.pushState({}, '', '/');
   });
 
-  it('renders HomePage on "/" with primary CTAs and editorial sections', async () => {
+  it('renders HomePage on "/" with primary CTAs, hero featured photo, and curated galleries', async () => {
     renderAtRoute('/');
 
     expect(
@@ -35,12 +35,21 @@ describe('Routing & Navigation', () => {
       'href',
       '/portfolio',
     );
+
+    const heroImg = screen.getByAltText(/dual 2×6 photobooth strip from college of tourism masquerade ball/i);
+    expect(heroImg).toHaveAttribute('loading', 'eager');
+    expect(heroImg).toHaveAttribute('fetchpriority', 'high');
+
     await waitFor(() => {
       expect(screen.getByText(/moments in/i)).toBeInTheDocument();
     });
-  });
+    expect(screen.getByText(/curated soft copies/i)).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /view dual 2×6 strip from kff foundation 29th anniversary/i }),
+    ).toBeInTheDocument();
+  }, 15000);
 
-  it('renders PortfolioPage on "/portfolio"', async () => {
+  it('renders PortfolioPage on "/portfolio" with curated Documentations and Soft Copies', async () => {
     renderAtRoute('/portfolio');
 
     expect(
@@ -51,10 +60,61 @@ describe('Routing & Navigation', () => {
       ),
     ).toBeInTheDocument();
     await waitFor(() => {
-      expect(
-        screen.getByText(/curated event galleries will appear here\./i),
-      ).toBeInTheDocument();
+      expect(screen.getByText('Event Documentations')).toBeInTheDocument();
+      expect(screen.getByText('Curated Soft Copies')).toBeInTheDocument();
+      expect(screen.getByText('07 Events')).toBeInTheDocument();
+      expect(screen.getByText('18 Prints')).toBeInTheDocument();
     });
+  });
+
+  it('navigates from "/portfolio" cover link to "/portfolio/:slug" and back to "/portfolio"', async () => {
+    renderAtRoute('/portfolio');
+
+    const coverLink = await screen.findByRole(
+      'link',
+      { name: /view event documentation for college of tourism masquerade ball/i },
+      { timeout: 5000 },
+    );
+    fireEvent.click(coverLink);
+
+    await waitFor(() => {
+      expect(window.location.pathname).toBe('/portfolio/uc-tourism-masquerade-ball');
+    });
+    expect(
+      await screen.findByRole(
+        'heading',
+        { level: 1, name: /college of tourism masquerade ball/i },
+        { timeout: 5000 },
+      ),
+    ).toBeInTheDocument();
+
+    const backLinks = screen.getAllByRole('link', { name: /back to event documentations/i });
+    fireEvent.click(backLinks[0]);
+    await waitFor(() => {
+      expect(window.location.pathname).toBe('/portfolio');
+    });
+    expect(
+      await screen.findByRole(
+        'heading',
+        { level: 1, name: /event\s*portfolio\./i },
+        { timeout: 5000 },
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it('renders editorial not-found state on "/portfolio/does-not-exist" with link back to "/portfolio"', async () => {
+    renderAtRoute('/portfolio/does-not-exist');
+
+    expect(
+      await screen.findByRole(
+        'heading',
+        { level: 1, name: /documentation\s*not found\./i },
+        { timeout: 5000 },
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: /back to event documentations/i }),
+    ).toHaveAttribute('href', '/portfolio');
   });
 
   it('renders ServicesPage on "/services"', async () => {
