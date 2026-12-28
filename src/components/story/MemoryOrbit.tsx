@@ -100,13 +100,13 @@ const STRIP_META: ReadonlyArray<{
   },
   {
     id: 'psych-black-gown-ribbon-strip',
-    to: '/portfolio?category=University%20Events',
+    to: '/portfolio/psychology-enchanted-reverie',
     fallbackUrl: '/gallery/soft-copies/psych-black-gown-ribbon-strip.webp',
     fallbackEventTitle: 'Psychology Enchanted Reverie',
   },
   {
     id: 'kff-homecoming-white-group-strip',
-    to: '/portfolio?category=Corporate%20Events',
+    to: '/portfolio/kff-foundation-29th-anniversary',
     fallbackUrl: '/gallery/soft-copies/kff-homecoming-white-group-strip.webp',
     fallbackEventTitle: 'KFF Foundation 29th Anniversary',
   },
@@ -308,7 +308,7 @@ function SpecimenPlateFallback() {
           Print Specimen
         </span>
         <span className="editorial-nums font-sans text-[10px] uppercase tracking-[0.2em] text-ink-on-dark-subtle">
-          1&times;4 &middot; 2&times;6
+          1&times;4 &middot; 2&times;8
         </span>
       </div>
 
@@ -316,13 +316,13 @@ function SpecimenPlateFallback() {
         <div className="flex flex-col items-center gap-4">
           <PrintStripDiagram format="1x4" theme="dark" />
           <span className="editorial-nums font-sans text-[10px] uppercase tracking-[0.2em] text-ink-on-dark-subtle">
-            Single Strip
+            Single Strip (1&times;4)
           </span>
         </div>
         <div className="flex flex-col items-center gap-4 border-l border-border-dark pl-4">
-          <PrintStripDiagram format="2x6" theme="dark" />
+          <PrintStripDiagram format="2x8" theme="dark" />
           <span className="editorial-nums font-sans text-[10px] uppercase tracking-[0.2em] text-ink-on-dark-subtle">
-            Twin Strip
+            Twin Sheet (2&times;8 &rarr; 1&times;4)
           </span>
         </div>
       </div>

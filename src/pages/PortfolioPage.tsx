@@ -211,7 +211,7 @@ export function PortfolioPage() {
                   Branded event <em className="italic">coverage.</em>
                 </>
               }
-              description="Consistent 5:4 event coverage from live booth sessions and printed keepsake proofs. Select any event to open its full documentation gallery."
+              description="All major EMPress Photobooth event showcases—combining live 5:4 booth coverage and curated print-strip archives. Select any event to open its gallery."
               theme="light"
             />
             {!isLoading && !error ? (
@@ -327,7 +327,7 @@ export function PortfolioPage() {
                   Print strips &amp; <em className="italic">keepsakes.</em>
                 </>
               }
-              description="Selected dual 2×6 photostrips and 4×6 landscape cards displayed in their full natural proportions."
+              description="Selected 2×8 twin photostrips (cut into 1×4 strips) and 4×6 landscape cards displayed in their full natural proportions."
               theme="light"
             />
             <p className="editorial-nums shrink-0 font-sans text-xs font-medium uppercase tracking-[0.16em] text-ink-muted">

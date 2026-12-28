@@ -134,7 +134,8 @@ describe('HomePage 6-Act Cinematic Scrollytelling', () => {
   });
 
   it('Act 01 Opening preserves headline, CTAs, eager high-priority hero image, and onError PrintStripDiagram fallback when all visible strips fail', () => {
-    renderHomePage();
+    const { container } = renderHomePage();
+    const act1 = container.querySelectorAll('main > section')[0] as HTMLElement;
 
     expect(
       screen.getByRole('heading', {
@@ -159,7 +160,7 @@ describe('HomePage 6-Act Cinematic Scrollytelling', () => {
 
     // Primary strip keeps eager high-priority loading; secondary strips lazy load
     const heroImg = screen.getByAltText(
-      /dual 2×6 photobooth strip from a masquerade ball showing a smiling guest in a black asymmetric evening gown/i,
+      /2×8 twin photobooth strip from a masquerade ball showing a smiling guest in a black asymmetric evening gown/i,
     );
     expect(heroImg).toHaveAttribute('loading', 'eager');
     expect(heroImg).toHaveAttribute('fetchpriority', 'high');
@@ -177,13 +178,13 @@ describe('HomePage 6-Act Cinematic Scrollytelling', () => {
     fireEvent.error(heroImg);
     expect(
       screen.queryByAltText(
-        /dual 2×6 photobooth strip from a masquerade ball showing a smiling guest in a black asymmetric evening gown/i,
+        /2×8 twin photobooth strip from a masquerade ball showing a smiling guest in a black asymmetric evening gown/i,
       ),
     ).not.toBeInTheDocument();
     expect(screen.queryByText(/print specimen/i)).not.toBeInTheDocument();
     expect(within(orbitRegion).getAllByRole('img')).toHaveLength(3);
 
-    // Failing all remaining visible strips triggers Print Specimen diagram fallback (1×4 & 2×6)
+    // Failing all remaining visible strips triggers Print Specimen diagram fallback (1×4 & 2×8)
     for (const img of within(orbitRegion).getAllByRole('img')) {
       fireEvent.error(img);
     }
@@ -196,9 +197,9 @@ describe('HomePage 6-Act Cinematic Scrollytelling', () => {
     expect(
       screen.queryByRole('button', { name: /pause orbit|resume orbit/i }),
     ).not.toBeInTheDocument();
-    expect(screen.getByText(/print specimen/i)).toBeInTheDocument();
-    expect(screen.getAllByText(/single strip/i).length).toBeGreaterThanOrEqual(2);
-    expect(screen.getAllByText(/twin strip/i).length).toBeGreaterThanOrEqual(2);
+    expect(within(act1).getByText(/print specimen/i)).toBeInTheDocument();
+    expect(within(act1).getByText(/single strip \(1×4\)/i)).toBeInTheDocument();
+    expect(within(act1).getByText(/twin sheet \(2×8 → 1×4\)/i)).toBeInTheDocument();
   });
 
   it('Act 01 Memory Orbit renders responsive strip counts (4 mobile, 5 tablet, 6 desktop) with authentic /portfolio links and Pause/Resume toggle', () => {
@@ -215,11 +216,11 @@ describe('HomePage 6-Act Cinematic Scrollytelling', () => {
       { name: /view pice cup 26\/27/i, href: '/portfolio/pice-cup-26-27' },
       {
         name: /view psychology enchanted reverie/i,
-        href: '/portfolio?category=University%20Events',
+        href: '/portfolio/psychology-enchanted-reverie',
       },
       {
         name: /view kff foundation 29th anniversary/i,
-        href: '/portfolio?category=Corporate%20Events',
+        href: '/portfolio/kff-foundation-29th-anniversary',
       },
     ];
 
@@ -353,24 +354,28 @@ describe('HomePage 6-Act Cinematic Scrollytelling', () => {
     }
   });
 
-  it('Act 03 Prints renders PrintStripDiagram (1×4 & 2×6) + all 4 FEATURED_SOFT_COPIES and opens/closes Lightbox via Escape', async () => {
+  it('Act 03 Prints renders PrintStripDiagram (1×4 & 2×8) + all 4 FEATURED_SOFT_COPIES and opens/closes Lightbox via Escape', async () => {
     const { container } = renderHomePage();
     const act3 = container.querySelectorAll('main > section')[2] as HTMLElement;
 
     expect(FEATURED_SOFT_COPIES).toHaveLength(4);
 
-    // Verified print format specimen pair (1×4 and 2×6)
+    // Verified print format specimen pair (1×4 and 2×8 → 1×4)
     expect(within(act3).getByText(/verified print formats/i)).toBeInTheDocument();
-    expect(within(act3).getByText(/1×4 strip/i)).toBeInTheDocument();
-    expect(within(act3).getAllByText('2×6')).toHaveLength(2);
+    expect(within(act3).getByText('1×4 Strip')).toBeInTheDocument();
+    expect(within(act3).getAllByText('2×8 → 1×4')).toHaveLength(2);
 
     // All 4 featured soft copy cards render with verified paths
     const cardButtons = within(act3).getAllByRole('button');
     expect(cardButtons).toHaveLength(FEATURED_SOFT_COPIES.length);
     for (const item of FEATURED_SOFT_COPIES) {
+      const escapedLabel = `view ${item.printFormat} from ${item.eventTitle}`.replace(
+        /[.*+?^${}()|[\]\\]/g,
+        '\\$&',
+      );
       expect(
         within(act3).getByRole('button', {
-          name: new RegExp(`view ${item.printFormat} from ${item.eventTitle}`, 'i'),
+          name: new RegExp(escapedLabel, 'i'),
         }),
       ).toBeInTheDocument();
     }
@@ -418,6 +423,23 @@ describe('HomePage 6-Act Cinematic Scrollytelling', () => {
         name: /view event documentation for dynamic debut evening/i,
       }),
     ).toHaveAttribute('href', '/portfolio/dynamic-debut-evening');
+    expect(within(act4).queryByText(/more events covered/i)).not.toBeInTheDocument();
+  });
+
+  it('Act 04 Memories showcases all 10 major curated events when showing fallback data', () => {
+    const { container } = renderHomePage();
+    const act4 = container.querySelectorAll('main > section')[3] as HTMLElement;
+
+    expect(CURATED_DOCUMENTATION_EVENTS).toHaveLength(10);
+    expect(within(act4).getByText(/more events covered/i)).toBeInTheDocument();
+    expect(within(act4).getByText(/10 total events/i)).toBeInTheDocument();
+
+    for (const event of CURATED_DOCUMENTATION_EVENTS) {
+      const link = within(act4)
+        .getAllByRole('link')
+        .find((el) => el.getAttribute('href') === `/portfolio/${event.slug}`);
+      expect(link, `Missing homepage link for ${event.slug}`).toBeDefined();
+    }
   });
 
   it('Act 04 Memories shows retryable role="alert" error card calling reload on Try Again click', () => {
@@ -450,11 +472,11 @@ describe('HomePage 6-Act Cinematic Scrollytelling', () => {
 
     expect(act5).toHaveAttribute('data-surface', 'dark');
     expect(within(act5).getByText('01')).toBeInTheDocument();
-    expect(within(act5).getByText('1×4 & 2×6 Print Formats')).toBeInTheDocument();
+    expect(within(act5).getByText('2×8 (1×4 Cut) & 4×6 Formats')).toBeInTheDocument();
     expect(within(act5).getByText('02')).toBeInTheDocument();
     expect(within(act5).getByText('QR Timelapse & Soft Copies')).toBeInTheDocument();
     expect(within(act5).getByText('03')).toBeInTheDocument();
-    expect(within(act5).getByText('Custom Organization Frames')).toBeInTheDocument();
+    expect(within(act5).getByText('Custom Strip Designs & Revisions')).toBeInTheDocument();
 
     const proofImg = within(act5).getByAltText(/epsilon eridani/i);
     expect(proofImg).toHaveAttribute(
@@ -518,11 +540,11 @@ describe('HomePage 6-Act Cinematic Scrollytelling', () => {
     expect(staticLinks[3]).toHaveAttribute('href', '/portfolio/pice-cup-26-27');
     expect(staticLinks[4]).toHaveAttribute(
       'href',
-      '/portfolio?category=University%20Events',
+      '/portfolio/psychology-enchanted-reverie',
     );
     expect(staticLinks[5]).toHaveAttribute(
       'href',
-      '/portfolio?category=Corporate%20Events',
+      '/portfolio/kff-foundation-29th-anniversary',
     );
 
     const staticImgs = within(staticShowcase).getAllByRole('img');

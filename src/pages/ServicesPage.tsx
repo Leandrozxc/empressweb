@@ -7,63 +7,72 @@ import { Reveal } from '@/components/ui/Reveal';
 import { SectionHeading } from '@/components/ui/SectionHeading';
 import { PrintStripDiagram } from '@/components/services/PrintStripDiagram';
 
-const PRINT_FORMATS: ReadonlyArray<PrintFormat & { diagram: '1x4' | '2x6' }> = [
+const PRINT_FORMATS: ReadonlyArray<PrintFormat & { diagram: '1x4' | '2x8' | '4x6' }> = [
   {
     id: '1x4',
     label: '1×4 Print Strip',
-    dimensions: '1×4 VERTICAL FORMAT',
+    dimensions: '1×4 VERTICAL CUT STRIP',
     description:
-      'A sleek single vertical strip tailored for guests who appreciate minimalist, bookmark-inspired event keepsakes.',
-    notes: 'Custom event or organization header/footer available.',
+      'A sleek single vertical strip—produced by cutting a 2×8 twin sheet into two keepsakes—tailored for minimalist event favors.',
+    notes: 'Borderless options and custom header/footer layouts available.',
     diagram: '1x4',
   },
   {
-    id: '2x6',
-    label: '2×6 Print Strip',
-    dimensions: '2×6 CLASSIC FORMAT',
+    id: '2x8',
+    label: '2×8 Twin Sheet',
+    dimensions: '2×8 CUT TO TWO 1×4 STRIPS',
     description:
-      'Our classic photobooth proportion designed for effortless sharing—often paired as twin strips so moments stay in hand.',
-    notes: 'Custom layout typography aligned to your occasion.',
-    diagram: '2x6',
+      'Our default photobooth print sheet designed for effortless sharing: one 2×8 sheet cleanly cut into two matching 1×4 strips.',
+    notes: 'Custom layout typography aligned to your occasion; other sizes available upon request.',
+    diagram: '2x8',
+  },
+  {
+    id: '4x6',
+    label: '4×6 Landscape Card',
+    dimensions: '4×6 HORIZONTAL FORMAT',
+    description:
+      'A generous horizontal keepsake card ideal for group portraits, milestone debuts, and custom collage layouts.',
+    notes: 'Custom event designs and adjustments available before event day.',
+    diagram: '4x6',
   },
 ];
 
 const VERIFIED_OFFERINGS: readonly ServiceOffering[] = [
   {
     id: 'print-strips',
-    title: 'Printed Photobooth Keepsakes',
+    title: 'Unlimited Start-to-End Photobooth Coverage',
     summary:
-      'On-site instant printing in your choice of verified 1×4 or 2×6 strip layouts, finished with crisp, composed framing.',
+      'Service runs from the start to the end of your event with unlimited photos—defaulting to 2×8 sheets cut into 1×4 strips, 4×6 landscape cards, or borderless/custom-requested formats.',
     details: [
-      'Choice of 1×4 or 2×6 print strip format',
-      'Clean, minimalist layout presentation',
-      'Additional print copy options available upon request',
+      'Service lasts from the start to the end of your event',
+      'Unlimited photos taken throughout your gathering',
+      'Default 2×8 (cut to 1×4) strips & 4×6 landscape cards, plus custom requests',
     ],
     rateLabel: 'Available upon inquiry',
     isVerified: true,
   },
   {
     id: 'qr-timelapse',
-    title: 'QR Timelapse & Soft Copies',
+    title: 'QR Timelapse & Soft Copies Included',
     summary:
-      'Every session pairs physical prints with seamless digital access so guests can save their photos and session timelapse immediately.',
+      'Included in every package: guests scan a QR code right after their session to save both their digital soft copies and session timelapse immediately.',
     details: [
+      'Included in every EMPress Photobooth package',
       'Direct QR-based download workflow for guests',
-      'High-resolution digital soft copies included',
-      'Session timelapse video access for easy sharing',
+      'Digital soft copies and session timelapse video access',
     ],
     rateLabel: 'Available upon inquiry',
     isVerified: true,
   },
   {
     id: 'custom-frames',
-    title: 'Custom Organization & Event Frames',
+    title: 'Custom Strip Design & Adjustments',
     summary:
-      'Bespoke strip designs tailored around your event title, date, celebration colors, or campus/corporate organization mark.',
+      'Send the required elements for your event strip and our team creates the design for you—sending the draft once ready and welcoming adjustments while there is still time.',
     details: [
-      'Coordinated typography and color palette',
-      'Suitable for universities, corporate events, and private celebrations',
-      'Final frame artwork approved ahead of event day',
+      'Coordinated around your event title, date, palette, or organization mark',
+      'Share your required design elements after booking',
+      'Revisions accommodated before event day while time permits',
     ],
     rateLabel: 'Available upon inquiry',
     isVerified: true,
@@ -72,18 +81,18 @@ const VERIFIED_OFFERINGS: readonly ServiceOffering[] = [
 
 const ADDONS: readonly ServiceAddon[] = [
   {
-    id: 'additional-prints',
-    title: 'Additional Print Options',
+    id: 'limited-props',
+    title: 'Curated Props (Limited Selection)',
     description:
-      'Extra printed copies per session for larger groups, milestone celebrations, or keepsake guestbooks.',
-    availabilityNote: 'Confirmed upon inquiry',
+      'We keep a limited collection of fun props for guests who want them. Let us know when booking your appointment if you would like props prepared.',
+    availabilityNote: 'Limited supply — request upon appointment',
   },
   {
-    id: 'bespoke-branding',
-    title: 'Organization & Branded Frame Layouts',
+    id: 'bespoke-formats',
+    title: 'Custom Formats & Bespoke Layouts',
     description:
-      'Dedicated print layouts crafted for student organizations, brand launches, and company gatherings.',
-    availabilityNote: 'Share guidelines during inquiry',
+      'Need something beyond our default 2×8 (1×4 cut) strips or 4×6 landscape cards? Tell us your preferred layout, borderless style, or organization branding.',
+    availabilityNote: 'Share requirements during inquiry',
   },
 ];
 
@@ -111,8 +120,10 @@ export function ServicesPage() {
             Thoughtfully crafted <em className="italic">keepsakes.</em>
           </h1>
           <p className="mt-4 max-w-[58ch] font-sans text-lead text-ink-on-dark-muted">
-            Verified print strip formats, instant QR digital access, and custom
-            frame layouts—quoted personally around your event details in Cebu.
+            Offered through EMPress Photobooth under EMPress and Co.—unlimited
+            start-to-end event coverage, default 2×8 (1×4 cut) and 4×6 print
+            formats, QR timelapse and soft copies in every package, and custom
+            strip designs quoted personally in Cebu.
           </p>
         </Container>
       </section>
@@ -128,12 +139,12 @@ export function ServicesPage() {
                   Signature strip <em className="italic">proportions.</em>
                 </>
               }
-              description="Geometric proportions illustrating our two verified physical print strip formats."
+              description="Geometric proportions illustrating our default physical print formats. Borderless strips and other custom sizes can also be requested."
               theme="light"
             />
           </Reveal>
 
-          <div className="mt-12 grid gap-8 md:grid-cols-2 lg:gap-10">
+          <div className="mt-12 grid gap-8 md:grid-cols-3 lg:gap-10">
             {PRINT_FORMATS.map((format, index) => (
               <Reveal key={format.id} delay={index * 0.06}>
                 <article className="flex h-full flex-col rounded-xs border border-border-light bg-ivory-alt p-7 sm:p-9">

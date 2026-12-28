@@ -42,16 +42,23 @@ export function HomePage() {
     };
   }, []);
 
+  const isShowingCurated =
+    events.length === 0 &&
+    (source === 'unconfigured' || (!isLoading && !error));
+
   const displayedEvents = useMemo(() => {
     if (events.length > 0) return events.slice(0, 3);
-    if (
-      source === 'unconfigured' ||
-      (!isLoading && !error && events.length === 0)
-    ) {
+    if (isShowingCurated) {
       return CURATED_DOC_HIGHLIGHTS;
     }
     return [];
-  }, [events, source, isLoading, error]);
+  }, [events, isShowingCurated]);
+
+  const moreCuratedEvents = useMemo(() => {
+    if (!isShowingCurated) return [];
+    const shownIds = new Set(displayedEvents.map((item) => item.id));
+    return CURATED_DOCUMENTATION_EVENTS.filter((item) => !shownIds.has(item.id));
+  }, [isShowingCurated, displayedEvents]);
 
   const { items: softCopyLightboxItems, indexById: softCopyIndexById } = useMemo(
     () => buildSoftCopyLightboxItems(FEATURED_SOFT_COPIES),
@@ -88,6 +95,7 @@ export function HomePage() {
       {/* Act 04 — The Memories (Soft White) */}
       <MemoriesAct
         events={displayedEvents}
+        moreEvents={moreCuratedEvents}
         isLoading={isLoading}
         error={error}
         reload={reload}

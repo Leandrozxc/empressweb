@@ -18,10 +18,18 @@ export function PortfolioCard({ event, to, className }: PortfolioCardProps) {
   );
   const firstPhoto = orderedPhotos[0] ?? null;
   const coverPhotoUrl = event.coverImageUrl || firstPhoto?.url || null;
-  const coverAltText =
+  const coverPhoto =
     (coverPhotoUrl
-      ? orderedPhotos.find((photo) => photo.url === coverPhotoUrl)?.altText
-      : undefined) || event.title;
+      ? orderedPhotos.find((photo) => photo.url === coverPhotoUrl)
+      : undefined) ?? firstPhoto;
+  const coverAltText = coverPhoto?.altText || event.title;
+  const isPortraitCover =
+    coverPhoto?.aspectRatio === 'portrait' ||
+    (coverPhoto?.height != null &&
+      coverPhoto?.width != null &&
+      coverPhoto.height > coverPhoto.width);
+  const coverWidth = coverPhoto?.width ?? (isPortraitCover ? 933 : 1600);
+  const coverHeight = coverPhoto?.height ?? (isPortraitCover ? 1400 : 1280);
 
   const formattedDate = formatEventDate(event.eventDate);
   const photoCount =
@@ -31,15 +39,23 @@ export function PortfolioCard({ event, to, className }: PortfolioCardProps) {
   return (
     <article className={cn('group relative flex h-full flex-col', className)}>
       {coverPhotoUrl ? (
-        <div className="relative block aspect-[5/4] w-full overflow-hidden rounded-xs border border-border-light bg-navy">
+        <div
+          className={cn(
+            'relative block aspect-[5/4] w-full overflow-hidden rounded-xs border border-border-light bg-navy',
+            isPortraitCover && 'p-3',
+          )}
+        >
           <GalleryImage
             src={coverPhotoUrl}
             alt={coverAltText}
-            width={1600}
-            height={1280}
+            width={coverWidth}
+            height={coverHeight}
             loading="lazy"
             decoding="async"
-            className="empress-media-zoom h-full w-full object-cover"
+            className={cn(
+              'empress-media-zoom h-full w-full',
+              isPortraitCover ? 'object-contain' : 'object-cover',
+            )}
             fallback={
               <ArchivePlaceholderFrame
                 label={event.title}

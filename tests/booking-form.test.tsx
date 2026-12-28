@@ -46,7 +46,7 @@ function fillValidForm(overrides?: Partial<Record<string, string>>) {
     eventDate: getFutureIsoDate(21),
     expectedGuests: '120',
     eventLocation: 'Cebu City Hall Annex',
-    preferredService: '2×6 Print Strip Package',
+    preferredService: 'Full-Event Photobooth (2×8 Cut to 1×4 Strips)',
     additionalRequirements: 'Custom university crest header',
     ...overrides,
   };
@@ -112,6 +112,23 @@ describe('BookPage Inquiry Form', () => {
       expect(ac).not.toMatch(/cc-/);
     });
     expect(screen.getByText(/no payment is collected online/i)).toBeInTheDocument();
+    expect(screen.getByText(/or book via social media/i)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /facebook: empress & co\. \(@empressnco\)/i })).toHaveAttribute(
+      'href',
+      'https://www.facebook.com/empressnco',
+    );
+    expect(screen.getByRole('link', { name: /instagram: @_empressco/i })).toHaveAttribute(
+      'href',
+      'https://www.instagram.com/_empressco',
+    );
+    expect(screen.getByRole('link', { name: /tiktok: @_empressco/i })).toHaveAttribute(
+      'href',
+      'https://www.tiktok.com/@_empressco',
+    );
+    expect(screen.getByRole('link', { name: /\+63 916 734 7200/i })).toHaveAttribute(
+      'href',
+      'tel:+639167347200',
+    );
   });
 
   it('shows validation errors for all 8 required fields on empty submit and does not call submitBookingInquiry', async () => {
@@ -203,7 +220,7 @@ describe('BookPage Inquiry Form', () => {
       eventDate: '2099-02-31',
       eventLocation: 'Cebu City Hall Annex',
       expectedGuests: 120,
-      preferredService: '2×6 Print Strip Package',
+      preferredService: 'Full-Event Photobooth (2×8 Cut to 1×4 Strips)',
     });
     expect(rolloverCheck.success).toBe(false);
     if (!rolloverCheck.success) {

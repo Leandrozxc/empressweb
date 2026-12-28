@@ -11,19 +11,19 @@ const COMMITMENTS = [
     number: '01',
     title: 'Thoughtful Print Quality',
     description:
-      'Every strip format—whether 1×4 or 2×6—is laid out with balanced margins, legible typography, and restrained design so guests genuinely keep what they take home.',
+      'Whether our default 2×8 twin sheet (cut into two 1×4 strips), a 4×6 landscape card, borderless strips, or a custom format request, every layout is crafted with balanced margins and clean typography.',
   },
   {
     number: '02',
-    title: 'Calm On-Site Execution',
+    title: 'Unlimited Start-to-End Coverage',
     description:
-      'Events already carry enough moving parts. We focus on organized setup, smooth pacing at the booth, and an understated presence that complements your venue.',
+      'Service runs from the start to the end of your event with unlimited photos taken throughout—paired with organized setup and a limited selection of props available upon request.',
   },
   {
     number: '03',
-    title: 'Seamless Digital Keepsakes',
+    title: 'Custom Designs & QR Keepsakes',
     description:
-      'Physical prints remain our centerpiece, paired with straightforward QR access so guests can download their soft copies and timelapse effortlessly.',
+      'Send your required design elements and our team sends the draft when ready for adjustments while time permits. Every package includes QR access for soft copies and timelapses.',
   },
 ] as const;
 
@@ -62,21 +62,24 @@ export function AboutPage() {
             </p>
             <div className="mt-7 flex flex-col gap-6 font-sans text-lead leading-[1.75] text-ink-secondary">
               <p>
-                EMPress and Co. is a creative photobooth studio based in Cebu,
-                Philippines. We built our approach around a simple belief: a
-                photobooth should feel like a thoughtful part of your event, not
-                visual clutter competing with it.
+                EMPress and Co. is the parent company based in Cebu,
+                Philippines, beginning our journey with EMPress Photobooth—with
+                plans to expand into additional offerings as we grow.
               </p>
               <p>
-                Instead of crowded templates or hurried printouts, we keep the
-                experience clean and composed—offering custom event and
-                organization frames, classic 1×4 and 2×6 strip formats, and
-                immediate QR access for digital soft copies and timelapses.
+                Through EMPress Photobooth, we deliver unlimited start-to-end
+                event coverage with default 2×8 twin sheets (cut into two 1×4
+                strips), 4×6 landscape cards, borderless strips, and
+                custom-requested formats. Every package includes instant QR
+                access to digital soft copies and session timelapses, and a
+                limited selection of props can be requested upon appointment.
               </p>
               <p>
-                Every booking begins with a direct conversation about your date,
-                venue, and guests, allowing us to prepare frame details and
-                print recommendations that fit the character of your gathering.
+                Every booking begins with a direct conversation—either through
+                our inquiry form or via social media—so our team can collect
+                your required design elements, send your strip draft when ready,
+                and accommodate adjustments while there is still time before
+                your event.
               </p>
             </div>
           </Reveal>

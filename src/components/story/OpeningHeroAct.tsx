@@ -101,9 +101,10 @@ export function OpeningHeroAct({ heroPhotoSrc }: OpeningHeroActProps) {
               }}
               className="mt-6 max-w-[50ch] font-sans text-lead text-ink-on-dark-muted"
             >
-              Minimalist photobooth prints and instant QR keepsakes crafted
-              for celebrations, campus events, and corporate gatherings across
-              Cebu.
+              Unlimited start-to-end photobooth coverage from EMPress
+              Photobooth—custom prints, instant QR keepsakes, and thoughtful
+              framing for celebrations, campus events, and corporate gatherings
+              across Cebu.
             </motion.p>
 
             <motion.div

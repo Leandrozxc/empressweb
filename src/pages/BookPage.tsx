@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
-import { AlertCircle, CheckCircle2, Info, RotateCw } from 'lucide-react';
+import { AlertCircle, ArrowUpRight, CheckCircle2, Info, Phone, RotateCw } from 'lucide-react';
 import { getTodayManilaIsoDate, useBookingForm } from '@/hooks/useBookingForm';
+import { getContactInfo, OFFICIAL_CONTACT } from '@/config/contact';
 import {
   BOOKING_EVENT_TYPES,
   PREFERRED_SERVICE_OPTIONS,
@@ -53,8 +54,9 @@ export function BookPage() {
 
   const isSuccess = Boolean(result?.success);
   const isLocalPreview = result?.mode === 'local-preview';
-  const contactEmail = import.meta.env.VITE_CONTACT_EMAIL?.trim() || '';
-  const contactPhone = import.meta.env.VITE_CONTACT_PHONE?.trim() || '';
+  const contact = getContactInfo();
+  const contactEmail = contact.email;
+  const contactPhone = contact.phone;
   const additionalRequirementsValue = watch('additionalRequirements') ?? '';
   const errorCount = Object.keys(errors).length;
   const showErrorSummary = submitCount > 0 && errorCount > 0;
@@ -140,8 +142,62 @@ export function BookPage() {
                   ))}
                 </ol>
 
+                <div className="mt-8 border-t border-border-light-strong pt-6">
+                  <p className="font-sans text-eyebrow font-medium uppercase text-gold-ink">
+                    Or Book via Social Media
+                  </p>
+                  <p className="mt-2 font-sans text-xs leading-relaxed text-ink-secondary">
+                    Prefer chatting directly? You can also message us on any of
+                    our official channels below.
+                  </p>
+                  <ul className="mt-4 flex flex-col gap-1 font-sans text-sm">
+                    <li>
+                      <a
+                        href={contact.facebookUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex min-h-11 items-center gap-1.5 text-navy no-underline underline-offset-4 transition-colors duration-200 hover:text-gold-ink hover:underline sm:min-h-0 sm:py-1"
+                      >
+                        Facebook: {OFFICIAL_CONTACT.facebookName} ({OFFICIAL_CONTACT.facebookHandle})
+                        <ArrowUpRight className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} aria-hidden="true" />
+                      </a>
+                    </li>
+                    <li>
+                      <a
+                        href={contact.instagramUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex min-h-11 items-center gap-1.5 text-navy no-underline underline-offset-4 transition-colors duration-200 hover:text-gold-ink hover:underline sm:min-h-0 sm:py-1"
+                      >
+                        Instagram: {OFFICIAL_CONTACT.instagramHandle}
+                        <ArrowUpRight className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} aria-hidden="true" />
+                      </a>
+                    </li>
+                    <li>
+                      <a
+                        href={contact.tiktokUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex min-h-11 items-center gap-1.5 text-navy no-underline underline-offset-4 transition-colors duration-200 hover:text-gold-ink hover:underline sm:min-h-0 sm:py-1"
+                      >
+                        TikTok: {OFFICIAL_CONTACT.tiktokHandle}
+                        <ArrowUpRight className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} aria-hidden="true" />
+                      </a>
+                    </li>
+                    <li>
+                      <a
+                        href={`tel:${contactPhone.replace(/[^\d+]/g, '')}`}
+                        className="editorial-nums inline-flex min-h-11 items-center gap-1.5 text-navy no-underline underline-offset-4 transition-colors duration-200 hover:text-gold-ink hover:underline sm:min-h-0 sm:py-1"
+                      >
+                        <Phone className="h-3.5 w-3.5 shrink-0 text-gold-ink" strokeWidth={1.5} aria-hidden="true" />
+                        {contactPhone}
+                      </a>
+                    </li>
+                  </ul>
+                </div>
+
                 <p className="mt-6 font-sans text-xs leading-relaxed text-ink-muted">
-                  Serving events across Cebu, Philippines.
+                  Serving events across {OFFICIAL_CONTACT.location}.
                 </p>
               </div>
             </aside>
@@ -219,26 +275,48 @@ export function BookPage() {
                             We review inquiries manually and will follow up
                             using the contact details you provided.
                           </p>
-                          {contactEmail || contactPhone ? (
-                            <p className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                              {contactEmail ? (
-                                <a
-                                  href={`mailto:${contactEmail}`}
-                                  className="inline-flex min-h-11 items-center break-all text-navy underline underline-offset-4 hover:text-gold-ink sm:min-h-0"
-                                >
-                                  {contactEmail}
-                                </a>
-                              ) : null}
-                              {contactPhone ? (
-                                <a
-                                  href={`tel:${contactPhone.replace(/[^\d+]/g, '')}`}
-                                  className="editorial-nums inline-flex min-h-11 items-center text-navy underline underline-offset-4 hover:text-gold-ink sm:min-h-0"
-                                >
-                                  {contactPhone}
-                                </a>
-                              ) : null}
-                            </p>
-                          ) : null}
+                          <p className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                            {contactEmail ? (
+                              <a
+                                href={`mailto:${contactEmail}`}
+                                className="inline-flex min-h-11 items-center break-all text-navy underline underline-offset-4 hover:text-gold-ink sm:min-h-0"
+                              >
+                                {contactEmail}
+                              </a>
+                            ) : null}
+                            {contactPhone ? (
+                              <a
+                                href={`tel:${contactPhone.replace(/[^\d+]/g, '')}`}
+                                className="editorial-nums inline-flex min-h-11 items-center text-navy underline underline-offset-4 hover:text-gold-ink sm:min-h-0"
+                              >
+                                {contactPhone}
+                              </a>
+                            ) : null}
+                            <a
+                              href={contact.facebookUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex min-h-11 items-center text-navy underline underline-offset-4 hover:text-gold-ink sm:min-h-0"
+                            >
+                              Facebook ({OFFICIAL_CONTACT.facebookHandle})
+                            </a>
+                            <a
+                              href={contact.instagramUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex min-h-11 items-center text-navy underline underline-offset-4 hover:text-gold-ink sm:min-h-0"
+                            >
+                              Instagram ({OFFICIAL_CONTACT.instagramHandle})
+                            </a>
+                            <a
+                              href={contact.tiktokUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex min-h-11 items-center text-navy underline underline-offset-4 hover:text-gold-ink sm:min-h-0"
+                            >
+                              TikTok ({OFFICIAL_CONTACT.tiktokHandle})
+                            </a>
+                          </p>
                         </div>
                       )}
 
@@ -590,7 +668,7 @@ export function BookPage() {
                         id="additionalRequirements"
                         rows={4}
                         maxLength={1500}
-                        placeholder="Custom frame notes, event hours, setup instructions, or questions..."
+                        placeholder="Strip design elements, prop requests (limited availability), custom print format requests, or event hours..."
                         aria-invalid={Boolean(errors.additionalRequirements)}
                         aria-describedby={
                           errors.additionalRequirements

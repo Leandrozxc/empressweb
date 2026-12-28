@@ -33,7 +33,7 @@ export interface OrganizationFrame {
   id: string;
   organizationName: string;
   frameTitle: string;
-  printFormat: '1x4' | '2x6' | 'custom';
+  printFormat: '1x4' | '2x8' | '4x6' | 'custom';
   assetPath: string;
   isActive: boolean;
   createdAt: string;
