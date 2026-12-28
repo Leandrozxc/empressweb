@@ -197,7 +197,7 @@ describe('Service Layer — Unconfigured & Mocked Supabase', () => {
     expect(res.message).toMatch(/not saved to the server or emailed/i);
   });
 
-  it('bookingService prefers edge-function submission and normalizes payload', async () => {
+  it('bookingService prefers edge-function submission, passes referenceCode, and normalizes payload', async () => {
     const invokeMock = vi.fn().mockResolvedValue({
       data: {
         success: true,
@@ -223,6 +223,7 @@ describe('Service Layer — Unconfigured & Mocked Supabase', () => {
       body: {
         ...SAMPLE_INQUIRY,
         additionalRequirements: 'Company logo footer',
+        referenceCode: expect.stringMatching(/^EMP-\d{6}-[A-F0-9]{6}$/),
       },
     });
     expect(fromMock).not.toHaveBeenCalled();
@@ -231,6 +232,37 @@ describe('Service Layer — Unconfigured & Mocked Supabase', () => {
       referenceId: 'EMP-261226-EDGE01',
       message: 'Saved via edge function.',
       mode: 'edge-function',
+    });
+  });
+
+  it('bookingService handles 200 response with success: false, message, and fieldErrors without fallback', async () => {
+    const invokeMock = vi.fn().mockResolvedValue({
+      data: {
+        success: false,
+        message: 'Unable to verify event details.',
+        fieldErrors: { eventLocation: 'Please specify city.' },
+      },
+      error: null,
+    });
+    const fromMock = vi.fn();
+
+    vi.doMock('@/lib/supabase', () => ({
+      isSupabaseConfigured: true,
+      supabase: {
+        functions: { invoke: invokeMock },
+        from: fromMock,
+      },
+    }));
+
+    const { submitBookingInquiry } = await import('@/services/bookingService');
+    const res = await submitBookingInquiry(SAMPLE_INQUIRY);
+
+    expect(fromMock).not.toHaveBeenCalled();
+    expect(res).toEqual({
+      success: false,
+      mode: 'edge-function',
+      message: 'Unable to verify event details.',
+      fieldErrors: { eventLocation: 'Please specify city.' },
     });
   });
 
@@ -268,6 +300,163 @@ describe('Service Layer — Unconfigured & Mocked Supabase', () => {
     expect(res.fieldErrors?.eventDate).toBe('Please provide a valid date.');
   });
 
+  it('bookingService handles 400 non-JSON response gracefully without falling back', async () => {
+    const invokeMock = vi.fn().mockResolvedValue({
+      data: null,
+      error: {
+        name: 'FunctionsHttpError',
+        context: new Response('Bad Request', {
+          status: 400,
+          headers: { 'Content-Type': 'text/plain' },
+        }),
+      },
+    });
+    const fromMock = vi.fn();
+
+    vi.doMock('@/lib/supabase', () => ({
+      isSupabaseConfigured: true,
+      supabase: {
+        functions: { invoke: invokeMock },
+        from: fromMock,
+      },
+    }));
+
+    const { submitBookingInquiry } = await import('@/services/bookingService');
+    const res = await submitBookingInquiry(SAMPLE_INQUIRY);
+
+    expect(fromMock).not.toHaveBeenCalled();
+    expect(res).toEqual({
+      success: false,
+      mode: 'edge-function',
+      message: 'Please review your inquiry details and try again.',
+      fieldErrors: undefined,
+    });
+  });
+
+  it('bookingService returns service error (not validation message) on 401 without fallback', async () => {
+    const invokeMock = vi.fn().mockResolvedValue({
+      data: null,
+      error: {
+        name: 'FunctionsHttpError',
+        context: new Response(JSON.stringify({ message: 'Unauthorized' }), {
+          status: 401,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      },
+    });
+    const fromMock = vi.fn();
+
+    vi.doMock('@/lib/supabase', () => ({
+      isSupabaseConfigured: true,
+      supabase: {
+        functions: { invoke: invokeMock },
+        from: fromMock,
+      },
+    }));
+
+    const { submitBookingInquiry } = await import('@/services/bookingService');
+    const res = await submitBookingInquiry(SAMPLE_INQUIRY);
+
+    expect(fromMock).not.toHaveBeenCalled();
+    expect(res.success).toBe(false);
+    expect(res.mode).toBe('edge-function');
+    expect(res.message).toMatch(/temporarily unavailable/i);
+    expect(res.fieldErrors).toBeUndefined();
+  });
+
+  it('bookingService returns rate-limit error on 429 without fallback', async () => {
+    const invokeMock = vi.fn().mockResolvedValue({
+      data: null,
+      error: {
+        name: 'FunctionsHttpError',
+        context: new Response(JSON.stringify({ message: 'Rate limit exceeded' }), {
+          status: 429,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      },
+    });
+    const fromMock = vi.fn();
+
+    vi.doMock('@/lib/supabase', () => ({
+      isSupabaseConfigured: true,
+      supabase: {
+        functions: { invoke: invokeMock },
+        from: fromMock,
+      },
+    }));
+
+    const { submitBookingInquiry } = await import('@/services/bookingService');
+    const res = await submitBookingInquiry(SAMPLE_INQUIRY);
+
+    expect(fromMock).not.toHaveBeenCalled();
+    expect(res.success).toBe(false);
+    expect(res.mode).toBe('edge-function');
+    expect(res.message).toMatch(/too many requests/i);
+  });
+
+  it('bookingService does NOT fall back on 500 server error to prevent duplicate rows', async () => {
+    const invokeMock = vi.fn().mockResolvedValue({
+      data: null,
+      error: {
+        name: 'FunctionsHttpError',
+        context: new Response(
+          JSON.stringify({ message: 'Database write timed out.' }),
+          { status: 500, headers: { 'Content-Type': 'application/json' } },
+        ),
+      },
+    });
+    const fromMock = vi.fn();
+
+    vi.doMock('@/lib/supabase', () => ({
+      isSupabaseConfigured: true,
+      supabase: {
+        functions: { invoke: invokeMock },
+        from: fromMock,
+      },
+    }));
+
+    const { submitBookingInquiry } = await import('@/services/bookingService');
+    const res = await submitBookingInquiry(SAMPLE_INQUIRY);
+
+    expect(fromMock).not.toHaveBeenCalled();
+    expect(res.success).toBe(false);
+    expect(res.mode).toBe('edge-function');
+    expect(res.message).toBe('Database write timed out.');
+  });
+
+  it('bookingService falls back on 404 edge function and reuses the exact same referenceCode', async () => {
+    const invokeMock = vi.fn().mockResolvedValue({
+      data: null,
+      error: {
+        name: 'FunctionsHttpError',
+        context: new Response('Not Found', { status: 404 }),
+      },
+    });
+    const insertMock = vi.fn().mockResolvedValue({ error: null });
+    const fromMock = vi.fn().mockReturnValue({ insert: insertMock });
+
+    vi.doMock('@/lib/supabase', () => ({
+      isSupabaseConfigured: true,
+      supabase: {
+        functions: { invoke: invokeMock },
+        from: fromMock,
+      },
+    }));
+
+    const { submitBookingInquiry } = await import('@/services/bookingService');
+    const res = await submitBookingInquiry(SAMPLE_INQUIRY);
+
+    const invokedRef = invokeMock.mock.calls[0]?.[1]?.body?.referenceCode;
+    expect(invokedRef).toMatch(/^EMP-\d{6}-[A-F0-9]{6}$/);
+    expect(fromMock).toHaveBeenCalledWith('booking_inquiries');
+    expect(insertMock).toHaveBeenCalledWith(
+      expect.objectContaining({ reference_code: invokedRef }),
+    );
+    expect(res.success).toBe(true);
+    expect(res.mode).toBe('supabase');
+    expect(res.referenceId).toBe(invokedRef);
+  });
+
   it('bookingService falls back to direct anon INSERT (no .select()) when edge function is unreachable', async () => {
     const invokeMock = vi.fn().mockResolvedValue({
       data: null,
@@ -287,9 +476,11 @@ describe('Service Layer — Unconfigured & Mocked Supabase', () => {
     const { submitBookingInquiry } = await import('@/services/bookingService');
     const res = await submitBookingInquiry(SAMPLE_INQUIRY);
 
+    const invokedRef = invokeMock.mock.calls[0]?.[1]?.body?.referenceCode;
     expect(fromMock).toHaveBeenCalledWith('booking_inquiries');
     expect(insertMock).toHaveBeenCalledWith(
       expect.objectContaining({
+        reference_code: invokedRef,
         client_name: 'Jordan Cruz',
         contact_info: 'jordan@example.test',
         event_name: 'Year-End Gathering',
@@ -302,7 +493,39 @@ describe('Service Layer — Unconfigured & Mocked Supabase', () => {
     );
     expect(res.success).toBe(true);
     expect(res.mode).toBe('supabase');
-    expect(res.referenceId).toMatch(/^EMP-\d{6}-[A-F0-9]{6}$/);
+    expect(res.referenceId).toBe(invokedRef);
+  });
+
+  it('bookingService retries direct INSERT once on 23505 unique collision with a new referenceCode', async () => {
+    const invokeMock = vi.fn().mockResolvedValue({
+      data: null,
+      error: { name: 'FunctionsRelayError' },
+    });
+    const insertMock = vi
+      .fn()
+      .mockResolvedValueOnce({ error: { code: '23505', message: 'duplicate key' } })
+      .mockResolvedValueOnce({ error: null });
+    const fromMock = vi.fn().mockReturnValue({ insert: insertMock });
+
+    vi.doMock('@/lib/supabase', () => ({
+      isSupabaseConfigured: true,
+      supabase: {
+        functions: { invoke: invokeMock },
+        from: fromMock,
+      },
+    }));
+
+    const { submitBookingInquiry } = await import('@/services/bookingService');
+    const res = await submitBookingInquiry(SAMPLE_INQUIRY);
+
+    expect(insertMock).toHaveBeenCalledTimes(2);
+    const firstCode = insertMock.mock.calls[0]?.[0]?.reference_code;
+    const secondCode = insertMock.mock.calls[1]?.[0]?.reference_code;
+    expect(firstCode).toMatch(/^EMP-\d{6}-[A-F0-9]{6}$/);
+    expect(secondCode).toMatch(/^EMP-\d{6}-[A-F0-9]{6}$/);
+    expect(res.success).toBe(true);
+    expect(res.mode).toBe('supabase');
+    expect(res.referenceId).toBe(secondCode);
   });
 
   it('bookingService returns failure result when fallback direct INSERT fails', async () => {
@@ -324,5 +547,160 @@ describe('Service Layer — Unconfigured & Mocked Supabase', () => {
     expect(res.success).toBe(false);
     expect(res.mode).toBe('supabase');
     expect(res.message).toMatch(/could not save your inquiry/i);
+  });
+
+  it('portfolioService fetchPublishedPortfolioEvents handles thrown exceptions cleanly', async () => {
+    const builder = {
+      select: vi.fn().mockReturnThis(),
+      eq: vi.fn().mockReturnThis(),
+      order: vi.fn().mockReturnThis(),
+      then: () => {
+        throw new Error('Network unreachable');
+      },
+    };
+
+    vi.doMock('@/lib/supabase', () => ({
+      isSupabaseConfigured: true,
+      supabase: { from: vi.fn().mockReturnValue(builder) },
+    }));
+
+    const { fetchPublishedPortfolioEvents } = await import('@/services/portfolioService');
+    const res = await fetchPublishedPortfolioEvents('All');
+    expect(res).toEqual({
+      events: [],
+      source: 'error',
+      errorMessage: 'Unable to connect to the portfolio archive right now.',
+    });
+  });
+
+  it('portfolioService clamps invalid limit in fetchFeaturedPortfolioEvents and handles portfolio_photos: null', async () => {
+    const mockLimit = vi.fn();
+    const queryResult = {
+      data: [
+        {
+          id: 'ev-null-photos',
+          slug: 'null-photos-event',
+          title: 'Null Photos Event',
+          category: 'Private Events',
+          description: null,
+          event_date: null,
+          location: 'Cebu',
+          cover_image_url: 'https://example.invalid/cover.jpg',
+          is_featured: true,
+          is_published: true,
+          display_order: 1,
+          created_at: '2026-10-02T00:00:00Z',
+          updated_at: '2026-10-02T00:00:00Z',
+          portfolio_photos: null,
+        },
+      ],
+      error: null,
+    };
+
+    const builder = {
+      select: vi.fn().mockReturnThis(),
+      eq: vi.fn().mockReturnThis(),
+      order: vi.fn().mockReturnThis(),
+      limit: mockLimit,
+      then: (resolve: (val: typeof queryResult) => void) => resolve(queryResult),
+    };
+    mockLimit.mockReturnValue(builder);
+
+    vi.doMock('@/lib/supabase', () => ({
+      isSupabaseConfigured: true,
+      supabase: { from: vi.fn().mockReturnValue(builder) },
+    }));
+
+    const { fetchFeaturedPortfolioEvents } = await import('@/services/portfolioService');
+    const res = await fetchFeaturedPortfolioEvents(-5);
+    expect(mockLimit).toHaveBeenCalledWith(6);
+    expect(res.source).toBe('supabase');
+    expect(res.events).toHaveLength(1);
+    expect(res.events[0].photos).toEqual([]);
+
+    await fetchFeaturedPortfolioEvents(Number.NaN);
+    expect(mockLimit).toHaveBeenLastCalledWith(6);
+
+    await fetchFeaturedPortfolioEvents(3.9);
+    expect(mockLimit).toHaveBeenLastCalledWith(3);
+  });
+
+  it('portfolioService fetchPortfolioEventBySlug covers happy path, not found, error, and abort', async () => {
+    const maybeSingle = vi.fn();
+    const abortSignal = vi.fn();
+    const builder = {
+      select: vi.fn().mockReturnThis(),
+      eq: vi.fn().mockReturnThis(),
+      maybeSingle,
+      abortSignal,
+    };
+    abortSignal.mockReturnValue(builder);
+
+    vi.doMock('@/lib/supabase', () => ({
+      isSupabaseConfigured: true,
+      supabase: { from: vi.fn().mockReturnValue(builder) },
+    }));
+
+    const { fetchPortfolioEventBySlug } = await import('@/services/portfolioService');
+
+    // Happy path
+    maybeSingle.mockResolvedValueOnce({
+      data: {
+        id: 'ev-slug',
+        slug: 'my-slug',
+        title: 'My Slug Event',
+        category: 'Birthdays',
+        description: null,
+        event_date: '2026-09-12',
+        location: 'Cebu',
+        cover_image_url: 'https://example.invalid/cover.jpg',
+        is_featured: false,
+        is_published: true,
+        display_order: 1,
+        created_at: '2026-09-12T00:00:00Z',
+        updated_at: '2026-09-12T00:00:00Z',
+        portfolio_photos: null,
+      },
+      error: null,
+    });
+    const found = await fetchPortfolioEventBySlug('  my-slug  ');
+    expect(found.source).toBe('supabase');
+    expect(found.event?.slug).toBe('my-slug');
+    expect(found.event?.photos).toEqual([]);
+    expect(builder.eq).toHaveBeenCalledWith('slug', 'my-slug');
+
+    // Not found
+    maybeSingle.mockResolvedValueOnce({ data: null, error: null });
+    const missing = await fetchPortfolioEventBySlug('missing-slug');
+    expect(missing).toEqual({ event: null, source: 'supabase' });
+
+    // Error
+    maybeSingle.mockResolvedValueOnce({
+      data: null,
+      error: { message: 'DB error' },
+    });
+    const failed = await fetchPortfolioEventBySlug('error-slug');
+    expect(failed.source).toBe('error');
+    expect(failed.event).toBeNull();
+    expect(failed.errorMessage).toMatch(/unable to load this event gallery/i);
+
+    // Abort (pre-aborted signal returns without querying)
+    const controller = new AbortController();
+    controller.abort();
+    maybeSingle.mockClear();
+    const aborted = await fetchPortfolioEventBySlug('aborted-slug', controller.signal);
+    expect(aborted).toEqual({ event: null, source: 'supabase' });
+    expect(maybeSingle).not.toHaveBeenCalled();
+
+    // Abort thrown mid-flight
+    const midController = new AbortController();
+    maybeSingle.mockImplementationOnce(async () => {
+      midController.abort();
+      const err = new Error('The operation was aborted');
+      err.name = 'AbortError';
+      throw err;
+    });
+    const midAborted = await fetchPortfolioEventBySlug('mid-abort', midController.signal);
+    expect(midAborted).toEqual({ event: null, source: 'supabase' });
   });
 });

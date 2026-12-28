@@ -1,92 +1,94 @@
 # EMPress and Co. — QA Verification Report (Phase 4)
 
-**Prepared by:** Agent 5 (QA Engineer / Independent Verifier)  
-**Date:** December 26, 2026  
-**Scope:** Automated unit/integration tests (`tests/`), TypeScript strict build verification, accessibility & responsive-code audit, security/RLS/secret scan, and brand/content integrity verification across `src/`, `supabase/`, and `index.html`.  
-**Strict Ownership Compliance:** Zero production files modified. Only `tests/` and `docs/QA_REPORT.md` were created.
+**Prepared by:** Agent 5 (Independent QA & Verification Specialist)  
+**Date:** December 28, 2026  
+**Scope:** Independent verification of Phase 2 & Phase 3 improvements across `src/`, `supabase/`, `index.html`, and `vercel.json`; expanded Vitest + React Testing Library suite (`tests/`); TypeScript strict check; production Vite build verification; security/RLS review; and pre-launch defect reporting.  
+**Strict Ownership Compliance:** Zero production files modified in `src/`, `supabase/`, or `vercel.json`. Only `tests/`, `docs/QA_REPORT.md`, and `docs/PERFORMANCE_SEO_AUDIT.md` were edited.
 
 ---
 
-## 1. Test Execution Summary
+## 1. Verification Suite Results
 
-| Check | Command | Result | Details |
-| :--- | :--- | :--- | :--- |
-| **Vitest + RTL Suite** | `npm test` | **PASS** | **4 / 4** test files passed · **35 / 35** tests passed · `0` failed · `0` skipped · `0` stderr warnings (`5.08s`) |
-| **TypeScript Build Check** | `npx tsc -b --noEmit` | **PASS** | Exit code `0` · zero type errors across project references |
+| Check | Command | Exit Code | Verified Result |
+| :--- | :--- | :---: | :--- |
+| **TypeScript Strict Check** | `npm run typecheck` (`tsc -b --noEmit`) | `0` | **PASS** — zero type errors across project references |
+| **Vitest + RTL Suite** | `npm test` (`vitest run`) | `0` | **PASS** — **4 / 4** test files passed · **63 / 63** tests passed · `0` failed · `0` skipped (`5.24s`) |
+| **Production Build** | `npm run build` (`tsc -b && vite build`) | `0` | **PASS** — `2,138` modules transformed · built in `4.34s` · **zero chunk-size warnings** (`motion` split to its own `129.31 kB` chunk) |
 
-### Test Files Created
-- [`tests/setup.ts`](../tests/setup.ts) — `@testing-library/jest-dom/vitest`, post-test `cleanup()`, scroll-lock reset, `vi.unstubAllEnvs()`, and safe `jsdom` polyfills for `IntersectionObserver`, `ResizeObserver`, `window.matchMedia`, and `window.scrollTo`.
-- [`tests/routing-navigation.test.tsx`](../tests/routing-navigation.test.tsx) — **11 tests**
-- [`tests/portfolio-lightbox.test.tsx`](../tests/portfolio-lightbox.test.tsx) — **6 tests**
-- [`tests/booking-form.test.tsx`](../tests/booking-form.test.tsx) — **8 tests**
-- [`tests/services-content.test.tsx`](../tests/services-content.test.tsx) — **10 tests**
+### Test Files & Counts
 
----
-
-## 2. Automated Coverage Matrix
-
-| Area | Verified Behaviors | Test File | Status |
-| :--- | :--- | :--- | :--- |
-| **Routing** | Renders `/`, `/portfolio`, `/services`, `/about`, `/book`; redirects unknown `*` routes to `/` | `routing-navigation.test.tsx` | PASS |
-| **Navigation & Shell** | Desktop `Navbar` links & route transitions; `ScrollToTop` invoking `window.scrollTo`; mobile drawer open/close via button and `Escape` + body scroll lock; skip-to-content link targeting `#main-content` | `routing-navigation.test.tsx` | PASS |
-| **Footer Integrity** | Displays `Cebu, Philippines` and inquiry link; renders zero fake email, phone, or dead social placeholder links when contact env vars are empty | `routing-navigation.test.tsx` | PASS |
-| **Portfolio Filtering** | Renders `All` + all 5 `PORTFOLIO_CATEGORIES` tabs; updates `aria-selected`; refetches with selected category; resets via `View All Categories` | `portfolio-lightbox.test.tsx` | PASS |
-| **Portfolio States** | Loading skeleton (`aria-busy="true"`), honest unconfigured/empty state (zero fabricated events/dates/testimonials), error alert + `Try Again` retry | `portfolio-lightbox.test.tsx` | PASS |
-| **Lightbox** | Opens from event card, displays title/category/date/caption & counter (`01 / 03`), wraps with `ArrowRight`/`ArrowLeft`, locks scroll, closes on `Escape`, close button, and backdrop click | `portfolio-lightbox.test.tsx` | PASS |
-| **Booking Form (9 Fields)** | Renders all 9 fields; blocks empty submit with errors for all 8 required fields; validates `additionalRequirements` max 1500; rejects `expectedGuests` `<= 0`, `> 5000`, and floats; rejects past `eventDate` | `booking-form.test.tsx` | PASS |
-| **Booking Submission States** | Valid submit calls `submitBookingInquiry` with numeric `expectedGuests`; renders honest `local-preview` reference ID (`PREVIEW-...`) + no-email notice; renders live `edge-function` confirmation; renders error alert + `Retry`; `Submit Another Inquiry` resets form values | `booking-form.test.tsx` | PASS |
-| **No-Payment Integrity** | Asserts zero card/CVV/expiry/billing/payment/GCash/PayPal/Stripe inputs and verifies inquiry-first disclaimer text | `booking-form.test.tsx` | PASS |
-| **Services & About Content** | Verifies `1×4` & `2×6` formats, QR timelapse, custom frames, `"Available upon inquiry"`, and zero fabricated prices, awards, founder bios, or testimonials | `services-content.test.tsx` | PASS |
-| **Service Layer** | Tests `portfolioService` (unconfigured empty array, Supabase mapping/photo sorting/category filter/`featured` limit, error handling) and `bookingService` (unconfigured `local-preview`, `edge-function` success + payload trim, `400` validation short-circuit, `FunctionsFetchError` fallback direct `INSERT` without `.select()`, fallback error handling) | `services-content.test.tsx` | PASS |
+| File | Tests | Focus |
+| :--- | :---: | :--- |
+| [`tests/booking-form.test.tsx`](../tests/booking-form.test.tsx) | **12** | 9-field inquiry form, zero-payment guarantee, client validation, honest preview vs live confirmations, retry flow, synchronous double-submit guard + `aria-busy`, server `fieldErrors` → `aria-describedby`, live character counter, confirmation focus management |
+| [`tests/services-content.test.tsx`](../tests/services-content.test.tsx) | **20** | Services/About content integrity, `bookingService` (`local-preview`, `edge-function` with `referenceCode`, `200` `success:false`, `400` JSON & non-JSON, `401` service error, `429` rate limit, `500` no-fallback, `404` fallback reusing `referenceCode`, `FunctionsFetchError` fallback, `23505` collision retry, insert failure), `portfolioService` (`fetchPublishedPortfolioEvents` happy/error/catch, `fetchFeaturedPortfolioEvents` clamping + `portfolio_photos: null`, `fetchPortfolioEventBySlug` happy/not-found/error/pre-abort/mid-flight-abort) |
+| [`tests/portfolio-lightbox.test.tsx`](../tests/portfolio-lightbox.test.tsx) | **15** | `PortfolioPage` (`role="group"` / `aria-pressed` filter buttons, `AbortSignal` arg, `?category=` initialization & detail link preservation, live-Supabase empty-category honest empty state, curated collection separation), `EventDocumentationPage` (loading skeleton `aria-busy`, Supabase error alert + Retry reload, cover-only fallback, `?category=` Back link preservation, not-found state), `GalleryImage` (`onError` → `ArchivePlaceholderFrame` + reset on `src` change), `Lightbox` (`Tab`/`Shift+Tab` focus trap, `aria-live="polite"`, `onError` fallback, `'Aug 15, 2026'` formatted date, keyboard nav, close paths) |
+| [`tests/routing-navigation.test.tsx`](../tests/routing-navigation.test.tsx) | **16** | All routes (`/`, `/portfolio`, `/portfolio/:slug`, `/services`, `/about`, `/book`, unknown `*` redirect) with `{ timeout: 5000 }` on lazy route assertions, `ScrollToTop`, skip-to-content link, `ErrorBoundary` fallback + Reload/Home controls, `Navbar` mobile drawer `Tab`/`Shift+Tab` focus trap + focus restoration on Escape/close + conditional `aria-controls` + `aria-current="page"` on `/book`, `Footer` `<h2>` headings + unconfigured & populated env vars (`mailto:`, `tel:`, `rel="noopener noreferrer"`) |
+| **Total** | **63** | **All passing** |
 
 ---
 
-## 3. Accessibility, Responsive-Code & Security Review
+## 2. Phase 2 & Phase 3 Fixes Verified
 
-### Accessibility Notes
-- **Strengths:** Semantic landmarks (`header`, `nav`, `main`, `footer`), `skip-to-content` link, `aria-label` on navs/tabs/buttons, `role="dialog" aria-modal="true"` on both `Lightbox` and mobile drawer, `aria-invalid` + `aria-describedby` + `role="alert"` on booking field errors, `role="status"` on booking confirmations, global `:focus-visible` surface-aware tokens (`--color-gold-ink` on light, `--color-gold` on dark), `MotionConfig reducedMotion="user"` + CSS `@media (prefers-reduced-motion: reduce)` safeguard.
-- **Gaps Noted:** Mobile drawer lacks `Tab` focus trapping (P2); `PortfolioCard` has two buttons per card targeting the same action and uses `event.title` rather than photo `altText` on the cover thumbnail (P2).
-
-### Responsive & Design-System Compliance Notes
-- **Strengths:** Consistent fluid spacing tokens (`--section-py-sm/md/lg`), fluid typography (`clamp`), `text-base` (`16px`) on all form inputs (prevents iOS focus zoom), hover zoom gated behind `@media (hover: hover) and (pointer: fine)`, crisp `2px–4px` radii, zero `backdrop-blur`, zero gradients, zero `transition: all`, and WCAG-verified ink pairings (`--color-gold-ink` on light surfaces, never raw gold text on `#F8FCF7`).
-- **Gap Noted:** `index.html` does not yet load `Cormorant Garamond` and `DM Sans` from Google Fonts (P1 — owned by Agent 6).
-
-### Security, RLS & Secret Scan Notes
-- **Secret Scan (`src/`, `supabase/`, `index.html`):** **CLEAN.** Zero hardcoded API keys, JWTs, `re_*`, `sb_secret_*`, `sk_live_*`, `pk_live_*`, `dangerouslySetInnerHTML`, `innerHTML`, or `eval()`. `SUPABASE_SERVICE_ROLE_KEY` and `RESEND_API_KEY` appear strictly inside server-side Deno Edge Function env lookups (`supabase/functions/submit-booking-inquiry/index.ts`).
-- **Environment Files:** `.env.local` is listed in `.gitignore` and contains only `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (verified key names only; no values logged or exposed).
-- **RLS & Storage (`supabase/migrations/202612260002_rls_policies.sql`):** **STRONG.** RLS enabled on all 6 tables; least-privilege grants (`revoke all` first); `is_admin()` uses `SECURITY DEFINER` with locked `search_path = ''` and execute revoked from `public`/`anon`; `booking_inquiries` allows `INSERT` only (`status = 'new' and admin_notes is null`) with `SELECT`/`UPDATE`/`DELETE` restricted to admins; `client_galleries`, `organization_frames`, and `admin_profiles` are admin-only in v1; `portfolio-media` bucket restricts writes to admins and sets `10 MB` limit + image MIME allowlist.
-- **Edge Function XSS Hygiene:** All user-supplied fields interpolated into the Resend admin notification email HTML are escaped with `escapeHtml()`.
-- **Production Hardening Gaps:** Public `submit-booking-inquiry` (`verify_jwt = false`) and direct `anon` `INSERT` lack rate limiting/anti-abuse controls; `ALLOWED_ORIGIN` defaults to `'*'` when unset; server does not reject past `eventDate` values (see Findings below).
+| Area | Fix Verified | Evidence |
+| :--- | :--- | :--- |
+| **`PortfolioPage` filter semantics & URL state** | Upgraded from `role="tablist"`/`aria-selected` to `role="group"`/`button`/`aria-pressed`; initializes and updates `?category=` search param; passes `AbortSignal` to `fetchPublishedPortfolioEvents`; preserves honest empty state when live DB has returned events | `portfolio-lightbox.test.tsx` |
+| **`EventDocumentationPage` resilience** | Dedicated `fetchPortfolioEventBySlug` hook with loading skeleton (`aria-busy="true"`), Supabase error alert + Retry (`reload`), cover-only fallback (`photos: []`), and `?category=` preservation on Back links | `portfolio-lightbox.test.tsx`, `services-content.test.tsx` |
+| **`GalleryImage` & `Lightbox` polish** | `GalleryImage` swaps broken `src` to `ArchivePlaceholderFrame` and resets when `src` changes; `Lightbox` uses shared `formatEventDate` (`Aug 15, 2026`), traps `Tab`/`Shift+Tab`, announces slides via `aria-live="polite"`, and renders error fallback on broken image | `portfolio-lightbox.test.tsx` |
+| **`ErrorBoundary`, `Navbar` & `Footer`** | Branded `ErrorBoundary` fallback with Reload & Back to Home; `Navbar` traps drawer focus, restores focus on dismiss, conditionally sets `aria-controls`, sets `aria-current="page"` on `/book`; `Footer` uses `<h2>` headings and `rel="noopener noreferrer"` | `routing-navigation.test.tsx` |
+| **`bookingService` strict fallback policy** | Sends client-generated `referenceCode` to `submit-booking-inquiry`; falls back to direct anon `INSERT` (without `.select()`) **only** on `404` / `FunctionsFetchError` / `FunctionsRelayError` (reusing the same `referenceCode`); does **not** fall back on `400`/`401`/`403`/`429`/`500` or `200 { success: false }`; retries direct `INSERT` once on `23505` collision | `services-content.test.tsx` |
+| **`BookPage` / `useBookingForm` UX** | Double-submit guard (`aria-busy="true"`, disabled submit button, synchronous `inFlightRef` guard), server `fieldErrors` mapped via `aria-describedby`, live character counter (`0 / 1,500`), focus moved to confirmation card on success | `booking-form.test.tsx` |
+| **Database & Security Migration (`202612280003`)** | Moved `is_admin()` to non-exposed `private` schema (`private.is_admin()`), revoked `public`/`anon` execute, recreated all table & storage policies, enforced `event_date >= (now() at time zone 'Asia/Manila')::date` in anon `INSERT` RLS, dropped legacy `public.is_admin()` (**0 Supabase Security Advisor warnings**) | [`supabase/migrations/202612280003_private_is_admin_and_rls_date_check.sql`](../supabase/migrations/202612280003_private_is_admin_and_rls_date_check.sql) |
+| **Edge Function v3** | Validates payload, Manila date floor, reference code regex, `MAX_BODY_BYTES` (`32 KB`), CORS origin allowlist (`ALLOWED_ORIGIN`), `RESEND_TIMEOUT_MS` (`5000 ms`), HTML escaping, `23505` retry | [`supabase/functions/submit-booking-inquiry/index.ts`](../supabase/functions/submit-booking-inquiry/index.ts) |
+| **Build Splitting & Hosting Config** | Function-based `manualChunks` in `vite.config.ts` cleanly splits `motion`, `react-vendor`, `supabase`, and `forms`; `/favicon.png` configured; `vercel.json` sets CSP, HSTS, security headers, and immutable `/gallery/*` + `/assets/*` caching | `npm run build`, [`vite.config.ts`](../vite.config.ts), [`vercel.json`](../vercel.json) |
 
 ---
 
-## 4. Actionable Findings (Sorted by Severity)
+## 3. Defects Found (NOT Patched — Strict Ownership)
 
 ### P0 — Critical / Release Blockers
 *None identified.*
 
-### P1 — High (Resolve Before Production Launch)
+### P1 — High
 
-| ID | Finding | File & Location | Reproduction / Evidence | Suggested Owner |
+| ID | Finding | File & Lines | Root Cause & Reproduction | Recommended Fix |
 | :--- | :--- | :--- | :--- | :--- |
-| **P1-01** | **Missing Google Fonts & SEO meta tags** — `Cormorant Garamond` and `DM Sans` are not loaded in `index.html`, causing fallback fonts; `<meta name="description">`, Open Graph tags, and favicon are also missing. | [`index.html`](../index.html) (lines 1–12) | Open `index.html`: only charset, viewport, and `<title>` exist (see `docs/DESIGN_SYSTEM.md` §3.1). | Agent 6 (Performance & SEO) |
-| **P1-02** | **No rate limiting / abuse protection & permissive default CORS on public inquiry submission** — `submit-booking-inquiry` has `verify_jwt = false` and `anon` has direct `INSERT` access on `booking_inquiries`. When `ALLOWED_ORIGIN` is unset, CORS defaults to `'*'`. | [`supabase/functions/submit-booking-inquiry/index.ts`](../supabase/functions/submit-booking-inquiry/index.ts) (lines 28–38), [`supabase/config.toml`](../supabase/config.toml) | Inspect `getCorsHeaders()`: `let allowOrigin = '*'`. No IP/session throttle or CAPTCHA/Turnstile check guards the Edge Function or direct `anon` insert fallback. | Agent 4 (Backend Developer) |
+| **P1-01** | **Async double-submit race condition (duplicate booking & stuck `Submitting...` state)** | [`src/hooks/useBookingForm.ts`](../src/hooks/useBookingForm.ts#L118-L169) | `inFlightRef.current` is checked inside `handleValidSubmit`, which executes **after** `form.handleSubmit` awaits `zodResolver`'s async `_runSchema()`. Inputs are not disabled while `isSubmitting` is `true`, so a second `submit` event (e.g., pressing `Enter` in a text input while request #1 is pending) queues behind `_runSchema()`. When request #1 resolves and `finally` sets `inFlightRef.current = false`, request #2 enters `handleValidSubmit`, sees `false`, wipes the confirmation card via `setResult(null)`, sets `isSubmitting = true`, and fires a **duplicate `submitBookingInquiry` call**. **Reproduced in Vitest:** `fireEvent.submit(form)` → `await waitFor(aria-busy="true")` → 2nd `fireEvent.submit(form)` → resolve #1 → observed `mockedSubmit` called `2` times and form stuck on `Submitting...` with `status: false`. *(Note: synchronous back-to-back submits before #1 resolves are blocked.)* | Check `if (inFlightRef.current) { e?.preventDefault(); return; }` at the top of `onSubmit` **before** calling `form.handleSubmit(handleValidSubmit)(e)`. Optionally wrap form controls in `<fieldset disabled={isSubmitting}>`. |
 
-### P2 — Medium / Low (Polish, Accessibility & Hardening)
+### P2 — Medium
 
-| ID | Finding | File & Location | Reproduction / Evidence | Suggested Owner |
+| ID | Finding | File & Lines | Root Cause & Impact | Recommended Fix |
 | :--- | :--- | :--- | :--- | :--- |
-| **P2-01** | **Mobile navigation drawer lacks `Tab` focus trap** — Opens focus to close button and supports `Escape`, but unlike `Lightbox.tsx`, `Tab`/`Shift+Tab` can leave the modal dialog. | [`src/components/layout/Navbar.tsx`](../src/components/layout/Navbar.tsx) (lines 42–65, 150–170) | Open mobile drawer on `<768px` viewport and press `Tab` repeatedly past `Book Us`. | Agent 3 (Frontend Developer) |
-| **P2-02** | **Client `eventDate` schema allows JS date rollover; server lacks past-date check** — Client `new Date('2099-02-31T00:00:00')` rolls over silently to `2099-03-02T16:00:00.000Z` and passes validation. Edge Function checks valid calendar date via `toISOString().slice(0, 10) === value` but does not reject past dates. | [`src/hooks/useBookingForm.ts`](../src/hooks/useBookingForm.ts) (lines 45–55), [`supabase/functions/submit-booking-inquiry/index.ts`](../supabase/functions/submit-booking-inquiry/index.ts) (lines 138–140) | Verified via Node: `new Date('2099-02-31T00:00:00')` is valid and `>= today`. Direct POST to Edge Function accepts past ISO dates such as `2020-01-01`. | Agent 3 (client) & Agent 4 (server) |
-| **P2-03** | **Minor validation constraint drift across client, Edge Function, and DB** — Client `contactInfo` (`4–160`), `eventLocation` (`max 200`), `additionalRequirements` (`max 1500`), `preferredService` (`min 1`, no max) vs Edge Function/DB `contactInfo` (`3–200`), `eventLocation` (`max 240`), `additionalRequirements` (`max 2000`), `preferredService` (`2–160`). Also `eventType` is omitted from `DEFAULT_VALUES` (unlike `preferredService: ''`). | [`src/hooks/useBookingForm.ts`](../src/hooks/useBookingForm.ts) (lines 28–87), [`supabase/functions/submit-booking-inquiry/index.ts`](../supabase/functions/submit-booking-inquiry/index.ts) (lines 126–157), [`supabase/migrations/202612260001_initial_schema.sql`](../supabase/migrations/202612260001_initial_schema.sql) (lines 106–142) | Side-by-side schema review. Normal UI submissions pass cleanly; align limits for single-source consistency. | Agent 3 & Agent 4 |
-| **P2-04** | **Duplicate tab stop & generic cover `alt` text on `PortfolioCard`** — Renders two separate buttons calling `onOpen(event.id)` (image frame button + arrow icon button), and cover `<img>` uses `alt={event.title}` instead of the cover photo's descriptive `altText`. | [`src/components/portfolio/PortfolioCard.tsx`](../src/components/portfolio/PortfolioCard.tsx) (lines 25–76) | Tab across a populated portfolio card and inspect the cover `<img>` `alt` attribute. | Agent 3 (Frontend Developer) |
-| **P2-05** | **Minor spec drift against `DESIGN_SYSTEM.md` §7.1** — `HomePage` calls `usePortfolio({ featuredOnly: true, limit: 6 })` while the wireframe doc specifies `limit: 3`; the 3-step Booking Rhythm described for `HomePage` lives as a 4-step sidebar on `BookPage`. | [`src/pages/HomePage.tsx`](../src/pages/HomePage.tsx) (line 66), [`docs/DESIGN_SYSTEM.md`](../docs/DESIGN_SYSTEM.md) (§7.1) | Compare `HomePage.tsx` line 66 against `docs/DESIGN_SYSTEM.md` §7.1. | Agent 3 / Agent 2 |
-| **P2-06** | **Redundant fallback branch in `bookingService.ts`** — Both `else if (errorName === 'FunctionsFetchError' || errorName === 'FunctionsRelayError')` and `else` set `shouldFallbackToDirectInsert = true`. | [`src/services/bookingService.ts`](../src/services/bookingService.ts) (lines 109–116) | Code inspection; functionally harmless. | Agent 4 (Backend Developer) |
-| **P2-07** | **Explicit `rel="noopener noreferrer"` on external social links** — Uses `rel="noreferrer"` (safe in modern browsers, though explicit `noopener noreferrer` and optional `https://` protocol validation for env-provided social URLs is cleaner). | [`src/components/layout/Footer.tsx`](../src/components/layout/Footer.tsx) (lines 128, 139) | Code inspection of `Footer.tsx`. | Agent 3 (Frontend Developer) |
+| **P2-01** | **Fallback triggered inside `catch` block of `bookingService.ts`** | [`src/services/bookingService.ts`](../src/services/bookingService.ts#L179-L181) | Any unexpected thrown exception during `supabase.functions.invoke` sets `shouldFallbackToDirectInsert = true`, even if the request could have reached the server. | Narrow fallback inside `catch` strictly to genuine network/fetch errors (`TypeError` / `FunctionsFetchError`) or rely on the explicit `error.name` check. |
+| **P2-02** | **Curated fallback still runs on `source === 'supabase'` for unknown slug** | [`src/pages/EventDocumentationPage.tsx`](../src/pages/EventDocumentationPage.tsx#L48-L52) | When `fetchPortfolioEventBySlug` returns `{ event: null, source: 'supabase' }`, `EventDocumentationPage` falls back to `CURATED_DOCUMENTATION_EVENTS`. Intentional while curated local archive is unseeded, but diverges from `PortfolioPage`'s `hasSeenLiveEvents` guard once live DB contains events. | Track whether live DB is populated or remove curated fallback after all events are migrated into Supabase. |
+| **P2-03** | **Production CORS & anti-abuse controls pending dashboard setup** | [`supabase/functions/submit-booking-inquiry/index.ts`](../supabase/functions/submit-booking-inquiry/index.ts#L38), [`index.ts`](../supabase/functions/submit-booking-inquiry/index.ts#L382-L386) | `ALLOWED_ORIGIN` defaults to `'*'` when unset in Supabase secrets, and the rate-limiting / Turnstile hook is currently commented out pending custom domain launch. | Set `ALLOWED_ORIGIN`, `RESEND_API_KEY`, `ADMIN_NOTIFICATION_EMAIL`, and `RESEND_FROM_EMAIL` in Supabase dashboard secrets and enable Turnstile or IP throttling before public marketing launch. |
+
+### P3 — Low / Informational
+
+| ID | Finding | File & Lines | Notes |
+| :--- | :--- | :--- | :--- |
+| **P3-01** | **Client vs server `additionalRequirements` max length drift** | [`src/hooks/useBookingForm.ts`](../src/hooks/useBookingForm.ts#L82-L87), [`supabase/functions/submit-booking-inquiry/index.ts`](../supabase/functions/submit-booking-inquiry/index.ts#L211-L213) | Client enforces `1,500` chars; Edge Function & DB allow `2,000` chars. Safe (server is more permissive), align when convenient. |
+| **P3-02** | **CSP `script-src` includes `'unsafe-inline'`** | [`vercel.json`](../vercel.json#L32) | `script-src 'self' 'unsafe-inline'` can be evaluated for tightening to `script-src 'self'` (JSON-LD `<script type="application/ld+json">` is non-executable data) after live Vercel verification. |
+| **P3-03** | **Status of previously reported Phase 1 findings** | — | Previously open **P1-01** (fonts/SEO/favicon), **P2-01** (drawer focus trap), **P2-02** (date rollover & server Manila date floor), **P2-04** (`PortfolioCard`), and **P2-07** (`noopener noreferrer`) are **resolved**. |
+
+---
+
+## 4. Phase 4 Production Readiness Checklist
+
+- [x] `npm run typecheck` exits `0`
+- [x] `npm test` exits `0` (`4` files, `63 / 63` tests passing)
+- [x] `npm run build` exits `0` with clean vendor chunking & zero >500 kB warnings
+- [x] Migration `202612280003` applied (`private.is_admin()`, Manila `event_date` RLS floor, `0` Supabase Security Advisor warnings)
+- [x] Edge Function `submit-booking-inquiry` v3 deployed with validation, CORS allowlist support, `RESEND_TIMEOUT_MS`, and `23505` retry
+- [x] `vercel.json` configured with SPA rewrite, CSP, HSTS, security headers, and immutable caching for `/assets/*` and `/gallery/*`
+- [x] `/favicon.png` configured for standard & Apple touch icons
+- [x] Error boundaries, image fallbacks, focus traps, `aria-live` announcements, and honest preview/empty states verified
+- [ ] **Fix P1-01** (`onSubmit` early `inFlightRef` guard in `src/hooks/useBookingForm.ts`) before launch
+- [ ] **Requires Supabase Dashboard Secrets:** `ALLOWED_ORIGIN`, `RESEND_API_KEY`, `ADMIN_NOTIFICATION_EMAIL`, `RESEND_FROM_EMAIL`
+- [ ] **Requires Custom Domain:** Canonical `<link>`, `og:url`, `og:image` / `twitter:image` (`1200×630`), `robots.txt` `Sitemap:`, `sitemap.xml` absolute URLs, Google Search Console submission, Turnstile / rate limiting, live Lighthouse run
 
 ---
 
 ## 5. Overall Verdict
 
-**PASS (Conditional on P1 fixes before production launch).**  
-All 35 automated tests and TypeScript strict checks pass with zero warnings, zero security leaks, strong Supabase RLS design, and honest content integrity across all 5 routes. Complete **P1-01** (Agent 6 in Phase 5) and configure **P1-02** (`ALLOWED_ORIGIN` + rate limiting/abuse protection) before live public launch.
+**CONDITIONAL PASS — Production-ready architecture, 1 real P1 race condition to fix before launch.**  
+All 63 automated tests, TypeScript strict checks, and the code-split production build pass with exit code `0`. Resolve **P1-01** (`src/hooks/useBookingForm.ts` `onSubmit` guard) and complete the dashboard secrets / custom-domain checklist prior to public launch.
