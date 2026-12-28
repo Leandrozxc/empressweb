@@ -114,13 +114,13 @@ describe('PortfolioPage & Lightbox', () => {
     });
   });
 
-  it('renders all 7 curated Documentations as uniform /portfolio/:slug links and keeps Soft Copies strictly separate', async () => {
+  it('renders all 10 curated events as uniform /portfolio/:slug links and keeps Soft Copies section separate', async () => {
     mockedFetchPublished.mockResolvedValue({ events: [], source: 'unconfigured' });
 
     renderPortfolioPage();
 
     await waitFor(() => {
-      expect(screen.getByText('07 Events')).toBeInTheDocument();
+      expect(screen.getByText('10 Events')).toBeInTheDocument();
       expect(screen.getByText('18 Prints')).toBeInTheDocument();
     });
 
@@ -136,7 +136,8 @@ describe('PortfolioPage & Lightbox', () => {
     expect(docsSection).not.toBeNull();
     expect(softSection).not.toBeNull();
 
-    // All 7 Event Documentation cards render uniform links & identical 5:4 cover styling
+    // All 10 Event Documentation cards render uniform links & identical 5:4 frame containers
+    expect(CURATED_DOCUMENTATION_EVENTS).toHaveLength(10);
     for (const event of CURATED_DOCUMENTATION_EVENTS) {
       const link = within(docsSection!).getByRole('link', {
         name: new RegExp(`view event documentation for ${event.title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'i'),
@@ -148,13 +149,14 @@ describe('PortfolioPage & Lightbox', () => {
       expect(article!.className).toMatch(/\bh-full\b/);
       expect(article!.className).toMatch(/\bflex-col\b/);
 
+      const isPortraitCover = event.photos[0]?.aspectRatio === 'portrait';
       const img = within(article!).getByRole('img');
       expect(img).toHaveAttribute('src', event.coverImageUrl);
-      expect(img).toHaveAttribute('width', '1600');
-      expect(img).toHaveAttribute('height', '1280');
+      expect(img).toHaveAttribute('width', isPortraitCover ? '933' : '1600');
+      expect(img).toHaveAttribute('height', isPortraitCover ? '1400' : '1280');
       expect(img).toHaveAttribute('loading', 'lazy');
       expect(img).toHaveAttribute('decoding', 'async');
-      expect(img.className).toMatch(/\bobject-cover\b/);
+      expect(img.className).toMatch(isPortraitCover ? /\bobject-contain\b/ : /\bobject-cover\b/);
 
       const frame = img.parentElement!;
       expect(frame.className).toMatch(/aspect-\[5\/4\]/);
@@ -162,13 +164,17 @@ describe('PortfolioPage & Lightbox', () => {
       expect(frame.className).toMatch(/\bborder-border-light\b/);
     }
 
-    // Strict collection separation in rendered DOM
+    // 7 landscape live-event covers + 3 portrait strip event archive covers
     const docImgs = within(docsSection!).getAllByRole('img');
-    expect(docImgs).toHaveLength(7);
-    docImgs.forEach((img) => {
-      expect(img.getAttribute('src')).toMatch(/^\/gallery\/documentations\/.+\.webp$/);
-      expect(img.getAttribute('src')).not.toContain('/soft-copies/');
-    });
+    expect(docImgs).toHaveLength(10);
+    const liveDocSrcs = docImgs
+      .map((img) => img.getAttribute('src') ?? '')
+      .filter((src) => src.startsWith('/gallery/documentations/'));
+    const stripEventSrcs = docImgs
+      .map((img) => img.getAttribute('src') ?? '')
+      .filter((src) => src.startsWith('/gallery/soft-copies/'));
+    expect(liveDocSrcs).toHaveLength(7);
+    expect(stripEventSrcs).toHaveLength(3);
 
     const softImgs = within(softSection!).getAllByRole('img');
     expect(softImgs).toHaveLength(18);
@@ -177,9 +183,9 @@ describe('PortfolioPage & Lightbox', () => {
       expect(img.getAttribute('src')).not.toContain('/documentations/');
     });
 
-    // Representative curated Soft Copy cards (portrait 2×6 + landscape 4×6)
+    // Representative curated Soft Copy cards (portrait 2×8 twin + landscape 4×6)
     expect(
-      screen.getByRole('button', { name: /view dual 2×6 strip from talisay city lgbt white party/i }),
+      screen.getByRole('button', { name: /view 2×8 twin strip \(1×4\) from talisay city lgbt white party/i }),
     ).toBeInTheDocument();
     expect(
       screen.getAllByRole('button', { name: /view 4×6 landscape card from shanen turns 18/i }),
@@ -209,7 +215,7 @@ describe('PortfolioPage & Lightbox', () => {
     );
     await waitFor(() => {
       expect(mockedFetchPublished).toHaveBeenCalledWith('All', expect.any(AbortSignal));
-      expect(screen.getByText('07 Events')).toBeInTheDocument();
+      expect(screen.getByText('10 Events')).toBeInTheDocument();
       expect(screen.getByText('18 Prints')).toBeInTheDocument();
     });
 
@@ -221,14 +227,14 @@ describe('PortfolioPage & Lightbox', () => {
       expect(screen.getByText('03 Prints')).toBeInTheDocument();
     });
 
-    // Corporate Events has 0 Documentations (honest empty state) + 2 Soft Copies
+    // Corporate Events has 1 event (KFF Foundation 29th Anniversary) + 2 Soft Copies
     fireEvent.click(within(filterGroup).getByRole('button', { name: 'Corporate Events' }));
     await waitFor(() => {
       expect(mockedFetchPublished).toHaveBeenCalledWith(
         'Corporate Events',
         expect.any(AbortSignal),
       );
-      expect(screen.getByText(/no corporate events documentations uploaded yet\./i)).toBeInTheDocument();
+      expect(screen.getByText('01 Event')).toBeInTheDocument();
       expect(screen.getByText('02 Prints')).toBeInTheDocument();
     });
 
@@ -268,7 +274,7 @@ describe('PortfolioPage & Lightbox', () => {
         'aria-pressed',
         'true',
       );
-      expect(screen.getByText('07 Events')).toBeInTheDocument();
+      expect(screen.getByText('10 Events')).toBeInTheDocument();
       expect(screen.getByText('18 Prints')).toBeInTheDocument();
     });
   }, 15000);
@@ -279,7 +285,7 @@ describe('PortfolioPage & Lightbox', () => {
     renderPortfolioPage();
 
     const softCopyTrigger = await screen.findByRole('button', {
-      name: /view dual 2×6 strip from talisay city lgbt white party/i,
+      name: /view 2×8 twin strip \(1×4\) from talisay city lgbt white party/i,
     });
     fireEvent.click(softCopyTrigger);
 
@@ -287,7 +293,7 @@ describe('PortfolioPage & Lightbox', () => {
       name: /talisay city lgbt white party — photo viewer/i,
     });
     expect(within(softDialog).getByText('14 / 18')).toBeInTheDocument();
-    expect(within(softDialog).getByText(/private events · dual 2×6 strip/i)).toBeInTheDocument();
+    expect(within(softDialog).getByText(/private events · 2×8 twin strip \(1×4\)/i)).toBeInTheDocument();
     expect(within(softDialog).getByRole('img').getAttribute('src')).toMatch(
       /^\/gallery\/soft-copies\//,
     );
@@ -404,6 +410,28 @@ describe('PortfolioPage & Lightbox', () => {
     fireEvent.keyDown(window, { key: 'Escape' });
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+  });
+
+  it('renders portrait strip archives (psychology-enchanted-reverie) uncropped in aspect-[2/3] object-contain frames', async () => {
+    mockedFetchPublished.mockResolvedValue({ events: [], source: 'unconfigured' });
+
+    renderPortfolioPage('/portfolio/psychology-enchanted-reverie');
+
+    expect(
+      await screen.findByRole('heading', {
+        level: 1,
+        name: /psychology enchanted reverie/i,
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/university events · 4 photos/i)).toBeInTheDocument();
+
+    const galleryImgs = screen.getAllByRole('img');
+    expect(galleryImgs).toHaveLength(4);
+    galleryImgs.forEach((img) => {
+      expect(img.getAttribute('src')).toMatch(/^\/gallery\/soft-copies\/psych-.+\.webp$/);
+      expect(img.className).toMatch(/\bobject-contain\b/);
+      expect(img.parentElement!.className).toMatch(/aspect-\[2\/3\]/);
     });
   });
 

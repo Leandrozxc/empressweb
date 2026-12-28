@@ -13,12 +13,12 @@ const SAMPLE_INQUIRY: BookingInquiryInput = {
   eventDate: '2027-01-20',
   eventLocation: 'IT Park, Cebu City',
   expectedGuests: 150,
-  preferredService: '1×4 Print Strip Package',
+  preferredService: 'Full-Event Photobooth (2×8 Cut to 1×4 Strips)',
   additionalRequirements: '  Company logo footer  ',
 };
 
 describe('ServicesPage & Content Integrity', () => {
-  it('displays 1×4 and 2×6 formats, QR timelapse, custom frames, and "Available upon inquiry" with zero fabricated prices', () => {
+  it('displays 1×4, 2×8, and 4×6 formats, unlimited coverage, included QR timelapse, custom design revisions, limited props, and "Available upon inquiry" with zero fabricated prices', () => {
     render(
       <MemoryRouter>
         <ServicesPage />
@@ -26,10 +26,13 @@ describe('ServicesPage & Content Integrity', () => {
     );
 
     expect(screen.getByText('1×4 Print Strip')).toBeInTheDocument();
-    expect(screen.getByText('2×6 Print Strip')).toBeInTheDocument();
-    expect(screen.getByText(/qr timelapse & soft copies/i)).toBeInTheDocument();
-    expect(screen.getByText(/custom organization & event frames/i)).toBeInTheDocument();
-    expect(screen.getAllByText(/available upon inquiry/i).length).toBeGreaterThanOrEqual(4);
+    expect(screen.getByText('2×8 Twin Sheet')).toBeInTheDocument();
+    expect(screen.getByText('4×6 Landscape Card')).toBeInTheDocument();
+    expect(screen.getByText(/unlimited start-to-end photobooth coverage/i)).toBeInTheDocument();
+    expect(screen.getByText(/qr timelapse & soft copies included/i)).toBeInTheDocument();
+    expect(screen.getByText(/custom strip design & adjustments/i)).toBeInTheDocument();
+    expect(screen.getByText(/curated props \(limited selection\)/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/available upon inquiry/i).length).toBeGreaterThanOrEqual(5);
     expect(screen.getByRole('link', { name: /request custom proposal/i })).toHaveAttribute(
       'href',
       '/book',
@@ -40,7 +43,7 @@ describe('ServicesPage & Content Integrity', () => {
     expect(text).not.toMatch(/testimonial|5-star|lorem ipsum/i);
   });
 
-  it('AboutPage avoids fabricated founder bios, press awards, or testimonials', () => {
+  it('AboutPage introduces EMPress and Co. parent company & EMPress Photobooth without fabricated bios or testimonials', () => {
     render(
       <MemoryRouter>
         <AboutPage />
@@ -49,6 +52,8 @@ describe('ServicesPage & Content Integrity', () => {
 
     const text = document.body.textContent ?? '';
     expect(text).toMatch(/cebu, philippines/i);
+    expect(text).toMatch(/parent company/i);
+    expect(text).toMatch(/empress photobooth/i);
     expect(text).not.toMatch(/award-winning|featured in|founded by\s+[A-Z]|testimonial/i);
   });
 });

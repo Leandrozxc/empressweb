@@ -44,7 +44,7 @@ describe('Routing & Navigation', () => {
     );
 
     const heroImg = screen.getByAltText(
-      /dual 2×6 photobooth strip from a masquerade ball showing a smiling guest in a black asymmetric evening gown/i,
+      /2×8 twin photobooth strip from a masquerade ball showing a smiling guest in a black asymmetric evening gown/i,
     );
     expect(heroImg).toHaveAttribute('loading', 'eager');
     expect(heroImg).toHaveAttribute('fetchpriority', 'high');
@@ -57,7 +57,7 @@ describe('Routing & Navigation', () => {
     });
     expect(screen.getByText(/curated soft copies/i)).toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: /view dual 2×6 strip from kff foundation 29th anniversary/i }),
+      screen.getByRole('button', { name: /view 2×8 twin strip \(1×4\) from kff foundation 29th anniversary/i }),
     ).toBeInTheDocument();
   }, 15000);
 
@@ -74,7 +74,7 @@ describe('Routing & Navigation', () => {
     await waitFor(() => {
       expect(screen.getByText('Event Documentations')).toBeInTheDocument();
       expect(screen.getByText('Curated Soft Copies')).toBeInTheDocument();
-      expect(screen.getByText('07 Events')).toBeInTheDocument();
+      expect(screen.getByText('10 Events')).toBeInTheDocument();
       expect(screen.getByText('18 Prints')).toBeInTheDocument();
     });
   });
@@ -143,7 +143,8 @@ describe('Routing & Navigation', () => {
       ),
     ).toBeInTheDocument();
     expect(screen.getByText('1×4 Print Strip')).toBeInTheDocument();
-    expect(screen.getByText('2×6 Print Strip')).toBeInTheDocument();
+    expect(screen.getByText('2×8 Twin Sheet')).toBeInTheDocument();
+    expect(screen.getByText('4×6 Landscape Card')).toBeInTheDocument();
   });
 
   it('renders AboutPage on "/about"', async () => {
@@ -291,11 +292,12 @@ describe('Routing & Navigation', () => {
     });
   });
 
-  it('renders Footer with honest Cebu location and zero fabricated email/phone/social placeholders', async () => {
+  it('renders Footer with confirmed Cebu contact defaults and zero fabricated email placeholders', async () => {
     vi.stubEnv('VITE_CONTACT_EMAIL', '');
     vi.stubEnv('VITE_CONTACT_PHONE', '');
     vi.stubEnv('VITE_INSTAGRAM_URL', '');
     vi.stubEnv('VITE_FACEBOOK_URL', '');
+    vi.stubEnv('VITE_TIKTOK_URL', '');
 
     renderAtRoute('/');
 
@@ -308,13 +310,26 @@ describe('Routing & Navigation', () => {
       'href',
       '/book',
     );
+    expect(within(footer).getByRole('link', { name: '+63 916 734 7200' })).toHaveAttribute(
+      'href',
+      'tel:+639167347200',
+    );
+    expect(within(footer).getByRole('link', { name: /facebook/i })).toHaveAttribute(
+      'href',
+      'https://www.facebook.com/empressnco',
+    );
+    expect(within(footer).getByRole('link', { name: /instagram/i })).toHaveAttribute(
+      'href',
+      'https://www.instagram.com/_empressco',
+    );
+    expect(within(footer).getByRole('link', { name: /tiktok/i })).toHaveAttribute(
+      'href',
+      'https://www.tiktok.com/@_empressco',
+    );
 
-    // Zero fake emails, phones, or dead social links
+    // Zero fake emails or lorem ipsum
     expect(footer.querySelector('a[href^="mailto:"]')).toBeNull();
-    expect(footer.querySelector('a[href^="tel:"]')).toBeNull();
-    expect(within(footer).queryByRole('link', { name: /instagram/i })).not.toBeInTheDocument();
-    expect(within(footer).queryByRole('link', { name: /facebook/i })).not.toBeInTheDocument();
-    expect(footerText).not.toMatch(/example\.com|@gmail\.com|\+63\s*9\d{2}|lorem/i);
+    expect(footerText).not.toMatch(/example\.com|@gmail\.com|lorem/i);
 
     await waitFor(() => {
       expect(screen.getByText(/moments in/i)).toBeInTheDocument();

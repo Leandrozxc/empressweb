@@ -268,34 +268,47 @@ export function EventDocumentationPage() {
       <section className="section-py-md bg-ivory text-ink">
         <Container size="wide">
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8">
-            {orderedPhotos.map((photo, index) => (
-              <Reveal key={photo.id} delay={Math.min(index * 0.04, 0.2)}>
-                <button
-                  type="button"
-                  onClick={() => setLightboxIndex(index)}
-                  aria-label={`Open photo ${index + 1} of ${photoCount}: ${photo.altText || event.title}`}
-                  className="group relative block aspect-[5/4] w-full cursor-pointer overflow-hidden rounded-xs border border-border-light bg-navy text-left focus-visible:outline-offset-4"
-                >
-                  <GalleryImage
-                    src={photo.url}
-                    alt={photo.altText || event.title}
-                    width={photo.width || 1600}
-                    height={photo.height || 1280}
-                    loading={index < 3 ? 'eager' : 'lazy'}
-                    decoding="async"
-                    className="empress-media-zoom h-full w-full object-cover"
-                    fallback={
-                      <ArchivePlaceholderFrame
-                        label={event.title}
-                        caption="Photograph temporarily unavailable."
-                        aspectClassName="aspect-[5/4]"
-                        className="rounded-none border-0"
-                      />
-                    }
-                  />
-                </button>
-              </Reveal>
-            ))}
+            {orderedPhotos.map((photo, index) => {
+              const isPortrait =
+                photo.aspectRatio === 'portrait' ||
+                (photo.height != null &&
+                  photo.width != null &&
+                  photo.height > photo.width);
+              const aspectClass = isPortrait ? 'aspect-[2/3]' : 'aspect-[5/4]';
+
+              return (
+                <Reveal key={photo.id} delay={Math.min(index * 0.04, 0.2)}>
+                  <button
+                    type="button"
+                    onClick={() => setLightboxIndex(index)}
+                    aria-label={`Open photo ${index + 1} of ${photoCount}: ${photo.altText || event.title}`}
+                    className={`group relative block ${aspectClass} w-full cursor-pointer overflow-hidden rounded-xs border border-border-light bg-navy text-left focus-visible:outline-offset-4 ${
+                      isPortrait ? 'p-3' : ''
+                    }`}
+                  >
+                    <GalleryImage
+                      src={photo.url}
+                      alt={photo.altText || event.title}
+                      width={photo.width || (isPortrait ? 933 : 1600)}
+                      height={photo.height || (isPortrait ? 1400 : 1280)}
+                      loading={index < 3 ? 'eager' : 'lazy'}
+                      decoding="async"
+                      className={`empress-media-zoom h-full w-full ${
+                        isPortrait ? 'object-contain' : 'object-cover'
+                      }`}
+                      fallback={
+                        <ArchivePlaceholderFrame
+                          label={event.title}
+                          caption="Photograph temporarily unavailable."
+                          aspectClassName={aspectClass}
+                          className="rounded-none border-0"
+                        />
+                      }
+                    />
+                  </button>
+                </Reveal>
+              );
+            })}
           </div>
 
           <div className="mt-14 flex flex-col items-start justify-between gap-4 border-t border-border-light pt-8 sm:flex-row sm:items-center">

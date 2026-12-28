@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, Mail, MapPin, Phone } from 'lucide-react';
+import { getContactInfo, OFFICIAL_CONTACT } from '@/config/contact';
 import { BrandLogo } from '@/components/ui/BrandLogo';
 import { Container } from '@/components/ui/Container';
 
@@ -12,11 +13,14 @@ const FOOTER_LINKS = [
 ] as const;
 
 export function Footer() {
-  const contactEmail = import.meta.env.VITE_CONTACT_EMAIL?.trim() || '';
-  const contactPhone = import.meta.env.VITE_CONTACT_PHONE?.trim() || '';
-  const instagramUrl = import.meta.env.VITE_INSTAGRAM_URL?.trim() || '';
-  const facebookUrl = import.meta.env.VITE_FACEBOOK_URL?.trim() || '';
-  const hasSocialLinks = Boolean(instagramUrl || facebookUrl);
+  const {
+    email: contactEmail,
+    phone: contactPhone,
+    instagramUrl,
+    facebookUrl,
+    tiktokUrl,
+  } = getContactInfo();
+  const hasSocialLinks = Boolean(instagramUrl || facebookUrl || tiktokUrl);
   const year = new Date().getFullYear();
 
   return (
@@ -36,8 +40,9 @@ export function Footer() {
               <BrandLogo variant="light" showSubtext />
             </Link>
             <p className="mt-5 max-w-sm font-sans text-sm leading-relaxed text-ink-on-dark-muted">
-              Minimalist photobooth experiences crafted for celebrations,
-              campus gatherings, and corporate events in Cebu.
+              Parent company of EMPress Photobooth—delivering unlimited
+              start-to-end photobooth coverage, custom prints, and instant QR
+              keepsakes across Cebu.
             </p>
           </div>
 
@@ -72,7 +77,7 @@ export function Footer() {
                   strokeWidth={1.5}
                   aria-hidden="true"
                 />
-                <span>Cebu, Philippines</span>
+                <span>{OFFICIAL_CONTACT.location}</span>
               </li>
 
               {contactEmail ? (
@@ -107,32 +112,19 @@ export function Footer() {
                 </li>
               ) : null}
 
-              {!contactEmail && !contactPhone ? (
-                <li>
-                  <Link
-                    to="/book"
-                    className="inline-flex min-h-11 items-center gap-1.5 text-gold no-underline underline-offset-4 hover:underline sm:min-h-0 sm:py-1"
-                  >
-                    Submit an event inquiry
-                    <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
-                  </Link>
-                </li>
-              ) : null}
+              <li>
+                <Link
+                  to="/book"
+                  className="inline-flex min-h-11 items-center gap-1.5 text-gold no-underline underline-offset-4 hover:underline sm:min-h-0 sm:py-1"
+                >
+                  Submit an event inquiry
+                  <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+                </Link>
+              </li>
             </ul>
 
             {hasSocialLinks ? (
-              <div className="mt-6 flex flex-wrap items-center gap-5 border-t border-border-dark pt-5">
-                {instagramUrl ? (
-                  <a
-                    href={instagramUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex min-h-11 items-center gap-1 font-sans text-xs uppercase tracking-[0.14em] text-ink-on-dark-muted no-underline transition-colors duration-200 hover:text-gold sm:min-h-0 sm:py-1"
-                  >
-                    Instagram
-                    <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
-                  </a>
-                ) : null}
+              <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-border-dark pt-5">
                 {facebookUrl ? (
                   <a
                     href={facebookUrl}
@@ -141,6 +133,37 @@ export function Footer() {
                     className="inline-flex min-h-11 items-center gap-1 font-sans text-xs uppercase tracking-[0.14em] text-ink-on-dark-muted no-underline transition-colors duration-200 hover:text-gold sm:min-h-0 sm:py-1"
                   >
                     Facebook
+                    <span className="normal-case tracking-normal text-ink-on-dark-subtle">
+                      ({OFFICIAL_CONTACT.facebookHandle})
+                    </span>
+                    <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+                  </a>
+                ) : null}
+                {instagramUrl ? (
+                  <a
+                    href={instagramUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-11 items-center gap-1 font-sans text-xs uppercase tracking-[0.14em] text-ink-on-dark-muted no-underline transition-colors duration-200 hover:text-gold sm:min-h-0 sm:py-1"
+                  >
+                    Instagram
+                    <span className="normal-case tracking-normal text-ink-on-dark-subtle">
+                      ({OFFICIAL_CONTACT.instagramHandle})
+                    </span>
+                    <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+                  </a>
+                ) : null}
+                {tiktokUrl ? (
+                  <a
+                    href={tiktokUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-11 items-center gap-1 font-sans text-xs uppercase tracking-[0.14em] text-ink-on-dark-muted no-underline transition-colors duration-200 hover:text-gold sm:min-h-0 sm:py-1"
+                  >
+                    TikTok
+                    <span className="normal-case tracking-normal text-ink-on-dark-subtle">
+                      ({OFFICIAL_CONTACT.tiktokHandle})
+                    </span>
                     <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
                   </a>
                 ) : null}

@@ -19,10 +19,10 @@ export type BookingStatus =
   | 'archived';
 
 export const PREFERRED_SERVICE_OPTIONS = [
-  '1×4 Print Strip Package',
-  '2×6 Print Strip Package',
-  'Custom Organization / Event Frame',
-  'Prints + QR Timelapse & Soft Copies',
+  'Full-Event Photobooth (2×8 Cut to 1×4 Strips)',
+  'Full-Event Photobooth (4×6 Landscape Cards)',
+  'Borderless / Custom Print Format Request',
+  'Custom Strip Design + Full-Event Package',
   'Unsure — Need Recommendation',
 ] as const;
 

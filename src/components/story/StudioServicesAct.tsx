@@ -11,23 +11,23 @@ const CORE_PILLARS = [
   {
     number: '01',
     icon: Camera,
-    title: '1×4 & 2×6 Print Formats',
+    title: '2×8 (1×4 Cut) & 4×6 Formats',
     description:
-      'Choose between our vertical 1×4 strip or classic double 2×6 layout—printed cleanly so guests leave with a tangible keepsake.',
+      'Default 2×8 twin sheets cut into two 1×4 strips, 4×6 landscape cards, borderless strips, or custom requests—with unlimited photos from start to end of your event.',
   },
   {
     number: '02',
     icon: QrCode,
     title: 'QR Timelapse & Soft Copies',
     description:
-      'Instant digital access via QR code lets guests save their session photos and timelapse straight to their phone.',
+      'Included in every package so guests can scan once and immediately save their digital soft copies and session timelapse.',
   },
   {
     number: '03',
     icon: Frame,
-    title: 'Custom Organization Frames',
+    title: 'Custom Strip Designs & Revisions',
     description:
-      'Tailored print frame designs aligned to your celebration palette, organization identity, or event branding.',
+      'Send your required design elements and our team crafts the strip layout, sharing the draft when ready for adjustments while there is still time before event day.',
   },
 ] as const;
 

@@ -39,8 +39,8 @@ function useIsTwoColumn(): boolean {
 
 /**
  * Act 03 — The Prints.
- * Sticky editorial left rail pairing the 1×4 and 2×6 PrintStripDiagram pair
- * with a staggered two-column soft copy grid that drifts gently into alignment.
+ * Sticky editorial left rail pairing the 1×4 and 2×8 (cut to 1×4) PrintStripDiagram
+ * pair with a staggered two-column soft copy grid that drifts gently into alignment.
  */
 export function PrintsAct({ items, onOpenSoftCopy }: PrintsActProps) {
   const prefersReducedMotion = useReducedMotion();
@@ -84,7 +84,7 @@ export function PrintsAct({ items, onOpenSoftCopy }: PrintsActProps) {
                     Print strips &amp; <em className="italic">keepsakes.</em>
                   </>
                 }
-                description="Selected dual 2×6 photostrips and 1×4 layouts showcasing custom framing across campus galas, debuts, and organization gatherings—paired with instant QR digital access."
+                description="Default 2×8 twin sheets cut into two 1×4 strips, 4×6 landscape cards, and borderless or custom-requested layouts—paired with QR timelapse and soft copies included in every package."
                 theme="light"
               />
 
@@ -95,7 +95,7 @@ export function PrintsAct({ items, onOpenSoftCopy }: PrintsActProps) {
                     Verified Print Formats
                   </span>
                   <span className="editorial-nums font-sans text-[10px] uppercase tracking-[0.2em] text-ink-muted">
-                    1&times;4 &middot; 2&times;6
+                    1&times;4 &middot; 2&times;8
                   </span>
                 </div>
 
@@ -107,9 +107,9 @@ export function PrintsAct({ items, onOpenSoftCopy }: PrintsActProps) {
                     </span>
                   </div>
                   <div className="flex flex-col items-center gap-2.5 border-l border-border-light pl-4">
-                    <PrintStripDiagram format="2x6" theme="light" />
+                    <PrintStripDiagram format="2x8" theme="light" />
                     <span className="editorial-nums font-sans text-[10px] uppercase tracking-[0.18em] text-ink-muted">
-                      Twin Strip
+                      Twin Sheet (2&times;8 &rarr; 1&times;4)
                     </span>
                   </div>
                 </div>

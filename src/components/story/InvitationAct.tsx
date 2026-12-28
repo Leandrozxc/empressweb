@@ -55,7 +55,7 @@ export function InvitationAct() {
                   Planning a gathering <em className="italic">in Cebu?</em>
                 </>
               }
-              description="Share your event date, venue, and preferred format. Every booking begins with a personal availability review—rates are provided upon inquiry."
+              description="Submit an inquiry here or message us directly on Facebook (@empressnco), Instagram, or TikTok (@_empressco). Rates are confirmed personally upon review."
               theme="light"
               align="center"
             />

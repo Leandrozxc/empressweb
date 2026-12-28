@@ -254,7 +254,7 @@ function PinnedExperienceAct() {
                     Quiet design for <em className="italic">loud joy.</em>
                   </>
                 }
-                description="EMPress and Co. is a minimalist photobooth studio in Cebu built around restraint, clean framing, and keepsakes worth holding onto."
+                description="EMPress Photobooth—the founding venture of EMPress and Co. in Cebu—delivers unlimited start-to-end coverage, custom-designed prints, instant QR keepsakes, and optional limited props on request."
                 theme="light"
               />
 
@@ -351,11 +351,11 @@ function StackedExperienceAct() {
             className="flex flex-col justify-between gap-7 lg:col-span-7 lg:border-l lg:border-border-light lg:pl-12"
           >
             <p className="max-w-[58ch] font-sans text-lead text-ink-secondary">
-              EMPress and Co. is a minimalist photobooth studio in Cebu built
-              around restraint, clean framing, and keepsakes worth holding
-              onto. Rather than cluttering your event with loud props or
-              distracting backdrops, we focus on composed layouts, crisp
-              prints, and effortless guest sharing.
+              EMPress Photobooth—the founding venture of EMPress and Co. in
+              Cebu—delivers unlimited start-to-end event coverage,
+              custom-designed print layouts, and instant QR soft copies and
+              timelapses in every package. A curated, limited selection of props
+              is also available upon request when booking your appointment.
             </p>
             <div>
               <Link
