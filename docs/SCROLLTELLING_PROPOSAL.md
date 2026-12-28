@@ -1,6 +1,6 @@
 # EMPress and Co. — Future Cinematic Scrollytelling Proposal
 
-> **Status:** PROPOSAL ONLY — **Do not implement yet.**  
+> **Status:** IMPLEMENTED on `HomePage.tsx` via `src/components/story/*` (using `motion/react` `useScroll` + `useTransform` + CSS `position: sticky`, zero new dependencies).  
 > Prepared after the multi-agent functional audit to guide a future milestone once all production readiness items are live and verified with real customer traffic.
 
 ---
