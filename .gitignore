@@ -30,5 +30,8 @@ pnpm-debug.log*
 supabase/.branches/
 supabase/.temp/
 
+# Raw incoming event archives (keep local, never commit)
+src/assets/incoming/
+
 # Coverage
 coverage/
