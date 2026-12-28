@@ -12,6 +12,12 @@ export interface PortfolioQueryResult {
   errorMessage?: string;
 }
 
+export interface PortfolioEventQueryResult {
+  event: PortfolioEvent | null;
+  source: 'supabase' | 'unconfigured' | 'error';
+  errorMessage?: string;
+}
+
 interface DbPortfolioPhotoRow {
   id: string;
   event_id: string;
@@ -112,11 +118,44 @@ const PORTFOLIO_SELECT = `
   )
 `;
 
+function isAbortError(error: unknown, signal?: AbortSignal): boolean {
+  if (signal?.aborted) return true;
+  if (!error || typeof error !== 'object') return false;
+  const record = error as { name?: unknown; code?: unknown; message?: unknown };
+  if (
+    record.name === 'AbortError' ||
+    record.code === 'ABORT_ERR' ||
+    record.code === 20
+  ) {
+    return true;
+  }
+  if (typeof record.message === 'string' && record.message.includes('AbortError')) {
+    return true;
+  }
+  return false;
+}
+
+function applyAbortSignal<T>(query: T, signal?: AbortSignal): T {
+  if (signal && query && typeof query === 'object' && 'abortSignal' in query) {
+    const abortable = query as unknown as {
+      abortSignal?: (s: AbortSignal) => T;
+    };
+    if (typeof abortable.abortSignal === 'function') {
+      return abortable.abortSignal(signal);
+    }
+  }
+  return query;
+}
+
 export async function fetchPublishedPortfolioEvents(
-  filter?: PortfolioFilter
+  filter?: PortfolioFilter,
+  signal?: AbortSignal,
 ): Promise<PortfolioQueryResult> {
   if (!isSupabaseConfigured || !supabase) {
     return { events: [], source: 'unconfigured' };
+  }
+  if (signal?.aborted) {
+    return { events: [], source: 'supabase' };
   }
 
   try {
@@ -132,9 +171,13 @@ export async function fetchPublishedPortfolioEvents(
       query = query.eq('category', filter);
     }
 
+    query = applyAbortSignal(query, signal);
     const { data, error } = await query;
 
     if (error) {
+      if (isAbortError(error, signal)) {
+        return { events: [], source: 'supabase' };
+      }
       return {
         events: [],
         source: 'error',
@@ -147,7 +190,10 @@ export async function fetchPublishedPortfolioEvents(
       events: rows.map(mapEventRow),
       source: 'supabase',
     };
-  } catch {
+  } catch (err) {
+    if (isAbortError(err, signal)) {
+      return { events: [], source: 'supabase' };
+    }
     return {
       events: [],
       source: 'error',
@@ -157,11 +203,20 @@ export async function fetchPublishedPortfolioEvents(
 }
 
 export async function fetchFeaturedPortfolioEvents(
-  limit?: number
+  limit = 6,
+  signal?: AbortSignal,
 ): Promise<PortfolioQueryResult> {
   if (!isSupabaseConfigured || !supabase) {
     return { events: [], source: 'unconfigured' };
   }
+  if (signal?.aborted) {
+    return { events: [], source: 'supabase' };
+  }
+
+  const safeLimit =
+    typeof limit === 'number' && Number.isFinite(limit) && limit > 0
+      ? Math.max(1, Math.floor(limit))
+      : 6;
 
   try {
     let query = supabase
@@ -171,15 +226,16 @@ export async function fetchFeaturedPortfolioEvents(
       .eq('is_featured', true)
       .order('display_order', { ascending: true })
       .order('event_date', { ascending: false, nullsFirst: false })
-      .order('created_at', { ascending: false });
+      .order('created_at', { ascending: false })
+      .limit(safeLimit);
 
-    if (typeof limit === 'number' && Number.isFinite(limit) && limit > 0) {
-      query = query.limit(Math.floor(limit));
-    }
-
+    query = applyAbortSignal(query, signal);
     const { data, error } = await query;
 
     if (error) {
+      if (isAbortError(error, signal)) {
+        return { events: [], source: 'supabase' };
+      }
       return {
         events: [],
         source: 'error',
@@ -192,9 +248,68 @@ export async function fetchFeaturedPortfolioEvents(
       events: rows.map(mapEventRow),
       source: 'supabase',
     };
-  } catch {
+  } catch (err) {
+    if (isAbortError(err, signal)) {
+      return { events: [], source: 'supabase' };
+    }
     return {
       events: [],
+      source: 'error',
+      errorMessage: 'Unable to connect to the portfolio archive right now.',
+    };
+  }
+}
+
+export async function fetchPortfolioEventBySlug(
+  slug: string,
+  signal?: AbortSignal,
+): Promise<PortfolioEventQueryResult> {
+  if (!isSupabaseConfigured || !supabase) {
+    return { event: null, source: 'unconfigured' };
+  }
+
+  const trimmedSlug = slug.trim();
+  if (!trimmedSlug || signal?.aborted) {
+    return { event: null, source: 'supabase' };
+  }
+
+  try {
+    let query = supabase
+      .from('portfolio_events')
+      .select(PORTFOLIO_SELECT)
+      .eq('is_published', true)
+      .eq('slug', trimmedSlug)
+      .maybeSingle();
+
+    query = applyAbortSignal(query, signal);
+    const { data, error } = await query;
+
+    if (error) {
+      if (isAbortError(error, signal)) {
+        return { event: null, source: 'supabase' };
+      }
+      return {
+        event: null,
+        source: 'error',
+        errorMessage:
+          'Unable to load this event gallery right now. Please try again shortly.',
+      };
+    }
+
+    if (!data) {
+      return { event: null, source: 'supabase' };
+    }
+
+    return {
+      event: mapEventRow(data as unknown as DbPortfolioEventRow),
+      source: 'supabase',
+    };
+  } catch (err) {
+    if (isAbortError(err, signal)) {
+      return { event: null, source: 'supabase' };
+    }
+    return {
+      event: null,
       source: 'error',
       errorMessage: 'Unable to connect to the portfolio archive right now.',
     };

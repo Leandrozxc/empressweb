@@ -23,6 +23,7 @@ export function Navbar() {
   const toggleButtonRef = useRef<HTMLButtonElement>(null);
   const drawerRef = useRef<HTMLDivElement>(null);
   const drawerCloseRef = useRef<HTMLButtonElement>(null);
+  const dismissReasonRef = useRef<'dismiss' | 'navigate' | null>(null);
 
   // Track subtle scrolled state for crisp bottom hairline
   useEffect(() => {
@@ -34,17 +35,32 @@ export function Navbar() {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  // Close mobile drawer on route navigation
+  // Close mobile drawer on route navigation without stealing focus back to toggle button
   useEffect(() => {
-    setMobileOpen(false);
+    setMobileOpen((prev) => {
+      if (prev) {
+        dismissReasonRef.current = 'navigate';
+      }
+      return false;
+    });
   }, [pathname]);
 
-  // Escape key, body scroll lock, and focus management for mobile drawer
+  // Escape key, body scroll lock, inert background, and focus management for mobile drawer
   useEffect(() => {
     if (!mobileOpen) return;
 
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
+
+    const backgroundEls = [
+      document.querySelector('main'),
+      document.querySelector('footer'),
+    ].filter((el): el is HTMLElement => el !== null);
+    const previousInertState = backgroundEls.map((el) => ({
+      el,
+      hadInert: el.hasAttribute('inert'),
+    }));
+    backgroundEls.forEach((el) => el.setAttribute('inert', ''));
 
     const frameId = window.requestAnimationFrame(() => {
       drawerCloseRef.current?.focus();
@@ -53,6 +69,7 @@ export function Navbar() {
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape') {
         event.preventDefault();
+        dismissReasonRef.current = 'dismiss';
         setMobileOpen(false);
         return;
       }
@@ -80,8 +97,17 @@ export function Navbar() {
     return () => {
       window.cancelAnimationFrame(frameId);
       document.body.style.overflow = previousOverflow;
+      previousInertState.forEach(({ el, hadInert }) => {
+        if (!hadInert) {
+          el.removeAttribute('inert');
+        }
+      });
       window.removeEventListener('keydown', onKeyDown);
-      triggerEl?.focus();
+      const reason = dismissReasonRef.current;
+      dismissReasonRef.current = null;
+      if (reason === 'dismiss') {
+        triggerEl?.focus();
+      }
     };
   }, [mobileOpen]);
 
@@ -99,6 +125,7 @@ export function Navbar() {
             to="/"
             className="inline-flex shrink-0 items-center py-1 no-underline"
             aria-label="EMPress and Co. — Home"
+            aria-current={pathname === '/' ? 'page' : undefined}
           >
             <BrandLogo variant="light" />
           </Link>
@@ -135,7 +162,13 @@ export function Navbar() {
               </NavLink>
             ))}
 
-            <Button to="/book" variant="primary" size="sm" className="ml-2">
+            <Button
+              to="/book"
+              variant="primary"
+              size="sm"
+              aria-current={pathname === '/book' ? 'page' : undefined}
+              className="ml-2"
+            >
               Book Us
             </Button>
           </nav>
@@ -147,8 +180,8 @@ export function Navbar() {
             onClick={() => setMobileOpen(true)}
             aria-label="Open navigation menu"
             aria-expanded={mobileOpen}
-            aria-controls="mobile-navigation-drawer"
-            className="empress-press inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-xs border border-border-dark text-ink-on-dark hover:border-gold hover:text-gold md:hidden"
+            aria-controls={mobileOpen ? 'mobile-navigation-drawer' : undefined}
+            className="empress-press inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-xs border border-border-dark text-ink-on-dark hover:border-gold hover:text-gold md:hidden"
           >
             <Menu className="h-5 w-5" strokeWidth={1.5} aria-hidden="true" />
           </button>
@@ -167,8 +200,8 @@ export function Navbar() {
               transition={{ duration: prefersReducedMotion ? 0.14 : 0.22, ease: DRAWER_EASE }}
               className="fixed inset-0 bg-navy/85"
               onClick={() => {
+                dismissReasonRef.current = 'dismiss';
                 setMobileOpen(false);
-                toggleButtonRef.current?.focus();
               }}
             />
 
@@ -202,11 +235,11 @@ export function Navbar() {
                   ref={drawerCloseRef}
                   type="button"
                   onClick={() => {
+                    dismissReasonRef.current = 'dismiss';
                     setMobileOpen(false);
-                    toggleButtonRef.current?.focus();
                   }}
                   aria-label="Close navigation menu"
-                  className="empress-press inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-xs border border-border-dark text-ink-on-dark hover:border-gold hover:text-gold"
+                  className="empress-press inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-xs border border-border-dark text-ink-on-dark hover:border-gold hover:text-gold"
                 >
                   <X className="h-5 w-5" strokeWidth={1.5} aria-hidden="true" />
                 </button>
@@ -244,14 +277,20 @@ export function Navbar() {
                 ))}
 
                 <div className="mt-8">
-                  <Button to="/book" variant="primary" size="lg" className="w-full">
+                  <Button
+                    to="/book"
+                    variant="primary"
+                    size="lg"
+                    aria-current={pathname === '/book' ? 'page' : undefined}
+                    className="w-full"
+                  >
                     Book Us
                   </Button>
                 </div>
               </nav>
 
               <div className="border-t border-border-dark px-5 py-5">
-                <p className="font-sans text-[10px] font-medium uppercase tracking-[0.24em] text-gold-muted">
+                <p className="font-sans text-[11px] font-medium uppercase tracking-[0.22em] text-gold-muted">
                   Cebu, Philippines
                 </p>
                 <p className="mt-1.5 font-sans text-xs text-ink-on-dark-subtle">

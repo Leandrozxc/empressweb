@@ -1,5 +1,6 @@
+import { useEffect, useRef } from 'react';
 import { AlertCircle, CheckCircle2, Info, RotateCw } from 'lucide-react';
-import { useBookingForm } from '@/hooks/useBookingForm';
+import { getTodayManilaIsoDate, useBookingForm } from '@/hooks/useBookingForm';
 import {
   BOOKING_EVENT_TYPES,
   PREFERRED_SERVICE_OPTIONS,
@@ -35,27 +36,49 @@ const labelClassName =
   'mb-2 block font-sans text-xs font-medium uppercase tracking-[0.14em] text-ink';
 
 const fieldBaseClassName =
-  'w-full rounded-xs border border-border-light-strong bg-ivory px-4 font-sans text-base text-ink placeholder:text-ink-muted transition-colors duration-200 focus:border-navy focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-gold-ink';
+  'w-full rounded-xs border border-border-input bg-ivory px-4 font-sans text-base text-ink placeholder:text-ink-muted transition-colors duration-200 focus:border-navy focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-gold-ink';
 
 const errorTextClassName = 'mt-1.5 font-sans text-xs text-error-light';
-
-function getTodayMinDate(): string {
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = String(now.getMonth() + 1).padStart(2, '0');
-  const day = String(now.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
-}
 
 export function BookPage() {
   const { form, isSubmitting, result, onSubmit, resetInquiry } = useBookingForm();
   const {
     register,
-    formState: { errors },
+    watch,
+    formState: { errors, submitCount },
   } = form;
+
+  const confirmationRef = useRef<HTMLDivElement>(null);
+  const wasSuccessRef = useRef(false);
 
   const isSuccess = Boolean(result?.success);
   const isLocalPreview = result?.mode === 'local-preview';
+  const contactEmail = import.meta.env.VITE_CONTACT_EMAIL?.trim() || '';
+  const contactPhone = import.meta.env.VITE_CONTACT_PHONE?.trim() || '';
+  const additionalRequirementsValue = watch('additionalRequirements') ?? '';
+  const errorCount = Object.keys(errors).length;
+  const showErrorSummary = submitCount > 0 && errorCount > 0;
+
+  useEffect(() => {
+    const previousTitle = document.title;
+    document.title = 'Book Us — EMPress and Co.';
+    return () => {
+      document.title = previousTitle;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (isSuccess && !wasSuccessRef.current) {
+      const target = confirmationRef.current;
+      if (target) {
+        target.focus();
+        if (typeof target.scrollIntoView === 'function') {
+          target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      }
+    }
+    wasSuccessRef.current = isSuccess;
+  }, [isSuccess]);
 
   return (
     <>
@@ -127,9 +150,11 @@ export function BookPage() {
             <div className="lg:col-span-8">
               {isSuccess && result ? (
                 <div
+                  ref={confirmationRef}
+                  tabIndex={-1}
                   role="status"
                   className={cn(
-                    'rounded-xs border border-border-light border-l-2 bg-ivory-alt p-8 sm:p-10',
+                    'rounded-xs border border-border-light border-l-2 bg-ivory-alt p-8 focus:outline-none sm:p-10',
                     isLocalPreview
                       ? 'border-l-warning-light'
                       : 'border-l-success-light',
@@ -173,7 +198,7 @@ export function BookPage() {
 
                       {result.referenceId ? (
                         <div className="mt-6 inline-flex flex-col rounded-xs border border-border-light bg-ivory px-5 py-3">
-                          <span className="font-sans text-[10px] font-medium uppercase tracking-[0.22em] text-ink-muted">
+                          <span className="font-sans text-[11px] font-medium uppercase tracking-[0.2em] text-ink-muted">
                             Reference ID
                           </span>
                           <span className="editorial-nums mt-1 font-sans text-base font-medium tracking-[0.06em] text-navy">
@@ -189,10 +214,32 @@ export function BookPage() {
                           email was sent.
                         </p>
                       ) : (
-                        <p className="mt-5 font-sans text-xs leading-relaxed text-ink-muted">
-                          Our team will check date availability and follow up
-                          using the contact details you provided.
-                        </p>
+                        <div className="mt-5 space-y-2 font-sans text-xs leading-relaxed text-ink-muted">
+                          <p>
+                            We review inquiries manually and will follow up
+                            using the contact details you provided.
+                          </p>
+                          {contactEmail || contactPhone ? (
+                            <p className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                              {contactEmail ? (
+                                <a
+                                  href={`mailto:${contactEmail}`}
+                                  className="inline-flex min-h-11 items-center break-all text-navy underline underline-offset-4 hover:text-gold-ink sm:min-h-0"
+                                >
+                                  {contactEmail}
+                                </a>
+                              ) : null}
+                              {contactPhone ? (
+                                <a
+                                  href={`tel:${contactPhone.replace(/[^\d+]/g, '')}`}
+                                  className="editorial-nums inline-flex min-h-11 items-center text-navy underline underline-offset-4 hover:text-gold-ink sm:min-h-0"
+                                >
+                                  {contactPhone}
+                                </a>
+                              ) : null}
+                            </p>
+                          ) : null}
+                        </div>
                       )}
 
                       <div className="mt-8 flex flex-wrap gap-3.5">
@@ -215,8 +262,26 @@ export function BookPage() {
                 <form
                   onSubmit={onSubmit}
                   noValidate
+                  aria-busy={isSubmitting || undefined}
                   className="rounded-xs border border-border-light bg-ivory-alt p-6 sm:p-9 lg:p-10"
                 >
+                  {/* Accessible summary announcement for client/server validation errors */}
+                  <div
+                    aria-live="polite"
+                    aria-atomic="true"
+                    className={
+                      showErrorSummary
+                        ? 'mb-6 rounded-xs border border-border-light border-l-2 border-l-error-light bg-ivory px-4 py-3 font-sans text-xs text-error-light'
+                        : 'sr-only'
+                    }
+                  >
+                    {showErrorSummary
+                      ? `Please review ${errorCount} ${
+                          errorCount === 1 ? 'field' : 'fields'
+                        } highlighted below before submitting.`
+                      : ''}
+                  </div>
+
                   {/* Non-success submission error banner */}
                   {result && !result.success ? (
                     <div
@@ -239,7 +304,7 @@ export function BookPage() {
                       <button
                         type="submit"
                         disabled={isSubmitting}
-                        className="inline-flex shrink-0 cursor-pointer items-center gap-1 font-sans text-xs font-medium uppercase tracking-[0.12em] text-navy hover:underline"
+                        className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1 rounded-xs px-3 py-2 font-sans text-xs font-medium uppercase tracking-[0.12em] text-navy hover:underline sm:min-h-0 sm:px-2 sm:py-1"
                       >
                         <RotateCw className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
                         Retry
@@ -251,13 +316,18 @@ export function BookPage() {
                     {/* 1. Client Name */}
                     <div>
                       <label htmlFor="clientName" className={labelClassName}>
-                        Full Name <span className="text-error-light">*</span>
+                        Full Name{' '}
+                        <span aria-hidden="true" className="text-error-light">
+                          *
+                        </span>
                       </label>
                       <input
                         id="clientName"
                         type="text"
                         autoComplete="name"
+                        maxLength={120}
                         placeholder="Your full name"
+                        aria-required="true"
                         aria-invalid={Boolean(errors.clientName)}
                         aria-describedby={errors.clientName ? 'clientName-error' : undefined}
                         className={cn(
@@ -268,7 +338,7 @@ export function BookPage() {
                         {...register('clientName')}
                       />
                       {errors.clientName ? (
-                        <p id="clientName-error" role="alert" className={errorTextClassName}>
+                        <p id="clientName-error" className={errorTextClassName}>
                           {errors.clientName.message}
                         </p>
                       ) : null}
@@ -277,12 +347,19 @@ export function BookPage() {
                     {/* 2. Contact Info */}
                     <div>
                       <label htmlFor="contactInfo" className={labelClassName}>
-                        Email, Phone, or Handle <span className="text-error-light">*</span>
+                        Email, Phone, or Handle{' '}
+                        <span aria-hidden="true" className="text-error-light">
+                          *
+                        </span>
                       </label>
                       <input
                         id="contactInfo"
                         type="text"
+                        maxLength={200}
+                        autoCapitalize="none"
+                        spellCheck={false}
                         placeholder="Email, mobile number, or Messenger/IG"
+                        aria-required="true"
                         aria-invalid={Boolean(errors.contactInfo)}
                         aria-describedby={errors.contactInfo ? 'contactInfo-error' : undefined}
                         className={cn(
@@ -293,7 +370,7 @@ export function BookPage() {
                         {...register('contactInfo')}
                       />
                       {errors.contactInfo ? (
-                        <p id="contactInfo-error" role="alert" className={errorTextClassName}>
+                        <p id="contactInfo-error" className={errorTextClassName}>
                           {errors.contactInfo.message}
                         </p>
                       ) : null}
@@ -302,12 +379,17 @@ export function BookPage() {
                     {/* 3. Event Name */}
                     <div>
                       <label htmlFor="eventName" className={labelClassName}>
-                        Event Name <span className="text-error-light">*</span>
+                        Event Name{' '}
+                        <span aria-hidden="true" className="text-error-light">
+                          *
+                        </span>
                       </label>
                       <input
                         id="eventName"
                         type="text"
+                        maxLength={160}
                         placeholder="e.g., 18th Birthday, Annual Summit"
+                        aria-required="true"
                         aria-invalid={Boolean(errors.eventName)}
                         aria-describedby={errors.eventName ? 'eventName-error' : undefined}
                         className={cn(
@@ -318,7 +400,7 @@ export function BookPage() {
                         {...register('eventName')}
                       />
                       {errors.eventName ? (
-                        <p id="eventName-error" role="alert" className={errorTextClassName}>
+                        <p id="eventName-error" className={errorTextClassName}>
                           {errors.eventName.message}
                         </p>
                       ) : null}
@@ -327,16 +409,20 @@ export function BookPage() {
                     {/* 4. Event Type */}
                     <div>
                       <label htmlFor="eventType" className={labelClassName}>
-                        Event Type <span className="text-error-light">*</span>
+                        Event Type{' '}
+                        <span aria-hidden="true" className="text-error-light">
+                          *
+                        </span>
                       </label>
                       <select
                         id="eventType"
                         defaultValue=""
+                        aria-required="true"
                         aria-invalid={Boolean(errors.eventType)}
                         aria-describedby={errors.eventType ? 'eventType-error' : undefined}
                         className={cn(
                           fieldBaseClassName,
-                          'h-12',
+                          'h-12 pr-10',
                           errors.eventType && 'border-error-light',
                         )}
                         {...register('eventType')}
@@ -351,7 +437,7 @@ export function BookPage() {
                         ))}
                       </select>
                       {errors.eventType ? (
-                        <p id="eventType-error" role="alert" className={errorTextClassName}>
+                        <p id="eventType-error" className={errorTextClassName}>
                           {errors.eventType.message}
                         </p>
                       ) : null}
@@ -360,12 +446,16 @@ export function BookPage() {
                     {/* 5. Event Date */}
                     <div>
                       <label htmlFor="eventDate" className={labelClassName}>
-                        Event Date <span className="text-error-light">*</span>
+                        Event Date{' '}
+                        <span aria-hidden="true" className="text-error-light">
+                          *
+                        </span>
                       </label>
                       <input
                         id="eventDate"
                         type="date"
-                        min={getTodayMinDate()}
+                        min={getTodayManilaIsoDate()}
+                        aria-required="true"
                         aria-invalid={Boolean(errors.eventDate)}
                         aria-describedby={errors.eventDate ? 'eventDate-error' : undefined}
                         className={cn(
@@ -376,7 +466,7 @@ export function BookPage() {
                         {...register('eventDate')}
                       />
                       {errors.eventDate ? (
-                        <p id="eventDate-error" role="alert" className={errorTextClassName}>
+                        <p id="eventDate-error" className={errorTextClassName}>
                           {errors.eventDate.message}
                         </p>
                       ) : null}
@@ -385,7 +475,10 @@ export function BookPage() {
                     {/* 6. Expected Guests */}
                     <div>
                       <label htmlFor="expectedGuests" className={labelClassName}>
-                        Expected Guests <span className="text-error-light">*</span>
+                        Expected Guests{' '}
+                        <span aria-hidden="true" className="text-error-light">
+                          *
+                        </span>
                       </label>
                       <input
                         id="expectedGuests"
@@ -395,6 +488,7 @@ export function BookPage() {
                         max={5000}
                         step={1}
                         placeholder="Estimated headcount"
+                        aria-required="true"
                         aria-invalid={Boolean(errors.expectedGuests)}
                         aria-describedby={
                           errors.expectedGuests ? 'expectedGuests-error' : undefined
@@ -407,7 +501,7 @@ export function BookPage() {
                         {...register('expectedGuests', { valueAsNumber: true })}
                       />
                       {errors.expectedGuests ? (
-                        <p id="expectedGuests-error" role="alert" className={errorTextClassName}>
+                        <p id="expectedGuests-error" className={errorTextClassName}>
                           {errors.expectedGuests.message}
                         </p>
                       ) : null}
@@ -416,12 +510,17 @@ export function BookPage() {
                     {/* 7. Event Location */}
                     <div className="sm:col-span-2">
                       <label htmlFor="eventLocation" className={labelClassName}>
-                        Venue / City in Cebu <span className="text-error-light">*</span>
+                        Venue / City in Cebu{' '}
+                        <span aria-hidden="true" className="text-error-light">
+                          *
+                        </span>
                       </label>
                       <input
                         id="eventLocation"
                         type="text"
+                        maxLength={240}
                         placeholder="Venue name and barangay or city"
+                        aria-required="true"
                         aria-invalid={Boolean(errors.eventLocation)}
                         aria-describedby={
                           errors.eventLocation ? 'eventLocation-error' : undefined
@@ -434,7 +533,7 @@ export function BookPage() {
                         {...register('eventLocation')}
                       />
                       {errors.eventLocation ? (
-                        <p id="eventLocation-error" role="alert" className={errorTextClassName}>
+                        <p id="eventLocation-error" className={errorTextClassName}>
                           {errors.eventLocation.message}
                         </p>
                       ) : null}
@@ -443,18 +542,22 @@ export function BookPage() {
                     {/* 8. Preferred Service */}
                     <div className="sm:col-span-2">
                       <label htmlFor="preferredService" className={labelClassName}>
-                        Preferred Service <span className="text-error-light">*</span>
+                        Preferred Service{' '}
+                        <span aria-hidden="true" className="text-error-light">
+                          *
+                        </span>
                       </label>
                       <select
                         id="preferredService"
                         defaultValue=""
+                        aria-required="true"
                         aria-invalid={Boolean(errors.preferredService)}
                         aria-describedby={
                           errors.preferredService ? 'preferredService-error' : undefined
                         }
                         className={cn(
                           fieldBaseClassName,
-                          'h-12',
+                          'h-12 pr-10',
                           errors.preferredService && 'border-error-light',
                         )}
                         {...register('preferredService')}
@@ -469,11 +572,7 @@ export function BookPage() {
                         ))}
                       </select>
                       {errors.preferredService ? (
-                        <p
-                          id="preferredService-error"
-                          role="alert"
-                          className={errorTextClassName}
-                        >
+                        <p id="preferredService-error" className={errorTextClassName}>
                           {errors.preferredService.message}
                         </p>
                       ) : null}
@@ -505,28 +604,39 @@ export function BookPage() {
                         )}
                         {...register('additionalRequirements')}
                       />
-                      {errors.additionalRequirements ? (
-                        <p
-                          id="additionalRequirements-error"
-                          role="alert"
-                          className={errorTextClassName}
+                      <div className="mt-1.5 flex items-baseline justify-between gap-4">
+                        {errors.additionalRequirements ? (
+                          <p
+                            id="additionalRequirements-error"
+                            className="font-sans text-xs text-error-light"
+                          >
+                            {errors.additionalRequirements.message}
+                          </p>
+                        ) : (
+                          <p
+                            id="additionalRequirements-hint"
+                            className="font-sans text-xs text-ink-muted"
+                          >
+                            Maximum 1,500 characters. No online payment required.
+                          </p>
+                        )}
+                        <span
+                          aria-hidden="true"
+                          className="editorial-nums shrink-0 font-sans text-[11px] text-ink-muted"
                         >
-                          {errors.additionalRequirements.message}
-                        </p>
-                      ) : (
-                        <p
-                          id="additionalRequirements-hint"
-                          className="mt-1.5 font-sans text-xs text-ink-muted"
-                        >
-                          Maximum 1,500 characters. No online payment required.
-                        </p>
-                      )}
+                          {additionalRequirementsValue.length.toLocaleString('en-US')} / 1,500
+                        </span>
+                      </div>
                     </div>
                   </div>
 
                   <div className="mt-8 flex flex-col items-start justify-between gap-4 border-t border-border-light pt-6 sm:flex-row sm:items-center">
                     <p className="font-sans text-xs text-ink-muted">
-                      Fields marked <span className="text-error-light">*</span> are required.
+                      Fields marked{' '}
+                      <span aria-hidden="true" className="text-error-light">
+                        *
+                      </span>{' '}
+                      are required.
                     </p>
                     <Button
                       type="submit"

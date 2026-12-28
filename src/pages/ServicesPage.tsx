@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { ArrowRight, Check } from 'lucide-react';
 import type { PrintFormat, ServiceAddon, ServiceOffering } from '@/types';
 import { Button } from '@/components/ui/Button';
@@ -87,6 +88,14 @@ const ADDONS: readonly ServiceAddon[] = [
 ];
 
 export function ServicesPage() {
+  useEffect(() => {
+    const previousTitle = document.title;
+    document.title = 'Services — EMPress and Co.';
+    return () => {
+      document.title = previousTitle;
+    };
+  }, []);
+
   return (
     <>
       {/* Dark page header */}
@@ -133,7 +142,7 @@ export function ServicesPage() {
                   </div>
 
                   <div className="mt-7 flex flex-1 flex-col">
-                    <p className="editorial-nums font-sans text-[10.5px] font-medium uppercase tracking-[0.22em] text-gold-ink">
+                    <p className="editorial-nums font-sans text-[11px] font-medium uppercase tracking-[0.2em] text-gold-ink">
                       {format.dimensions}
                     </p>
                     <h3 className="mt-2 font-serif text-h3 font-normal text-ink">

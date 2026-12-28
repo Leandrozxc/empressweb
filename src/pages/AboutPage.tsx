@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { PORTFOLIO_CATEGORIES } from '@/types';
 import { Button } from '@/components/ui/Button';
@@ -27,6 +28,14 @@ const COMMITMENTS = [
 ] as const;
 
 export function AboutPage() {
+  useEffect(() => {
+    const previousTitle = document.title;
+    document.title = 'About — EMPress and Co.';
+    return () => {
+      document.title = previousTitle;
+    };
+  }, []);
+
   return (
     <>
       {/* Editorial dark header */}

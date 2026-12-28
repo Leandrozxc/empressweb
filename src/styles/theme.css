@@ -38,6 +38,7 @@
    * ---------------------------------------------------------------------- */
   --color-border-light: rgba(3, 29, 62, 0.12);
   --color-border-light-strong: rgba(3, 29, 62, 0.24);
+  --color-border-input: rgba(3, 29, 62, 0.48); /* WCAG 1.4.11 >= 3:1 on Soft White & Linen Tint */
   --color-border-dark: rgba(248, 252, 247, 0.14);
   --color-border-dark-gold: rgba(183, 161, 86, 0.34);
   --color-border-gold: rgba(216, 171, 49, 0.65);

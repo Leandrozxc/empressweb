@@ -43,15 +43,15 @@ export function Footer() {
 
           {/* Navigation column */}
           <div className="md:col-span-3">
-            <p className="font-sans text-eyebrow font-medium uppercase text-gold-muted">
+            <h2 className="font-sans text-eyebrow font-medium uppercase text-gold-muted">
               Explore
-            </p>
-            <ul className="mt-5 flex flex-col gap-3">
+            </h2>
+            <ul className="mt-4 flex flex-col gap-0.5 sm:mt-5 sm:gap-2">
               {FOOTER_LINKS.map((link) => (
                 <li key={link.to}>
                   <Link
                     to={link.to}
-                    className="font-sans text-sm text-ink-on-dark-muted no-underline transition-colors duration-200 hover:text-gold"
+                    className="inline-flex min-h-11 items-center font-sans text-sm text-ink-on-dark-muted no-underline transition-colors duration-200 hover:text-gold sm:min-h-0 sm:py-1"
                   >
                     {link.label}
                   </Link>
@@ -62,13 +62,13 @@ export function Footer() {
 
           {/* Direct inquiry & location column */}
           <div className="md:col-span-4">
-            <p className="font-sans text-eyebrow font-medium uppercase text-gold-muted">
+            <h2 className="font-sans text-eyebrow font-medium uppercase text-gold-muted">
               Inquiries
-            </p>
-            <ul className="mt-5 flex flex-col gap-3 font-sans text-sm text-ink-on-dark-muted">
-              <li className="flex items-start gap-2.5">
+            </h2>
+            <ul className="mt-4 flex flex-col gap-1 font-sans text-sm text-ink-on-dark-muted sm:mt-5 sm:gap-2.5">
+              <li className="flex min-h-11 items-center gap-2.5 sm:min-h-0 sm:items-start sm:py-1">
                 <MapPin
-                  className="mt-0.5 h-4 w-4 shrink-0 text-gold-muted"
+                  className="h-4 w-4 shrink-0 text-gold-muted sm:mt-0.5"
                   strokeWidth={1.5}
                   aria-hidden="true"
                 />
@@ -76,15 +76,15 @@ export function Footer() {
               </li>
 
               {contactEmail ? (
-                <li className="flex items-start gap-2.5">
+                <li className="flex items-center gap-2.5 sm:items-start">
                   <Mail
-                    className="mt-0.5 h-4 w-4 shrink-0 text-gold-muted"
+                    className="h-4 w-4 shrink-0 text-gold-muted sm:mt-1.5"
                     strokeWidth={1.5}
                     aria-hidden="true"
                   />
                   <a
                     href={`mailto:${contactEmail}`}
-                    className="break-all text-ink-on-dark-muted no-underline transition-colors duration-200 hover:text-gold"
+                    className="inline-flex min-h-11 items-center break-all text-ink-on-dark-muted no-underline transition-colors duration-200 hover:text-gold sm:min-h-0 sm:py-1"
                   >
                     {contactEmail}
                   </a>
@@ -92,15 +92,15 @@ export function Footer() {
               ) : null}
 
               {contactPhone ? (
-                <li className="flex items-start gap-2.5">
+                <li className="flex items-center gap-2.5 sm:items-start">
                   <Phone
-                    className="mt-0.5 h-4 w-4 shrink-0 text-gold-muted"
+                    className="h-4 w-4 shrink-0 text-gold-muted sm:mt-1.5"
                     strokeWidth={1.5}
                     aria-hidden="true"
                   />
                   <a
                     href={`tel:${contactPhone.replace(/[^\d+]/g, '')}`}
-                    className="editorial-nums text-ink-on-dark-muted no-underline transition-colors duration-200 hover:text-gold"
+                    className="editorial-nums inline-flex min-h-11 items-center text-ink-on-dark-muted no-underline transition-colors duration-200 hover:text-gold sm:min-h-0 sm:py-1"
                   >
                     {contactPhone}
                   </a>
@@ -111,7 +111,7 @@ export function Footer() {
                 <li>
                   <Link
                     to="/book"
-                    className="inline-flex items-center gap-1.5 text-gold no-underline underline-offset-4 hover:underline"
+                    className="inline-flex min-h-11 items-center gap-1.5 text-gold no-underline underline-offset-4 hover:underline sm:min-h-0 sm:py-1"
                   >
                     Submit an event inquiry
                     <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
@@ -127,7 +127,7 @@ export function Footer() {
                     href={instagramUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 font-sans text-xs uppercase tracking-[0.14em] text-ink-on-dark-muted no-underline transition-colors duration-200 hover:text-gold"
+                    className="inline-flex min-h-11 items-center gap-1 font-sans text-xs uppercase tracking-[0.14em] text-ink-on-dark-muted no-underline transition-colors duration-200 hover:text-gold sm:min-h-0 sm:py-1"
                   >
                     Instagram
                     <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
@@ -138,7 +138,7 @@ export function Footer() {
                     href={facebookUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 font-sans text-xs uppercase tracking-[0.14em] text-ink-on-dark-muted no-underline transition-colors duration-200 hover:text-gold"
+                    className="inline-flex min-h-11 items-center gap-1 font-sans text-xs uppercase tracking-[0.14em] text-ink-on-dark-muted no-underline transition-colors duration-200 hover:text-gold sm:min-h-0 sm:py-1"
                   >
                     Facebook
                     <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />

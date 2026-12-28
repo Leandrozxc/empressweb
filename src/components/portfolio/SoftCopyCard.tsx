@@ -1,5 +1,7 @@
 import { cn } from '@/components/ui/cn';
 import type { CuratedSoftCopyItem } from '@/data/curatedGallery';
+import { ArchivePlaceholderFrame } from './ArchivePlaceholderFrame';
+import { GalleryImage } from './GalleryImage';
 
 export interface SoftCopyCardProps {
   item: CuratedSoftCopyItem;
@@ -18,7 +20,7 @@ export function SoftCopyCard({ item, onOpen, className }: SoftCopyCardProps) {
           isLandscape ? 'aspect-[3/2]' : 'aspect-[2/3]',
         )}
       >
-        <img
+        <GalleryImage
           src={item.url}
           alt={item.altText}
           width={item.width}
@@ -26,11 +28,19 @@ export function SoftCopyCard({ item, onOpen, className }: SoftCopyCardProps) {
           loading="lazy"
           decoding="async"
           className="empress-media-zoom h-full w-full object-contain"
+          fallback={
+            <ArchivePlaceholderFrame
+              label={item.eventTitle}
+              caption="Print preview temporarily unavailable."
+              aspectClassName={isLandscape ? 'aspect-[3/2]' : 'aspect-[2/3]'}
+              className="rounded-none border-0"
+            />
+          }
         />
       </div>
 
       <div className="mt-3.5 border-t border-border-light pt-3 text-left">
-        <p className="editorial-nums flex flex-wrap items-center gap-x-2 gap-y-0.5 font-sans text-[10px] font-medium uppercase tracking-[0.18em] text-gold-ink">
+        <p className="editorial-nums flex flex-wrap items-center gap-x-2 gap-y-0.5 font-sans text-[11px] font-medium uppercase tracking-[0.18em] text-gold-ink">
           <span>{item.printFormat}</span>
           <span aria-hidden="true" className="text-border-light-strong">
             &middot;

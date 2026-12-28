@@ -3,6 +3,7 @@ import { ArrowUpRight } from 'lucide-react';
 import { cn } from '@/components/ui/cn';
 import type { PortfolioEvent } from '@/types';
 import { ArchivePlaceholderFrame } from './ArchivePlaceholderFrame';
+import { GalleryImage } from './GalleryImage';
 import { formatEventDate } from './portfolioUtils';
 
 export interface PortfolioCardProps {
@@ -17,7 +18,10 @@ export function PortfolioCard({ event, to, className }: PortfolioCardProps) {
   );
   const firstPhoto = orderedPhotos[0] ?? null;
   const coverPhotoUrl = event.coverImageUrl || firstPhoto?.url || null;
-  const coverAltText = firstPhoto?.altText || event.title;
+  const coverAltText =
+    (coverPhotoUrl
+      ? orderedPhotos.find((photo) => photo.url === coverPhotoUrl)?.altText
+      : undefined) || event.title;
 
   const formattedDate = formatEventDate(event.eventDate);
   const photoCount =
@@ -28,7 +32,7 @@ export function PortfolioCard({ event, to, className }: PortfolioCardProps) {
     <article className={cn('group relative flex h-full flex-col', className)}>
       {coverPhotoUrl ? (
         <div className="relative block aspect-[5/4] w-full overflow-hidden rounded-xs border border-border-light bg-navy">
-          <img
+          <GalleryImage
             src={coverPhotoUrl}
             alt={coverAltText}
             width={1600}
@@ -36,6 +40,14 @@ export function PortfolioCard({ event, to, className }: PortfolioCardProps) {
             loading="lazy"
             decoding="async"
             className="empress-media-zoom h-full w-full object-cover"
+            fallback={
+              <ArchivePlaceholderFrame
+                label={event.title}
+                caption="Cover photograph temporarily unavailable."
+                aspectClassName="aspect-[5/4]"
+                className="rounded-none border-0"
+              />
+            }
           />
         </div>
       ) : (
@@ -48,7 +60,7 @@ export function PortfolioCard({ event, to, className }: PortfolioCardProps) {
 
       <div className="mt-4 flex min-h-[5.5rem] flex-1 items-start justify-between gap-4 border-t border-border-light pt-3.5 text-left">
         <div className="min-w-0">
-          <p className="editorial-nums flex flex-wrap items-center gap-x-2 gap-y-0.5 font-sans text-[10.5px] font-medium uppercase tracking-[0.18em] text-gold-ink">
+          <p className="editorial-nums flex flex-wrap items-center gap-x-2 gap-y-0.5 font-sans text-[11px] font-medium uppercase tracking-[0.18em] text-gold-ink">
             <span>{event.category}</span>
             {photoCount > 0 ? (
               <>

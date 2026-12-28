@@ -1,7 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'motion/react';
-import { ArrowRight, Camera, Frame, QrCode } from 'lucide-react';
+import { AlertCircle, ArrowRight, Camera, Frame, QrCode, RotateCw } from 'lucide-react';
 import { usePortfolio } from '@/hooks/usePortfolio';
 import { Button } from '@/components/ui/Button';
 import { Container } from '@/components/ui/Container';
@@ -59,13 +59,31 @@ const CORE_PILLARS = [
 
 export function HomePage() {
   const prefersReducedMotion = useReducedMotion();
-  const { events, isLoading } = usePortfolio({ featuredOnly: true, limit: 6 });
+  const { events, isLoading, error, source, reload } = usePortfolio({
+    featuredOnly: true,
+    limit: 3,
+  });
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const [heroImageFailed, setHeroImageFailed] = useState(false);
 
-  const displayedEvents = useMemo(
-    () => (events.length > 0 ? events.slice(0, 3) : CURATED_DOC_HIGHLIGHTS),
-    [events],
-  );
+  useEffect(() => {
+    const previousTitle = document.title;
+    document.title = 'EMPress and Co. — Minimalist Photobooth Studio in Cebu';
+    return () => {
+      document.title = previousTitle;
+    };
+  }, []);
+
+  const displayedEvents = useMemo(() => {
+    if (events.length > 0) return events.slice(0, 3);
+    if (
+      source === 'unconfigured' ||
+      (!isLoading && !error && events.length === 0)
+    ) {
+      return CURATED_DOC_HIGHLIGHTS;
+    }
+    return [];
+  }, [events, source, isLoading, error]);
 
   const { items: softCopyLightboxItems, indexById: softCopyIndexById } = useMemo(
     () => buildSoftCopyLightboxItems(FEATURED_SOFT_COPIES),
@@ -84,11 +102,9 @@ export function HomePage() {
   }
 
   const heroInitial = prefersReducedMotion
-    ? { opacity: 0 }
+    ? false
     : { opacity: 0, transform: 'translateY(12px)' };
-  const heroAnimate = prefersReducedMotion
-    ? { opacity: 1 }
-    : { opacity: 1, transform: 'translateY(0px)' };
+  const heroAnimate = { opacity: 1, transform: 'translateY(0px)' };
 
   return (
     <>
@@ -164,14 +180,10 @@ export function HomePage() {
             <motion.div
               initial={
                 prefersReducedMotion
-                  ? { opacity: 0 }
+                  ? false
                   : { opacity: 0, transform: 'translateY(16px)' }
               }
-              animate={
-                prefersReducedMotion
-                  ? { opacity: 1 }
-                  : { opacity: 1, transform: 'translateY(0px)' }
-              }
+              animate={{ opacity: 1, transform: 'translateY(0px)' }}
               transition={{
                 duration: prefersReducedMotion ? 0.2 : 0.62,
                 delay: prefersReducedMotion ? 0 : 0.12,
@@ -179,7 +191,7 @@ export function HomePage() {
               }}
               className="lg:col-span-5"
             >
-              {HERO_PHOTO_SRC ? (
+              {HERO_PHOTO_SRC && !heroImageFailed ? (
                 <div className="relative mx-auto aspect-[2/3] w-full max-w-[340px] overflow-hidden rounded-xs border border-border-dark-gold bg-navy-royal p-2 sm:max-w-[380px] sm:p-2.5 lg:max-w-[400px]">
                   <img
                     src={HERO_PHOTO_SRC}
@@ -188,6 +200,7 @@ export function HomePage() {
                     height={1600}
                     loading="eager"
                     fetchPriority="high"
+                    onError={() => setHeroImageFailed(true)}
                     className="h-full w-full rounded-xs object-contain"
                   />
                 </div>
@@ -310,23 +323,56 @@ export function HomePage() {
           </div>
 
           <div className="mt-12 grid grid-cols-1 items-stretch gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
-            {isLoading
-              ? [0, 1, 2].map((slot) => (
-                  <div
-                    key={slot}
+            {isLoading ? (
+              [0, 1, 2].map((slot) => (
+                <div
+                  key={slot}
+                  aria-hidden="true"
+                  className="aspect-[5/4] w-full animate-pulse rounded-xs border border-border-light bg-ivory"
+                />
+              ))
+            ) : error && displayedEvents.length === 0 ? (
+              <div
+                role="alert"
+                className="col-span-full mx-auto flex max-w-lg flex-col items-center rounded-xs border border-border-light border-l-2 border-l-error-light bg-ivory px-6 py-8 text-center"
+              >
+                <AlertCircle
+                  className="h-5 w-5 text-error-light"
+                  strokeWidth={1.5}
+                  aria-hidden="true"
+                />
+                <p className="mt-3 font-serif text-xl font-normal text-ink">
+                  Unable to load featured highlights
+                </p>
+                <p className="mt-1.5 font-sans text-sm text-ink-secondary">
+                  {error}
+                </p>
+                <Button
+                  type="button"
+                  variant="outline-dark"
+                  size="sm"
+                  onClick={reload}
+                  className="mt-5"
+                >
+                  <RotateCw
+                    className="h-3.5 w-3.5"
+                    strokeWidth={1.5}
                     aria-hidden="true"
-                    className="aspect-[5/4] w-full animate-pulse rounded-xs border border-border-light bg-ivory"
                   />
-                ))
-              : displayedEvents.map((event, index) => (
-                  <Reveal
-                    key={event.id}
-                    delay={Math.min(index * 0.05, 0.2)}
-                    className="h-full"
-                  >
-                    <PortfolioCard event={event} />
-                  </Reveal>
-                ))}
+                  Try Again
+                </Button>
+              </div>
+            ) : (
+              displayedEvents.map((event, index) => (
+                <Reveal
+                  key={event.id}
+                  delay={Math.min(index * 0.05, 0.2)}
+                  className="h-full"
+                >
+                  <PortfolioCard event={event} />
+                </Reveal>
+              ))
+            )}
           </div>
         </Container>
       </section>
