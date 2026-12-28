@@ -1,5 +1,5 @@
-import { useCallback, useState } from 'react';
-import { useForm, type UseFormReturn } from 'react-hook-form';
+import { useCallback, useRef, useState } from 'react';
+import { useForm, type DefaultValues, type UseFormReturn } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { submitBookingInquiry } from '@/services/bookingService';
@@ -15,12 +15,13 @@ const EVENT_TYPE_TUPLE = [
   ...BOOKING_EVENT_TYPES.slice(1),
 ] as [BookingEventType, ...BookingEventType[]];
 
-function getTodayIsoDate(): string {
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = String(now.getMonth() + 1).padStart(2, '0');
-  const day = String(now.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
+export function getTodayManilaIsoDate(): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Manila',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date());
 }
 
 export const bookingInquirySchema = z.object({
@@ -32,8 +33,8 @@ export const bookingInquirySchema = z.object({
   contactInfo: z
     .string()
     .trim()
-    .min(4, 'Please enter an email address, phone number, or messaging handle.')
-    .max(160, 'Contact details must be 160 characters or fewer.'),
+    .min(3, 'Please enter an email address, phone number, or messaging handle.')
+    .max(200, 'Contact details must be 200 characters or fewer.'),
   eventName: z
     .string()
     .trim()
@@ -52,13 +53,13 @@ export const bookingInquirySchema = z.object({
         const year = Number(yearStr);
         const month = Number(monthStr);
         const day = Number(dayStr);
-        const parsed = new Date(year, month - 1, day);
+        const parsed = new Date(Date.UTC(year, month - 1, day));
         const isExactCalendarDate =
           !Number.isNaN(parsed.getTime()) &&
-          parsed.getFullYear() === year &&
-          parsed.getMonth() === month - 1 &&
-          parsed.getDate() === day;
-        return isExactCalendarDate && value >= getTodayIsoDate();
+          parsed.getUTCFullYear() === year &&
+          parsed.getUTCMonth() === month - 1 &&
+          parsed.getUTCDate() === day;
+        return isExactCalendarDate && value >= getTodayManilaIsoDate();
       },
       { message: 'Please choose a valid future event date (or today).' },
     ),
@@ -66,7 +67,7 @@ export const bookingInquirySchema = z.object({
     .string()
     .trim()
     .min(2, 'Please enter the venue or city in Cebu.')
-    .max(200, 'Location must be 200 characters or fewer.'),
+    .max(240, 'Location must be 240 characters or fewer.'),
   expectedGuests: z
     .number({
       invalid_type_error: 'Please enter an estimated guest count.',
@@ -78,7 +79,8 @@ export const bookingInquirySchema = z.object({
   preferredService: z
     .string()
     .trim()
-    .min(1, 'Please select a preferred service option.'),
+    .min(2, 'Please select a preferred service option.')
+    .max(160, 'Preferred service must be 160 characters or fewer.'),
   additionalRequirements: z
     .string()
     .trim()
@@ -86,7 +88,7 @@ export const bookingInquirySchema = z.object({
     .optional(),
 });
 
-const DEFAULT_VALUES: Partial<BookingInquiryInput> = {
+const DEFAULT_VALUES: DefaultValues<BookingInquiryInput> = {
   clientName: '',
   contactInfo: '',
   eventName: '',
@@ -105,15 +107,17 @@ export function useBookingForm(): {
 } {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [result, setResult] = useState<BookingSubmissionResult | null>(null);
+  const inFlightRef = useRef(false);
 
   const form = useForm<BookingInquiryInput>({
     resolver: zodResolver(bookingInquirySchema),
-    defaultValues: DEFAULT_VALUES as BookingInquiryInput,
+    defaultValues: DEFAULT_VALUES,
     mode: 'onTouched',
   });
 
   const handleValidSubmit = useCallback(
     async (data: BookingInquiryInput) => {
+      form.clearErrors();
       setIsSubmitting(true);
       setResult(null);
 
@@ -155,13 +159,22 @@ export function useBookingForm(): {
 
   const onSubmit = useCallback(
     async (e?: React.BaseSyntheticEvent) => {
-      await form.handleSubmit(handleValidSubmit)(e);
+      if (inFlightRef.current) {
+        e?.preventDefault();
+        return;
+      }
+      inFlightRef.current = true;
+      try {
+        await form.handleSubmit(handleValidSubmit)(e);
+      } finally {
+        inFlightRef.current = false;
+      }
     },
     [form, handleValidSubmit],
   );
 
   const resetInquiry = useCallback(() => {
-    form.reset(DEFAULT_VALUES as BookingInquiryInput);
+    form.reset(DEFAULT_VALUES);
     setResult(null);
   }, [form]);
 

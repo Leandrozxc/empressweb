@@ -9,17 +9,24 @@ function createRandomHex(byteLength: number): string {
       .join('')
       .toUpperCase();
   }
-  return Math.floor(Math.random() * 0xffffff)
-    .toString(16)
-    .padStart(byteLength * 2, '0')
-    .toUpperCase();
+  let hex = '';
+  for (let i = 0; i < byteLength; i += 1) {
+    hex += Math.floor(Math.random() * 256)
+      .toString(16)
+      .padStart(2, '0');
+  }
+  return hex.toUpperCase();
 }
 
-function generateReferenceCode(prefix: 'EMP' | 'PREVIEW'): string {
-  const now = new Date();
-  const yy = String(now.getUTCFullYear()).slice(-2);
-  const mm = String(now.getUTCMonth() + 1).padStart(2, '0');
-  const dd = String(now.getUTCDate()).padStart(2, '0');
+export function generateReferenceCode(prefix: 'EMP' | 'PREVIEW' = 'EMP'): string {
+  const manilaIso = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Manila',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date());
+  const [yyyy, mm, dd] = manilaIso.split('-');
+  const yy = yyyy.slice(-2);
   return `${prefix}-${yy}${mm}${dd}-${createRandomHex(3)}`;
 }
 
@@ -44,6 +51,14 @@ interface EdgeErrorBody {
   fieldErrors?: Partial<Record<keyof BookingInquiryInput, string>>;
 }
 
+async function readErrorBody(response: Response): Promise<EdgeErrorBody | null> {
+  try {
+    return (await response.clone().json()) as EdgeErrorBody;
+  } catch {
+    return null;
+  }
+}
+
 export async function submitBookingInquiry(
   input: BookingInquiryInput
 ): Promise<BookingSubmissionResult> {
@@ -61,38 +76,49 @@ export async function submitBookingInquiry(
     };
   }
 
+  // Generate one reference code per submission attempt so retries/fallbacks reuse it.
+  let referenceCode = generateReferenceCode('EMP');
+
   // 1. Preferred path: server-side validation, DB insert, and optional Resend notification.
   let shouldFallbackToDirectInsert = false;
 
   try {
     const { data, error } = await supabase.functions.invoke<BookingSubmissionResult>(
       'submit-booking-inquiry',
-      { body: payload }
+      { body: { ...payload, referenceCode } }
     );
 
-    if (!error && data && data.success) {
+    if (!error && data) {
+      if (data.success) {
+        return {
+          success: true,
+          referenceId: data.referenceId || referenceCode,
+          message:
+            data.message ||
+            'Thank you for inquiring with EMPress and Co. Your request has been received and our team will reach out shortly.',
+          mode: 'edge-function',
+        };
+      }
+
       return {
-        success: true,
-        referenceId: data.referenceId,
+        success: false,
+        mode: 'edge-function',
         message:
           data.message ||
-          'Thank you for inquiring with EMPress and Co. Your request has been received and our team will reach out shortly.',
-        mode: 'edge-function',
+          'We could not process your inquiry right now. Please try again shortly.',
+        fieldErrors: data.fieldErrors,
       };
     }
 
     if (error) {
+      const errorName = (error as { name?: string }).name;
       const response = (error as { context?: Response }).context;
 
       if (response && typeof response.status === 'number') {
-        if (response.status >= 400 && response.status < 500 && response.status !== 404) {
-          let parsed: EdgeErrorBody | null = null;
-          try {
-            parsed = (await response.json()) as EdgeErrorBody;
-          } catch {
-            parsed = null;
-          }
+        const { status } = response;
 
+        if (status === 400 || status === 422) {
+          const parsed = await readErrorBody(response);
           return {
             success: false,
             mode: 'edge-function',
@@ -102,10 +128,53 @@ export async function submitBookingInquiry(
             fieldErrors: parsed?.fieldErrors,
           };
         }
-      }
 
-      // Network/relay error, 404 (not deployed), or 5xx: fall back to direct insert.
-      shouldFallbackToDirectInsert = true;
+        if (status === 401 || status === 403) {
+          return {
+            success: false,
+            mode: 'edge-function',
+            message:
+              'Booking service is temporarily unavailable. Please try again later.',
+          };
+        }
+
+        if (status === 429) {
+          return {
+            success: false,
+            mode: 'edge-function',
+            message:
+              'Too many requests. Please wait a moment and try again.',
+          };
+        }
+
+        if (status === 404) {
+          // Edge Function undeployed: fall back to direct anon insert under strict RLS.
+          shouldFallbackToDirectInsert = true;
+        } else {
+          // Do NOT fall back on arbitrary 5xx or other 4xx responses to avoid duplicate
+          // rows if the DB insert succeeded before a downstream step (e.g. email) failed.
+          const parsed = await readErrorBody(response);
+          return {
+            success: false,
+            mode: 'edge-function',
+            message:
+              parsed?.message ||
+              'We could not process your inquiry right now. Please try again shortly.',
+          };
+        }
+      } else if (
+        errorName === 'FunctionsFetchError' ||
+        errorName === 'FunctionsRelayError'
+      ) {
+        shouldFallbackToDirectInsert = true;
+      } else {
+        return {
+          success: false,
+          mode: 'edge-function',
+          message:
+            'We could not process your inquiry right now. Please try again shortly.',
+        };
+      }
     }
   } catch {
     shouldFallbackToDirectInsert = true;
@@ -121,11 +190,10 @@ export async function submitBookingInquiry(
 
   // 2. Fallback path: direct INSERT into booking_inquiries under strict anon RLS.
   // Do NOT chain .select() because anon has INSERT-only permission (no SELECT policy).
-  const referenceCode = generateReferenceCode('EMP');
-
-  try {
-    const { error: insertError } = await supabase.from('booking_inquiries').insert({
-      reference_code: referenceCode,
+  const client = supabase;
+  const insertWithCode = (code: string) =>
+    client.from('booking_inquiries').insert({
+      reference_code: code,
       client_name: payload.clientName,
       contact_info: payload.contactInfo,
       event_name: payload.eventName,
@@ -138,6 +206,14 @@ export async function submitBookingInquiry(
       status: 'new',
       admin_notes: null,
     });
+
+  try {
+    let { error: insertError } = await insertWithCode(referenceCode);
+
+    if (insertError?.code === '23505') {
+      referenceCode = generateReferenceCode('EMP');
+      ({ error: insertError } = await insertWithCode(referenceCode));
+    }
 
     if (insertError) {
       return {
