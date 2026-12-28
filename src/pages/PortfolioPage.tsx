@@ -2,14 +2,21 @@ import { useMemo, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { AlertCircle, RotateCw } from 'lucide-react';
 import { usePortfolio } from '@/hooks/usePortfolio';
+import {
+  CURATED_DOCUMENTATION_EVENTS,
+  CURATED_SOFT_COPIES,
+} from '@/data/curatedGallery';
 import { PORTFOLIO_CATEGORIES, type PortfolioFilter } from '@/types';
 import { Button } from '@/components/ui/Button';
 import { Container } from '@/components/ui/Container';
 import { Lightbox } from '@/components/ui/Lightbox';
 import { Reveal } from '@/components/ui/Reveal';
-import { ArchivePlaceholderFrame } from '@/components/portfolio/ArchivePlaceholderFrame';
+import { SectionHeading } from '@/components/ui/SectionHeading';
 import { PortfolioCard } from '@/components/portfolio/PortfolioCard';
-import { buildLightboxItems } from '@/components/portfolio/portfolioUtils';
+import { SoftCopyCard } from '@/components/portfolio/SoftCopyCard';
+import {
+  buildSoftCopyLightboxItems,
+} from '@/components/portfolio/portfolioUtils';
 import { cn } from '@/components/ui/cn';
 
 const FILTER_OPTIONS: readonly PortfolioFilter[] = [
@@ -21,19 +28,55 @@ const TAB_EASE = [0.23, 1, 0.32, 1] as const;
 
 export function PortfolioPage() {
   const prefersReducedMotion = useReducedMotion();
-  const { events, filter, setFilter, isLoading, error, source, reload } =
-    usePortfolio();
+  const { events, filter, setFilter, isLoading, error, reload } = usePortfolio();
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
-  const { items: lightboxItems, startIndexByEventId } = useMemo(
-    () => buildLightboxItems(events),
-    [events],
+  const filteredCuratedDocs = useMemo(
+    () =>
+      filter === 'All'
+        ? CURATED_DOCUMENTATION_EVENTS
+        : CURATED_DOCUMENTATION_EVENTS.filter((item) => item.category === filter),
+    [filter],
   );
 
-  function handleOpenEvent(eventId: string) {
-    const startIndex = startIndexByEventId[eventId];
-    if (typeof startIndex === 'number') {
-      setLightboxIndex(startIndex);
+  // Use live Supabase events when populated; fall back seamlessly to curated local archives
+  const displayedEvents = useMemo(() => {
+    if (events.length > 0) return events;
+    if (!isLoading && !error) return filteredCuratedDocs;
+    return [];
+  }, [events, isLoading, error, filteredCuratedDocs]);
+
+  const filteredSoftCopies = useMemo(
+    () =>
+      filter === 'All'
+        ? CURATED_SOFT_COPIES
+        : CURATED_SOFT_COPIES.filter((item) => item.category === filter),
+    [filter],
+  );
+
+  const portraitSoftCopies = useMemo(
+    () => filteredSoftCopies.filter((item) => item.orientation === 'portrait'),
+    [filteredSoftCopies],
+  );
+
+  const landscapeSoftCopies = useMemo(
+    () => filteredSoftCopies.filter((item) => item.orientation === 'landscape'),
+    [filteredSoftCopies],
+  );
+
+  const { items: softCopyLightboxItems, indexById: softCopyIndexById } = useMemo(
+    () => buildSoftCopyLightboxItems(filteredSoftCopies),
+    [filteredSoftCopies],
+  );
+
+  function closeLightbox() {
+    setLightboxIndex(null);
+  }
+
+  function handleOpenSoftCopy(itemId: string) {
+    const index = softCopyIndexById[itemId];
+    if (typeof index === 'number') {
+      setLightboxIndex(index);
     }
   }
 
@@ -75,7 +118,7 @@ export function PortfolioPage() {
                   role="tab"
                   aria-selected={isActive}
                   onClick={() => {
-                    setLightboxIndex(null);
+                    closeLightbox();
                     setFilter(option);
                   }}
                   className={cn(
@@ -108,26 +151,43 @@ export function PortfolioPage() {
         </Container>
       </div>
 
-      {/* Main gallery content */}
-      <section className="section-py-md min-h-[50svh] bg-ivory text-ink">
+      {/* Section 1: Event Documentations (Soft White) */}
+      <section className="section-py-md border-b border-border-light bg-ivory text-ink">
         <Container size="wide">
-          {/* Loading skeleton */}
+          <div className="mb-12 flex flex-col items-start justify-between gap-4 border-b border-border-light pb-6 sm:flex-row sm:items-end">
+            <SectionHeading
+              eyebrow="Event Documentations"
+              title={
+                <>
+                  Branded event <em className="italic">coverage.</em>
+                </>
+              }
+              description="Consistent 5:4 event coverage from live booth sessions and printed keepsake proofs. Select any event to open its full documentation gallery."
+              theme="light"
+            />
+            {!isLoading && !error ? (
+              <p className="editorial-nums shrink-0 font-sans text-xs font-medium uppercase tracking-[0.16em] text-ink-muted">
+                {String(displayedEvents.length).padStart(2, '0')}{' '}
+                {displayedEvents.length === 1 ? 'Event' : 'Events'}
+              </p>
+            ) : null}
+          </div>
+
           {isLoading ? (
             <div
-              aria-label="Loading portfolio galleries"
+              aria-label="Loading event documentations"
               aria-busy="true"
               className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3 lg:gap-10"
             >
-              {[0, 1, 2, 3, 4, 5].map((index) => (
+              {[0, 1, 2].map((index) => (
                 <div key={index} className="flex flex-col gap-4">
-                  <div className="aspect-[4/5] w-full animate-pulse rounded-xs border border-border-light bg-ivory-alt" />
-                  <div className="h-3 w-24 animate-pulse rounded-xs bg-ivory-alt" />
-                  <div className="h-6 w-48 animate-pulse rounded-xs bg-ivory-alt" />
+                  <div className="aspect-[5/4] w-full animate-pulse rounded-xs border border-border-light bg-ivory-alt" />
+                  <div className="h-3 w-28 animate-pulse rounded-xs bg-ivory-alt" />
+                  <div className="h-6 w-52 animate-pulse rounded-xs bg-ivory-alt" />
                 </div>
               ))}
             </div>
           ) : error ? (
-            /* Error state with retry */
             <div
               role="alert"
               className="mx-auto max-w-xl rounded-xs border border-border-light border-l-2 border-l-error-light bg-ivory-alt p-8"
@@ -139,9 +199,9 @@ export function PortfolioPage() {
                   aria-hidden="true"
                 />
                 <div>
-                  <h2 className="font-serif text-2xl font-normal text-ink">
+                  <h3 className="font-serif text-2xl font-normal text-ink">
                     Unable to load gallery
-                  </h2>
+                  </h3>
                   <p className="mt-2 font-sans text-sm leading-relaxed text-ink-secondary">
                     {error}
                   </p>
@@ -152,70 +212,138 @@ export function PortfolioPage() {
                     onClick={reload}
                     className="mt-5"
                   >
-                    <RotateCw className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+                    <RotateCw
+                      className="h-3.5 w-3.5"
+                      strokeWidth={1.5}
+                      aria-hidden="true"
+                    />
                     Try Again
                   </Button>
                 </div>
               </div>
             </div>
-          ) : events.length > 0 ? (
-            /* Published portfolio grid */
-            <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3 lg:gap-10">
-              {events.map((event, index) => (
-                <Reveal key={event.id} delay={Math.min(index * 0.04, 0.2)}>
-                  <PortfolioCard event={event} onOpen={handleOpenEvent} />
+          ) : displayedEvents.length > 0 ? (
+            <div className="grid grid-cols-1 items-stretch gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+              {displayedEvents.map((event, index) => (
+                <Reveal
+                  key={event.id}
+                  delay={Math.min(index * 0.04, 0.2)}
+                  className="h-full"
+                >
+                  <PortfolioCard event={event} />
                 </Reveal>
               ))}
             </div>
           ) : (
-            /* Honest architectural empty state — zero fabricated clients/events */
-            <div className="flex flex-col gap-12">
-              <div className="mx-auto max-w-2xl text-center">
-                <p className="font-sans text-eyebrow font-medium uppercase text-gold-ink">
-                  {source === 'unconfigured' ? 'Archive Pending Connection' : 'Curated Collection'}
-                </p>
-                <h2 className="mt-3 font-serif text-h2 font-normal text-ink">
-                  {filter === 'All'
-                    ? 'Curated event galleries will appear here.'
-                    : `No published ${filter.toLowerCase()} yet.`}
-                </h2>
-                <p className="mt-4 font-sans text-base leading-relaxed text-ink-secondary">
-                  We publish only verified EMPress and Co. event photographs.
-                  Real celebration galleries will be added once uploaded and
-                  approved for display.
-                </p>
-                <div className="mt-7 flex flex-wrap items-center justify-center gap-3.5">
-                  {filter !== 'All' ? (
-                    <Button
-                      type="button"
-                      variant="outline-dark"
-                      size="md"
-                      onClick={() => setFilter('All')}
-                    >
-                      View All Categories
-                    </Button>
-                  ) : null}
-                  <Button to="/book" variant="secondary" size="md">
-                    Inquire for Your Event
-                  </Button>
-                </div>
+            <div className="rounded-xs border border-border-light bg-ivory-alt px-6 py-12 text-center sm:px-10">
+              <p className="font-sans text-eyebrow font-medium uppercase text-gold-ink">
+                No Published Coverage
+              </p>
+              <h3 className="mt-3 font-serif text-h3 font-normal text-ink">
+                No {filter.toLowerCase()} documentations uploaded yet.
+              </h3>
+              <p className="mx-auto mt-3 max-w-[52ch] font-sans text-sm leading-relaxed text-ink-secondary">
+                We publish only verified EMPress and Co. event photographs. Explore
+                another category or inquire directly for upcoming celebrations.
+              </p>
+              <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+                <Button
+                  type="button"
+                  variant="outline-dark"
+                  size="sm"
+                  onClick={() => setFilter('All')}
+                >
+                  View All Categories
+                </Button>
+                <Button to="/book" variant="secondary" size="sm">
+                  Inquire for Your Event
+                </Button>
               </div>
+            </div>
+          )}
+        </Container>
+      </section>
 
-              <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3 lg:gap-10">
-                {(filter === 'All'
-                  ? PORTFOLIO_CATEGORIES.slice(0, 3)
-                  : [filter]
-                ).map((label, index) => (
-                  <Reveal key={label} delay={index * 0.05}>
-                    <ArchivePlaceholderFrame
-                      indexLabel={String(index + 1).padStart(2, '0')}
-                      label={label}
-                      caption="Real EMPress studio photographs pending publication."
-                      theme="light"
-                    />
-                  </Reveal>
-                ))}
+      {/* Section 2: Curated Soft Copies (Linen Tint) */}
+      <section className="section-py-md bg-ivory-alt text-ink">
+        <Container size="wide">
+          <div className="mb-12 flex flex-col items-start justify-between gap-4 border-b border-border-light pb-6 sm:flex-row sm:items-end">
+            <SectionHeading
+              eyebrow="Curated Soft Copies"
+              title={
+                <>
+                  Print strips &amp; <em className="italic">keepsakes.</em>
+                </>
+              }
+              description="Selected dual 2×6 photostrips and 4×6 landscape cards displayed in their full natural proportions."
+              theme="light"
+            />
+            <p className="editorial-nums shrink-0 font-sans text-xs font-medium uppercase tracking-[0.16em] text-ink-muted">
+              {String(filteredSoftCopies.length).padStart(2, '0')}{' '}
+              {filteredSoftCopies.length === 1 ? 'Print' : 'Prints'}
+            </p>
+          </div>
+
+          {filteredSoftCopies.length === 0 ? (
+            <div className="rounded-xs border border-border-light bg-ivory px-6 py-12 text-center sm:px-10">
+              <p className="font-sans text-eyebrow font-medium uppercase text-gold-ink">
+                No Published Prints
+              </p>
+              <h3 className="mt-3 font-serif text-h3 font-normal text-ink">
+                No {filter.toLowerCase()} soft copies uploaded yet.
+              </h3>
+              <p className="mx-auto mt-3 max-w-[52ch] font-sans text-sm leading-relaxed text-ink-secondary">
+                Print strips from this category will be added once photographed and
+                approved for display.
+              </p>
+              <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+                <Button
+                  type="button"
+                  variant="outline-dark"
+                  size="sm"
+                  onClick={() => setFilter('All')}
+                >
+                  View All Categories
+                </Button>
+                <Button to="/book" variant="secondary" size="sm">
+                  Request Custom Frames
+                </Button>
               </div>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-14">
+              {portraitSoftCopies.length > 0 ? (
+                <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
+                  {portraitSoftCopies.map((item, index) => (
+                    <Reveal key={item.id} delay={Math.min(index * 0.03, 0.18)}>
+                      <SoftCopyCard item={item} onOpen={handleOpenSoftCopy} />
+                    </Reveal>
+                  ))}
+                </div>
+              ) : null}
+
+              {landscapeSoftCopies.length > 0 ? (
+                <div
+                  className={cn(
+                    portraitSoftCopies.length > 0
+                      ? 'border-t border-border-light pt-10'
+                      : '',
+                  )}
+                >
+                  {portraitSoftCopies.length > 0 ? (
+                    <p className="editorial-nums mb-6 font-sans text-eyebrow font-medium uppercase text-ink-muted">
+                      4&times;6 Landscape Cards
+                    </p>
+                  ) : null}
+                  <div className="grid gap-6 sm:grid-cols-2 lg:gap-8">
+                    {landscapeSoftCopies.map((item, index) => (
+                      <Reveal key={item.id} delay={Math.min(index * 0.05, 0.15)}>
+                        <SoftCopyCard item={item} onOpen={handleOpenSoftCopy} />
+                      </Reveal>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
             </div>
           )}
         </Container>
@@ -226,7 +354,10 @@ export function PortfolioPage() {
         data-surface="dark"
         className="section-py-sm border-t border-border-dark-gold bg-navy text-ink-on-dark"
       >
-        <Container size="default" className="flex flex-col items-start justify-between gap-6 sm:flex-row sm:items-center">
+        <Container
+          size="default"
+          className="flex flex-col items-start justify-between gap-6 sm:flex-row sm:items-center"
+        >
           <div>
             <p className="font-sans text-eyebrow font-medium uppercase text-gold-muted">
               Upcoming Celebration
@@ -242,9 +373,9 @@ export function PortfolioPage() {
       </section>
 
       <Lightbox
-        items={lightboxItems}
+        items={softCopyLightboxItems}
         currentIndex={lightboxIndex}
-        onClose={() => setLightboxIndex(null)}
+        onClose={closeLightbox}
         onNavigate={setLightboxIndex}
       />
     </>

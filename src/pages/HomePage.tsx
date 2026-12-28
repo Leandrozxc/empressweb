@@ -8,9 +8,15 @@ import { Container } from '@/components/ui/Container';
 import { Lightbox } from '@/components/ui/Lightbox';
 import { Reveal } from '@/components/ui/Reveal';
 import { SectionHeading } from '@/components/ui/SectionHeading';
-import { ArchivePlaceholderFrame } from '@/components/portfolio/ArchivePlaceholderFrame';
+import {
+  CURATED_DOCUMENTATION_EVENTS,
+  FEATURED_SOFT_COPIES,
+} from '@/data/curatedGallery';
 import { PortfolioCard } from '@/components/portfolio/PortfolioCard';
-import { buildLightboxItems } from '@/components/portfolio/portfolioUtils';
+import { SoftCopyCard } from '@/components/portfolio/SoftCopyCard';
+import {
+  buildSoftCopyLightboxItems,
+} from '@/components/portfolio/portfolioUtils';
 import { PrintStripDiagram } from '@/components/services/PrintStripDiagram';
 import empressSymbol from '@/assets/empress_e_watermark_symbol.png';
 
@@ -23,23 +29,9 @@ const HERO_PHOTO_SRC = Object.values(heroPhotoModules)[0]?.default ?? null;
 
 const EDITORIAL_EASE = [0.22, 1, 0.36, 1] as const;
 
-const PLACEHOLDER_CATEGORIES = [
-  {
-    index: '01',
-    label: 'Weddings & Celebrations',
-    caption: 'Curated event prints will appear here once published.',
-  },
-  {
-    index: '02',
-    label: 'Corporate Events',
-    caption: 'Branded gatherings and organization milestones, awaiting curation.',
-  },
-  {
-    index: '03',
-    label: 'Birthdays',
-    caption: 'Intimate milestones and celebration strips, awaiting curation.',
-  },
-] as const;
+const CURATED_DOC_HIGHLIGHTS = CURATED_DOCUMENTATION_EVENTS.filter(
+  (item) => item.isFeatured,
+).slice(0, 3);
 
 const CORE_PILLARS = [
   {
@@ -70,15 +62,24 @@ export function HomePage() {
   const { events, isLoading } = usePortfolio({ featuredOnly: true, limit: 6 });
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
-  const { items: lightboxItems, startIndexByEventId } = useMemo(
-    () => buildLightboxItems(events),
+  const displayedEvents = useMemo(
+    () => (events.length > 0 ? events.slice(0, 3) : CURATED_DOC_HIGHLIGHTS),
     [events],
   );
 
-  function handleOpenEvent(eventId: string) {
-    const startIndex = startIndexByEventId[eventId];
-    if (typeof startIndex === 'number') {
-      setLightboxIndex(startIndex);
+  const { items: softCopyLightboxItems, indexById: softCopyIndexById } = useMemo(
+    () => buildSoftCopyLightboxItems(FEATURED_SOFT_COPIES),
+    [],
+  );
+
+  function closeLightbox() {
+    setLightboxIndex(null);
+  }
+
+  function handleOpenSoftCopy(itemId: string) {
+    const index = softCopyIndexById[itemId];
+    if (typeof index === 'number') {
+      setLightboxIndex(index);
     }
   }
 
@@ -179,11 +180,15 @@ export function HomePage() {
               className="lg:col-span-5"
             >
               {HERO_PHOTO_SRC ? (
-                <div className="relative mx-auto aspect-[4/5] max-w-md overflow-hidden rounded-xs border border-border-dark-gold bg-navy-royal p-3">
+                <div className="relative mx-auto aspect-[2/3] w-full max-w-[340px] overflow-hidden rounded-xs border border-border-dark-gold bg-navy-royal p-2 sm:max-w-[380px] sm:p-2.5 lg:max-w-[400px]">
                   <img
                     src={HERO_PHOTO_SRC}
-                    alt="EMPress and Co. photobooth print experience in Cebu"
-                    className="h-full w-full rounded-xs object-cover"
+                    alt="Dual 2×6 photobooth strip from College of Tourism Masquerade Ball showing a smiling guest in a black asymmetric evening gown inside a midnight navy and gold ornate frame."
+                    width={1067}
+                    height={1600}
+                    loading="eager"
+                    fetchPriority="high"
+                    className="h-full w-full rounded-xs object-contain"
                   />
                 </div>
               ) : (
@@ -284,11 +289,7 @@ export function HomePage() {
                     Moments in <em className="italic">print.</em>
                   </>
                 }
-                description={
-                  events.length > 0
-                    ? 'A curated selection from recent published gatherings.'
-                    : 'Curated event galleries will appear here as studio archives are published.'
-                }
+                description="A curated selection of branded event coverage from real EMPress and Co. celebrations."
                 theme="light"
               />
             </Reveal>
@@ -308,32 +309,66 @@ export function HomePage() {
             </Reveal>
           </div>
 
-          <div className="mt-12 grid gap-8 sm:grid-cols-2 lg:grid-cols-3 lg:gap-10">
+          <div className="mt-12 grid grid-cols-1 items-stretch gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
             {isLoading
               ? [0, 1, 2].map((slot) => (
                   <div
                     key={slot}
                     aria-hidden="true"
-                    className="aspect-[4/5] w-full animate-pulse rounded-xs border border-border-light bg-ivory"
+                    className="aspect-[5/4] w-full animate-pulse rounded-xs border border-border-light bg-ivory"
                   />
                 ))
-              : events.length > 0
-                ? events.map((event, index) => (
-                    <Reveal key={event.id} delay={Math.min(index * 0.05, 0.2)}>
-                      <PortfolioCard event={event} onOpen={handleOpenEvent} />
-                    </Reveal>
-                  ))
-                : PLACEHOLDER_CATEGORIES.map((slot, index) => (
-                    <Reveal key={slot.label} delay={index * 0.06}>
-                      <ArchivePlaceholderFrame
-                        indexLabel={slot.index}
-                        label={slot.label}
-                        caption={slot.caption}
-                        theme="light"
-                        className="bg-ivory"
-                      />
-                    </Reveal>
-                  ))}
+              : displayedEvents.map((event, index) => (
+                  <Reveal
+                    key={event.id}
+                    delay={Math.min(index * 0.05, 0.2)}
+                    className="h-full"
+                  >
+                    <PortfolioCard event={event} />
+                  </Reveal>
+                ))}
+          </div>
+        </Container>
+      </section>
+
+      {/* 3b. Curated Soft Copies Preview (Soft White) */}
+      <section className="section-py-md border-b border-border-light bg-ivory text-ink">
+        <Container size="wide">
+          <div className="flex flex-col items-start justify-between gap-6 md:flex-row md:items-end">
+            <Reveal>
+              <SectionHeading
+                eyebrow="Curated Soft Copies"
+                title={
+                  <>
+                    Print strips &amp; <em className="italic">keepsakes.</em>
+                  </>
+                }
+                description="Selected dual 2×6 photostrips showcasing custom framing across campus galas, debuts, and organization gatherings."
+                theme="light"
+              />
+            </Reveal>
+
+            <Reveal delay={0.06}>
+              <Link
+                to="/portfolio"
+                className="group inline-flex items-center gap-2 font-sans text-xs font-medium uppercase tracking-[0.16em] text-gold-ink no-underline underline-offset-4 hover:underline"
+              >
+                Explore Full Gallery
+                <ArrowRight
+                  className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5"
+                  strokeWidth={1.5}
+                  aria-hidden="true"
+                />
+              </Link>
+            </Reveal>
+          </div>
+
+          <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
+            {FEATURED_SOFT_COPIES.map((item, index) => (
+              <Reveal key={item.id} delay={Math.min(index * 0.05, 0.2)}>
+                <SoftCopyCard item={item} onOpen={handleOpenSoftCopy} />
+              </Reveal>
+            ))}
           </div>
         </Container>
       </section>
@@ -434,9 +469,9 @@ export function HomePage() {
       </section>
 
       <Lightbox
-        items={lightboxItems}
+        items={softCopyLightboxItems}
         currentIndex={lightboxIndex}
-        onClose={() => setLightboxIndex(null)}
+        onClose={closeLightbox}
         onNavigate={setLightboxIndex}
       />
     </>
