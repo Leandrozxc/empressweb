@@ -1,10 +1,9 @@
-import { useRef, useState } from 'react';
+import { useRef } from 'react';
 import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react';
 import { ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Container } from '@/components/ui/Container';
-import { PrintStripDiagram } from '@/components/services/PrintStripDiagram';
-import empressSymbol from '@/assets/empress_e_watermark_symbol.png';
+import { MemoryOrbit } from './MemoryOrbit';
 
 const EDITORIAL_EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -20,7 +19,6 @@ export interface OpeningHeroActProps {
 export function OpeningHeroAct({ heroPhotoSrc }: OpeningHeroActProps) {
   const prefersReducedMotion = useReducedMotion();
   const heroRef = useRef<HTMLElement>(null);
-  const [heroImageFailed, setHeroImageFailed] = useState(false);
 
   const { scrollYProgress } = useScroll({
     target: heroRef,
@@ -146,58 +144,7 @@ export function OpeningHeroAct({ heroPhotoSrc }: OpeningHeroActProps) {
                 ease: EDITORIAL_EASE,
               }}
             >
-              {heroPhotoSrc && !heroImageFailed ? (
-                <div className="relative mx-auto aspect-[2/3] w-full max-w-[340px] overflow-hidden rounded-xs border border-border-dark-gold bg-navy-royal p-2 sm:max-w-[380px] sm:p-2.5 lg:max-w-[400px]">
-                  <img
-                    src={heroPhotoSrc}
-                    alt="Dual 2×6 photobooth strip from College of Tourism Masquerade Ball showing a smiling guest in a black asymmetric evening gown inside a midnight navy and gold ornate frame."
-                    width={1067}
-                    height={1600}
-                    loading="eager"
-                    fetchPriority="high"
-                    onError={() => setHeroImageFailed(true)}
-                    className="h-full w-full rounded-xs object-contain"
-                  />
-                </div>
-              ) : (
-                <div className="mx-auto flex max-w-md flex-col justify-between rounded-xs border border-border-dark-gold bg-navy-royal p-6 sm:p-8">
-                  <div className="flex items-center justify-between border-b border-border-dark pb-4">
-                    <span className="font-sans text-[10px] font-medium uppercase tracking-[0.24em] text-gold-muted">
-                      Print Specimen
-                    </span>
-                    <span className="editorial-nums font-sans text-[10px] uppercase tracking-[0.2em] text-ink-on-dark-subtle">
-                      1&times;4 &middot; 2&times;6
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-2 items-center gap-6 py-10 sm:py-12">
-                    <div className="flex flex-col items-center gap-4">
-                      <PrintStripDiagram format="1x4" theme="dark" />
-                      <span className="editorial-nums font-sans text-[10px] uppercase tracking-[0.2em] text-ink-on-dark-subtle">
-                        Single Strip
-                      </span>
-                    </div>
-                    <div className="flex flex-col items-center gap-4 border-l border-border-dark pl-4">
-                      <PrintStripDiagram format="2x6" theme="dark" />
-                      <span className="editorial-nums font-sans text-[10px] uppercase tracking-[0.2em] text-ink-on-dark-subtle">
-                        Twin Strip
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-between gap-4 border-t border-border-dark pt-4">
-                    <span className="font-serif text-sm italic text-ink-on-dark-muted">
-                      Tangible prints &amp; QR soft copies
-                    </span>
-                    <img
-                      src={empressSymbol}
-                      alt="EMPress and Co. emblem"
-                      className="h-7 w-auto shrink-0 object-contain"
-                      decoding="async"
-                    />
-                  </div>
-                </div>
-              )}
+              <MemoryOrbit heroPhotoSrc={heroPhotoSrc} />
             </motion.div>
           </motion.div>
         </div>
