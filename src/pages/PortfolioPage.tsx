@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { motion, useReducedMotion } from 'motion/react';
-import { AlertCircle, RotateCw } from 'lucide-react';
+import { AlertCircle, ArrowRight, RotateCw } from 'lucide-react';
 import { usePortfolio } from '@/hooks/usePortfolio';
 import {
   CURATED_DOCUMENTATION_EVENTS,
@@ -11,21 +11,12 @@ import { PORTFOLIO_CATEGORIES, type PortfolioFilter } from '@/types';
 import { Button } from '@/components/ui/Button';
 import { Container } from '@/components/ui/Container';
 import { Lightbox } from '@/components/ui/Lightbox';
-import { Reveal } from '@/components/ui/Reveal';
 import { SectionHeading } from '@/components/ui/SectionHeading';
 import { PortfolioCard } from '@/components/portfolio/PortfolioCard';
 import { SoftCopyCard } from '@/components/portfolio/SoftCopyCard';
-import {
-  buildSoftCopyLightboxItems,
-} from '@/components/portfolio/portfolioUtils';
+import { buildSoftCopyLightboxItems } from '@/components/portfolio/portfolioUtils';
+import { EASE_OUT } from '@/lib/motion';
 import { cn } from '@/components/ui/cn';
-
-const FILTER_OPTIONS: readonly PortfolioFilter[] = [
-  'All',
-  ...PORTFOLIO_CATEGORIES,
-];
-
-const TAB_EASE = [0.23, 1, 0.32, 1] as const;
 
 function parseCategoryParam(value: string | null): PortfolioFilter {
   if (!value) return 'All';
@@ -41,10 +32,12 @@ export function PortfolioPage() {
   const { events, isLoading, error, source, reload } = usePortfolio({ filter });
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [hasSeenLiveEvents, setHasSeenLiveEvents] = useState(false);
+  const hasMountedRef = useRef(false);
 
   useEffect(() => {
     const previousTitle = document.title;
     document.title = 'Portfolio — EMPress and Co.';
+    hasMountedRef.current = true;
     return () => {
       document.title = previousTitle;
     };
@@ -55,6 +48,21 @@ export function PortfolioPage() {
       setHasSeenLiveEvents(true);
     }
   }, [source, events.length, hasSeenLiveEvents]);
+
+  // Hide zero-item categories when browsing curated archive so visitors never hit empty tabs,
+  // while keeping explicitly deep-linked categories and live Supabase categories visible.
+  const visibleFilters: readonly PortfolioFilter[] = useMemo(() => {
+    if (hasSeenLiveEvents) {
+      return ['All', ...PORTFOLIO_CATEGORIES];
+    }
+    const populated = PORTFOLIO_CATEGORIES.filter(
+      (cat) =>
+        cat === filter ||
+        CURATED_DOCUMENTATION_EVENTS.some((ev) => ev.category === cat) ||
+        CURATED_SOFT_COPIES.some((item) => item.category === cat),
+    );
+    return ['All', ...populated];
+  }, [hasSeenLiveEvents, filter]);
 
   function handleFilterChange(nextFilter: PortfolioFilter) {
     closeLightbox();
@@ -78,8 +86,6 @@ export function PortfolioPage() {
     [filter],
   );
 
-  // Use live Supabase events when populated; fall back to curated local archives
-  // only when unconfigured or when Supabase has no published live events.
   const displayedEvents = useMemo(() => {
     if (isLoading || error) return [];
     if (events.length > 0) return events;
@@ -122,6 +128,8 @@ export function PortfolioPage() {
     }
   }
 
+  const isFilterSwap = hasMountedRef.current;
+
   return (
     <>
       {/* Editorial dark page header */}
@@ -131,14 +139,14 @@ export function PortfolioPage() {
       >
         <Container size="wide">
           <p className="eyebrow-rule font-sans text-eyebrow font-medium uppercase text-gold">
-            Curated Archive
+            Event Archive
           </p>
           <h1 className="mt-4 font-serif text-h1 font-normal text-ink-on-dark">
-            Event <em className="italic">portfolio.</em>
+            Event Portfolio
           </h1>
           <p className="mt-4 max-w-[58ch] font-sans text-lead text-ink-on-dark-muted">
             Selected celebrations, campus milestones, and corporate gatherings
-            captured with EMPress and Co. across Cebu.
+            captured with EMPress Photobooth across Cebu.
           </p>
         </Container>
       </section>
@@ -152,7 +160,7 @@ export function PortfolioPage() {
               aria-label="Filter portfolio by event category"
               className="flex gap-6 overflow-x-auto pr-10 [scrollbar-width:none] sm:gap-8 sm:pr-0 [&::-webkit-scrollbar]:hidden"
             >
-              {FILTER_OPTIONS.map((option) => {
+              {visibleFilters.map((option) => {
                 const isActive = filter === option;
                 return (
                   <button
@@ -161,28 +169,20 @@ export function PortfolioPage() {
                     aria-pressed={isActive}
                     onClick={() => handleFilterChange(option)}
                     className={cn(
-                      'relative shrink-0 cursor-pointer whitespace-nowrap py-4 font-sans text-xs font-medium uppercase tracking-[0.14em] transition-colors duration-200',
+                      'empress-press relative shrink-0 cursor-pointer whitespace-nowrap py-4 font-sans text-xs font-medium uppercase tracking-[0.14em] transition-colors duration-200',
                       isActive
                         ? 'text-navy'
                         : 'text-ink-muted hover:text-navy',
                     )}
                   >
                     {option}
-                    {isActive ? (
-                      prefersReducedMotion ? (
-                        <span
-                          aria-hidden="true"
-                          className="absolute inset-x-0 bottom-0 h-[2px] bg-gold"
-                        />
-                      ) : (
-                        <motion.span
-                          layoutId="portfolio-filter-indicator"
-                          transition={{ duration: 0.2, ease: TAB_EASE }}
-                          aria-hidden="true"
-                          className="absolute inset-x-0 bottom-0 h-[2px] bg-gold"
-                        />
-                      )
-                    ) : null}
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        'absolute inset-x-0 bottom-0 h-[2px] origin-left bg-gold transition-transform duration-200 ease-[var(--ease-in-out)]',
+                        isActive ? 'scale-x-100' : 'scale-x-0',
+                      )}
+                    />
                   </button>
                 );
               })}
@@ -194,24 +194,20 @@ export function PortfolioPage() {
           </div>
           <p className="sr-only" aria-live="polite" aria-atomic="true">
             {!isLoading && !error
-              ? `Showing ${displayedEvents.length} ${displayedEvents.length === 1 ? 'event documentation' : 'event documentations'} and ${filteredSoftCopies.length} ${filteredSoftCopies.length === 1 ? 'soft copy' : 'soft copies'}${filter === 'All' ? '' : ` in ${filter}`}.`
+              ? `Showing ${displayedEvents.length} ${displayedEvents.length === 1 ? 'event gallery' : 'event galleries'} and ${filteredSoftCopies.length} ${filteredSoftCopies.length === 1 ? 'sample print' : 'sample prints'}${filter === 'All' ? '' : ` in ${filter}`}.`
               : ''}
           </p>
         </Container>
       </div>
 
-      {/* Section 1: Event Documentations (Soft White) */}
+      {/* Section 1: Event Galleries (Soft White) */}
       <section className="section-py-md border-b border-border-light bg-ivory text-ink">
         <Container size="wide">
           <div className="mb-12 flex flex-col items-start justify-between gap-4 border-b border-border-light pb-6 sm:flex-row sm:items-end">
             <SectionHeading
-              eyebrow="Event Documentations"
-              title={
-                <>
-                  Branded event <em className="italic">coverage.</em>
-                </>
-              }
-              description="All major EMPress Photobooth event showcases—combining live 5:4 booth coverage and curated print-strip archives. Select any event to open its gallery."
+              eyebrow="Event Galleries"
+              title="Full event showcases."
+              description="Live booth sessions and curated print-strip archives from our Cebu celebrations. Select any event to open its gallery."
               theme="light"
             />
             {!isLoading && !error ? (
@@ -224,7 +220,7 @@ export function PortfolioPage() {
 
           {isLoading ? (
             <div
-              aria-label="Loading event documentations"
+              aria-label="Loading event galleries"
               aria-busy="true"
               className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3 lg:gap-10"
             >
@@ -272,31 +268,37 @@ export function PortfolioPage() {
               </div>
             </div>
           ) : displayedEvents.length > 0 ? (
-            <div className="grid grid-cols-1 items-stretch gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+            <motion.div
+              key={`events-${filter}`}
+              initial={
+                prefersReducedMotion || !isFilterSwap
+                  ? false
+                  : { opacity: 0, transform: 'translate3d(0px, 6px, 0px)' }
+              }
+              animate={{ opacity: 1, transform: 'translate3d(0px, 0px, 0px)' }}
+              transition={{ duration: prefersReducedMotion ? 0.14 : 0.19, ease: EASE_OUT }}
+              className="grid grid-cols-1 items-stretch gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3"
+            >
               {displayedEvents.map((event, index) => (
-                <Reveal
+                <PortfolioCard
                   key={event.id}
-                  delay={Math.min(index * 0.04, 0.2)}
-                  className="h-full"
-                >
-                  <PortfolioCard
-                    event={event}
-                    to={`/portfolio/${event.slug}${detailQuery}`}
-                  />
-                </Reveal>
+                  event={event}
+                  priority={index < 3}
+                  to={`/portfolio/${event.slug}${detailQuery}`}
+                />
               ))}
-            </div>
+            </motion.div>
           ) : (
             <div className="rounded-xs border border-border-light bg-ivory-alt px-6 py-12 text-center sm:px-10">
               <p className="font-sans text-eyebrow font-medium uppercase text-gold-ink">
                 No Published Coverage
               </p>
               <h3 className="mt-3 font-serif text-h3 font-normal text-ink">
-                No {filter.toLowerCase()} documentations uploaded yet.
+                No {filter.toLowerCase()} galleries uploaded yet.
               </h3>
               <p className="mx-auto mt-3 max-w-[52ch] font-sans text-sm leading-relaxed text-ink-secondary">
-                We publish only verified EMPress and Co. event photographs. Explore
-                another category or inquire directly for upcoming celebrations.
+                Explore another category or check availability directly for your
+                upcoming celebration.
               </p>
               <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
                 <Button
@@ -307,8 +309,8 @@ export function PortfolioPage() {
                 >
                   View All Categories
                 </Button>
-                <Button to="/book" variant="secondary" size="sm">
-                  Inquire for Your Event
+                <Button to="/book" variant="primary" size="sm">
+                  Check Availability
                 </Button>
               </div>
             </div>
@@ -316,17 +318,13 @@ export function PortfolioPage() {
         </Container>
       </section>
 
-      {/* Section 2: Curated Soft Copies (Linen Tint) */}
+      {/* Section 2: Custom Print Archive (Linen Tint) */}
       <section className="section-py-md bg-ivory-alt text-ink">
         <Container size="wide">
           <div className="mb-12 flex flex-col items-start justify-between gap-4 border-b border-border-light pb-6 sm:flex-row sm:items-end">
             <SectionHeading
-              eyebrow="Curated Soft Copies"
-              title={
-                <>
-                  Print strips &amp; <em className="italic">keepsakes.</em>
-                </>
-              }
+              eyebrow="Custom Print Archive"
+              title="Print strips & keepsakes."
               description="Selected 2×8 twin photostrips (cut into 1×4 strips) and 4×6 landscape cards displayed in their full natural proportions."
               theme="light"
             />
@@ -342,11 +340,10 @@ export function PortfolioPage() {
                 No Published Prints
               </p>
               <h3 className="mt-3 font-serif text-h3 font-normal text-ink">
-                No {filter.toLowerCase()} soft copies uploaded yet.
+                No {filter.toLowerCase()} sample prints uploaded yet.
               </h3>
               <p className="mx-auto mt-3 max-w-[52ch] font-sans text-sm leading-relaxed text-ink-secondary">
-                Print strips from this category will be added once photographed and
-                approved for display.
+                Sample layouts for this category will appear here once added.
               </p>
               <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
                 <Button
@@ -357,19 +354,27 @@ export function PortfolioPage() {
                 >
                   View All Categories
                 </Button>
-                <Button to="/book" variant="secondary" size="sm">
-                  Request Custom Frames
+                <Button to="/book" variant="primary" size="sm">
+                  Check Availability
                 </Button>
               </div>
             </div>
           ) : (
-            <div className="flex flex-col gap-14">
+            <motion.div
+              key={`prints-${filter}`}
+              initial={
+                prefersReducedMotion || !isFilterSwap
+                  ? false
+                  : { opacity: 0, transform: 'translate3d(0px, 6px, 0px)' }
+              }
+              animate={{ opacity: 1, transform: 'translate3d(0px, 0px, 0px)' }}
+              transition={{ duration: prefersReducedMotion ? 0.14 : 0.19, ease: EASE_OUT }}
+              className="flex flex-col gap-14"
+            >
               {portraitSoftCopies.length > 0 ? (
                 <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
-                  {portraitSoftCopies.map((item, index) => (
-                    <Reveal key={item.id} delay={Math.min(index * 0.03, 0.18)}>
-                      <SoftCopyCard item={item} onOpen={handleOpenSoftCopy} />
-                    </Reveal>
+                  {portraitSoftCopies.map((item) => (
+                    <SoftCopyCard key={item.id} item={item} onOpen={handleOpenSoftCopy} />
                   ))}
                 </div>
               ) : null}
@@ -388,38 +393,34 @@ export function PortfolioPage() {
                     </p>
                   ) : null}
                   <div className="grid gap-6 sm:grid-cols-2 lg:gap-8">
-                    {landscapeSoftCopies.map((item, index) => (
-                      <Reveal key={item.id} delay={Math.min(index * 0.05, 0.15)}>
-                        <SoftCopyCard item={item} onOpen={handleOpenSoftCopy} />
-                      </Reveal>
+                    {landscapeSoftCopies.map((item) => (
+                      <SoftCopyCard key={item.id} item={item} onOpen={handleOpenSoftCopy} />
                     ))}
                   </div>
                 </div>
               ) : null}
-            </div>
+            </motion.div>
           )}
         </Container>
       </section>
 
-      {/* Bottom dark CTA strip */}
-      <section
-        data-surface="dark"
-        className="section-py-sm border-t border-border-dark-gold bg-navy text-ink-on-dark"
-      >
+      {/* Bottom light CTA strip contrasting crisply against dark Footer */}
+      <section className="section-py-sm border-t border-border-light bg-ivory text-ink">
         <Container
           size="default"
           className="flex flex-col items-start justify-between gap-6 sm:flex-row sm:items-center"
         >
           <div>
-            <p className="font-sans text-eyebrow font-medium uppercase text-gold-muted">
+            <p className="font-sans text-eyebrow font-medium uppercase text-gold-ink">
               Upcoming Celebration
             </p>
-            <p className="mt-2 font-serif text-2xl font-normal text-ink-on-dark sm:text-3xl">
+            <p className="mt-2 font-serif text-2xl font-normal text-ink sm:text-3xl">
               Planning an event in Cebu?
             </p>
           </div>
           <Button to="/book" variant="primary" size="md">
-            Send an Inquiry
+            Check Availability
+            <ArrowRight className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
           </Button>
         </Container>
       </section>

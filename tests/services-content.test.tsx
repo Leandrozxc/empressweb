@@ -13,30 +13,27 @@ const SAMPLE_INQUIRY: BookingInquiryInput = {
   eventDate: '2027-01-20',
   eventLocation: 'IT Park, Cebu City',
   expectedGuests: 150,
-  preferredService: 'Full-Event Photobooth (2×8 Cut to 1×4 Strips)',
+  preferredService: '2×8 Twin Strips (Cut into Two 1×4 Keepsakes)',
   additionalRequirements: '  Company logo footer  ',
 };
 
 describe('ServicesPage & Content Integrity', () => {
-  it('displays 1×4, 2×8, and 4×6 formats, unlimited coverage, included QR timelapse, custom design revisions, limited props, and "Available upon inquiry" with zero fabricated prices', () => {
+  it('displays Included in Every Booking, real print specimens, venue setup requirements, and zero fabricated prices', () => {
     render(
       <MemoryRouter>
         <ServicesPage />
       </MemoryRouter>,
     );
 
-    expect(screen.getByText('1×4 Print Strip')).toBeInTheDocument();
-    expect(screen.getByText('2×8 Twin Sheet')).toBeInTheDocument();
-    expect(screen.getByText('4×6 Landscape Card')).toBeInTheDocument();
-    expect(screen.getByText(/unlimited start-to-end photobooth coverage/i)).toBeInTheDocument();
-    expect(screen.getByText(/qr timelapse & soft copies included/i)).toBeInTheDocument();
-    expect(screen.getByText(/custom strip design & adjustments/i)).toBeInTheDocument();
+    expect(screen.getByText(/included in every booking\./i)).toBeInTheDocument();
+    expect(screen.getByText(/2×8 twin sheet \(1×4 cut\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/4×6 landscape keepsake card/i)).toBeInTheDocument();
+    expect(screen.getByText(/unlimited start-to-end coverage/i)).toBeInTheDocument();
+    expect(screen.getByText(/instant qr soft copies & timelapse/i)).toBeInTheDocument();
+    expect(screen.getByText(/free custom strip design & revisions/i)).toBeInTheDocument();
     expect(screen.getByText(/curated props \(limited selection\)/i)).toBeInTheDocument();
-    expect(screen.getAllByText(/available upon inquiry/i).length).toBeGreaterThanOrEqual(5);
-    expect(screen.getByRole('link', { name: /request custom proposal/i })).toHaveAttribute(
-      'href',
-      '/book',
-    );
+    expect(screen.getByText(/venue & setup requirements\./i)).toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: /check availability/i }).length).toBeGreaterThanOrEqual(2);
 
     const text = document.body.textContent ?? '';
     expect(text).not.toMatch(/₱\s*\d|\$\s*\d|PHP\s*\d|USD\s*\d|\b\d{1,3},\d{3}\s*pesos?\b/i);

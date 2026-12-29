@@ -19,11 +19,11 @@ export type BookingStatus =
   | 'archived';
 
 export const PREFERRED_SERVICE_OPTIONS = [
-  'Full-Event Photobooth (2×8 Cut to 1×4 Strips)',
-  'Full-Event Photobooth (4×6 Landscape Cards)',
-  'Borderless / Custom Print Format Request',
-  'Custom Strip Design + Full-Event Package',
-  'Unsure — Need Recommendation',
+  '2×8 Twin Strips (Cut into Two 1×4 Keepsakes)',
+  '4×6 Landscape Keepsake Cards',
+  'Borderless / Custom Print Format',
+  'Both 1×4 Strips & 4×6 Cards — Need Quote',
+  'Not Sure Yet — Recommend for My Event',
 ] as const;
 
 export type PreferredServiceOption = (typeof PREFERRED_SERVICE_OPTIONS)[number];

@@ -9,7 +9,7 @@ export interface PrintStripDiagramProps {
 /**
  * Minimalist CSS-hairline proportion specimen representing EMPress Photobooth's
  * default print formats: 1×4 cut strip, 2×8 twin sheet (cut to two 1×4 strips),
- * and 4×6 landscape card.
+ * and 4×6 landscape card — obeying a 12px minimum readable label floor.
  */
 export function PrintStripDiagram({
   format,
@@ -45,14 +45,14 @@ export function PrintStripDiagram({
           <div className="mt-3 flex flex-col items-center border-t border-current/10 pt-2 text-center">
             <span
               className={cn(
-                'editorial-nums font-sans text-[9px] font-medium uppercase tracking-[0.22em]',
+                'editorial-nums whitespace-nowrap font-sans text-xs font-medium tracking-[0.06em]',
                 labelColor,
               )}
             >
               1&times;4 Strip
             </span>
-            <span className={cn('mt-0.5 font-serif text-[10px] italic', subColor)}>
-              EMPress &amp; Co.
+            <span className={cn('mt-0.5 font-serif text-xs italic', subColor)}>
+              EMPress
             </span>
           </div>
         </div>
@@ -65,7 +65,7 @@ export function PrintStripDiagram({
       <div className={cn('flex items-center justify-center', className)} aria-hidden="true">
         <div
           className={cn(
-            'flex aspect-[3/2] w-[172px] flex-col justify-between rounded-xs border p-2.5 sm:w-[192px]',
+            'flex aspect-[3/2] w-[184px] flex-col justify-between rounded-xs border p-2.5 sm:w-[208px]',
             paperBg,
             frameBorder,
           )}
@@ -81,14 +81,14 @@ export function PrintStripDiagram({
           <div className="mt-2 flex items-center justify-between border-t border-current/10 pt-1.5">
             <span
               className={cn(
-                'editorial-nums font-sans text-[8.5px] font-medium uppercase tracking-[0.2em]',
+                'editorial-nums font-sans text-xs font-medium tracking-[0.06em]',
                 labelColor,
               )}
             >
               4&times;6 Card
             </span>
-            <span className={cn('font-serif text-[9.5px] italic', subColor)}>
-              EMPress &amp; Co.
+            <span className={cn('font-serif text-xs italic', subColor)}>
+              EMPress
             </span>
           </div>
         </div>
@@ -98,18 +98,12 @@ export function PrintStripDiagram({
 
   return (
     <div className={cn('flex items-center justify-center', className)} aria-hidden="true">
-      <div
-        className={cn(
-          'grid grid-cols-2 rounded-xs border',
-          paperBg,
-          frameBorder,
-        )}
-      >
+      <div className={cn('grid grid-cols-2 rounded-xs border', paperBg, frameBorder)}>
         {[0, 1].map((copy) => (
           <div
             key={copy}
             className={cn(
-              'flex w-[86px] flex-col p-2 sm:w-[96px]',
+              'flex w-[76px] flex-col p-1.5 sm:w-[88px] sm:p-2',
               copy === 1 ? cn('border-l border-dashed', frameBorder) : '',
             )}
           >
@@ -124,14 +118,11 @@ export function PrintStripDiagram({
             <div className="mt-2 flex flex-col items-center border-t border-current/10 pt-1.5 text-center">
               <span
                 className={cn(
-                  'editorial-nums whitespace-nowrap font-sans text-[7.5px] font-medium uppercase tracking-[0.12em] sm:text-[8px]',
+                  'editorial-nums whitespace-nowrap font-sans text-xs font-medium tracking-[0.04em]',
                   labelColor,
                 )}
               >
-                2&times;8 &rarr; 1&times;4
-              </span>
-              <span className={cn('mt-0.5 font-serif text-[9.5px] italic', subColor)}>
-                EMPress
+                {copy === 0 ? '2×8' : '→ 1×4'}
               </span>
             </div>
           </div>

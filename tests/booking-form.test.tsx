@@ -29,9 +29,9 @@ function getPastIsoDate(daysAgo = 5): string {
   return `${year}-${month}-${day}`;
 }
 
-function renderBookPage() {
+function renderBookPage(initialEntry = '/book') {
   return render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[initialEntry]}>
       <BookPage />
     </MemoryRouter>,
   );
@@ -46,7 +46,7 @@ function fillValidForm(overrides?: Partial<Record<string, string>>) {
     eventDate: getFutureIsoDate(21),
     expectedGuests: '120',
     eventLocation: 'Cebu City Hall Annex',
-    preferredService: 'Full-Event Photobooth (2×8 Cut to 1×4 Strips)',
+    preferredService: '2×8 Twin Strips (Cut into Two 1×4 Keepsakes)',
     additionalRequirements: 'Custom university crest header',
     ...overrides,
   };
@@ -57,7 +57,7 @@ function fillValidForm(overrides?: Partial<Record<string, string>>) {
   fireEvent.change(screen.getByLabelText(/email, phone, or handle/i), {
     target: { value: values.contactInfo },
   });
-  fireEvent.change(screen.getByLabelText(/event name/i), {
+  fireEvent.change(screen.getByLabelText(/event title \/ theme/i), {
     target: { value: values.eventName },
   });
   fireEvent.change(screen.getByLabelText(/event type/i), {
@@ -72,10 +72,10 @@ function fillValidForm(overrides?: Partial<Record<string, string>>) {
   fireEvent.change(screen.getByLabelText(/venue \/ city in cebu/i), {
     target: { value: values.eventLocation },
   });
-  fireEvent.change(screen.getByLabelText(/preferred service/i), {
+  fireEvent.change(screen.getByLabelText(/preferred print format/i), {
     target: { value: values.preferredService },
   });
-  fireEvent.change(screen.getByLabelText(/additional requirements/i), {
+  fireEvent.change(screen.getByLabelText(/additional notes/i), {
     target: { value: values.additionalRequirements },
   });
 
@@ -87,21 +87,29 @@ describe('BookPage Inquiry Form', () => {
     vi.clearAllMocks();
   });
 
-  it('renders all 9 inquiry fields and zero payment/card inputs', () => {
-    renderBookPage();
+  it('renders inquiry form BEFORE sidebar on mobile, social fast-lane, quick guest pills, and zero payment inputs', () => {
+    renderBookPage('/book?type=Birthdays');
 
     expect(screen.getByLabelText(/full name/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/email, phone, or handle/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/event name/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/event type/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/event title \/ theme/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/event type/i)).toHaveValue('Birthdays');
     expect(screen.getByLabelText(/event date/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/expected guests/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/venue \/ city in cebu/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/preferred service/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/additional requirements/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/preferred print format/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/additional notes/i)).toBeInTheDocument();
+
+    const form = screen.getByRole('button', { name: /check availability/i }).closest('form')!;
+    const formColumn = form.parentElement!;
+    expect(formColumn.className).toContain('order-1');
+    expect(formColumn.className).toContain('lg:order-2');
+
+    // Quick 1-tap guest count pill populates expectedGuests
+    fireEvent.click(screen.getByRole('button', { name: '150' }));
+    expect(screen.getByLabelText(/expected guests/i)).toHaveValue(150);
 
     // Ensure zero payment / credit card / checkout fields exist
-    const form = screen.getByRole('button', { name: /submit inquiry/i }).closest('form')!;
     const inputs = Array.from(form.querySelectorAll('input, select, textarea'));
     inputs.forEach((el) => {
       const id = (el.getAttribute('id') ?? '').toLowerCase();
@@ -111,8 +119,8 @@ describe('BookPage Inquiry Form', () => {
       expect(name).not.toMatch(/card|cvv|cvc|expir|billing|payment|gcash|paypal|stripe/);
       expect(ac).not.toMatch(/cc-/);
     });
-    expect(screen.getByText(/no payment is collected online/i)).toBeInTheDocument();
-    expect(screen.getByText(/or book via social media/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/no payment is collected online/i).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText(/prefer instant chat\?/i)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /facebook: empress & co\. \(@empressnco\)/i })).toHaveAttribute(
       'href',
       'https://www.facebook.com/empressnco',
@@ -131,10 +139,10 @@ describe('BookPage Inquiry Form', () => {
     );
   });
 
-  it('shows validation errors for all 8 required fields on empty submit and does not call submitBookingInquiry', async () => {
+  it('shows validation errors for the 7 required fields on empty submit and does not call submitBookingInquiry', async () => {
     renderBookPage();
 
-    fireEvent.click(screen.getByRole('button', { name: /submit inquiry/i }));
+    fireEvent.click(screen.getByRole('button', { name: /check availability/i }));
 
     await waitFor(() => {
       expect(screen.getByText(/please enter your full name\./i)).toBeInTheDocument();
@@ -142,7 +150,7 @@ describe('BookPage Inquiry Form', () => {
     expect(
       screen.getByText(/please enter an email address, phone number, or messaging handle\./i),
     ).toBeInTheDocument();
-    expect(screen.getByText(/please enter the event name or occasion\./i)).toBeInTheDocument();
+    expect(screen.queryByText(/please enter the event name or occasion\./i)).not.toBeInTheDocument();
     expect(screen.getByText(/please select an event type\./i)).toBeInTheDocument();
     expect(screen.getByText(/please select a valid event date\./i)).toBeInTheDocument();
     expect(screen.getByText(/please enter the venue or city in cebu\./i)).toBeInTheDocument();
@@ -152,11 +160,31 @@ describe('BookPage Inquiry Form', () => {
     expect(mockedSubmit).not.toHaveBeenCalled();
   });
 
+  it('populates default eventName when optional Event Title / Theme is left blank', async () => {
+    mockedSubmit.mockResolvedValue({
+      success: true,
+      mode: 'edge-function',
+      referenceId: 'EMP-261229-OPT001',
+      message: 'Received.',
+    });
+    renderBookPage();
+    fillValidForm({ eventName: '' });
+    fireEvent.click(screen.getByRole('button', { name: /check availability/i }));
+
+    await waitFor(() => {
+      expect(mockedSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          eventName: 'University Events Inquiry',
+        }),
+      );
+    });
+  });
+
   it('rejects additionalRequirements longer than 1500 characters', async () => {
     renderBookPage();
 
     fillValidForm({ additionalRequirements: 'a'.repeat(1501) });
-    fireEvent.click(screen.getByRole('button', { name: /submit inquiry/i }));
+    fireEvent.click(screen.getByRole('button', { name: /check availability/i }));
 
     await waitFor(() => {
       expect(
@@ -170,19 +198,19 @@ describe('BookPage Inquiry Form', () => {
     renderBookPage();
 
     fillValidForm({ expectedGuests: '0' });
-    fireEvent.click(screen.getByRole('button', { name: /submit inquiry/i }));
+    fireEvent.click(screen.getByRole('button', { name: /check availability/i }));
     await waitFor(() => {
       expect(screen.getByText(/guest count must be at least 1\./i)).toBeInTheDocument();
     });
 
     fireEvent.change(screen.getByLabelText(/expected guests/i), { target: { value: '-10' } });
-    fireEvent.click(screen.getByRole('button', { name: /submit inquiry/i }));
+    fireEvent.click(screen.getByRole('button', { name: /check availability/i }));
     await waitFor(() => {
       expect(screen.getByText(/guest count must be at least 1\./i)).toBeInTheDocument();
     });
 
     fireEvent.change(screen.getByLabelText(/expected guests/i), { target: { value: '5001' } });
-    fireEvent.click(screen.getByRole('button', { name: /submit inquiry/i }));
+    fireEvent.click(screen.getByRole('button', { name: /check availability/i }));
     await waitFor(() => {
       expect(
         screen.getByText(/please enter a guest count of 5,000 or fewer\./i),
@@ -190,7 +218,7 @@ describe('BookPage Inquiry Form', () => {
     });
 
     fireEvent.change(screen.getByLabelText(/expected guests/i), { target: { value: '25.5' } });
-    fireEvent.click(screen.getByRole('button', { name: /submit inquiry/i }));
+    fireEvent.click(screen.getByRole('button', { name: /check availability/i }));
     await waitFor(() => {
       expect(screen.getByText(/guest count must be a whole number\./i)).toBeInTheDocument();
     });
@@ -202,7 +230,7 @@ describe('BookPage Inquiry Form', () => {
     renderBookPage();
 
     fillValidForm({ eventDate: getPastIsoDate(3) });
-    fireEvent.click(screen.getByRole('button', { name: /submit inquiry/i }));
+    fireEvent.click(screen.getByRole('button', { name: /check availability/i }));
 
     await waitFor(() => {
       expect(
@@ -211,7 +239,6 @@ describe('BookPage Inquiry Form', () => {
     });
     expect(mockedSubmit).not.toHaveBeenCalled();
 
-    // Non-existent calendar date (Feb 31) must be rejected by schema instead of rolling over to March
     const rolloverCheck = bookingInquirySchema.safeParse({
       clientName: 'Alex Reyes',
       contactInfo: 'alex@example.test',
@@ -220,7 +247,7 @@ describe('BookPage Inquiry Form', () => {
       eventDate: '2099-02-31',
       eventLocation: 'Cebu City Hall Annex',
       expectedGuests: 120,
-      preferredService: 'Full-Event Photobooth (2×8 Cut to 1×4 Strips)',
+      preferredService: '2×8 Twin Strips (Cut into Two 1×4 Keepsakes)',
     });
     expect(rolloverCheck.success).toBe(false);
     if (!rolloverCheck.success) {
@@ -241,7 +268,7 @@ describe('BookPage Inquiry Form', () => {
     renderBookPage();
     const values = fillValidForm();
 
-    fireEvent.click(screen.getByRole('button', { name: /submit inquiry/i }));
+    fireEvent.click(screen.getByRole('button', { name: /check availability/i }));
 
     await waitFor(() => {
       expect(mockedSubmit).toHaveBeenCalledWith({
@@ -263,13 +290,12 @@ describe('BookPage Inquiry Form', () => {
     expect(status).toHaveTextContent(/no live booking record was saved/i);
     expect(status).toHaveTextContent(/no email was sent/i);
 
-    // Clicking "Submit Another Inquiry" returns to the empty form
     fireEvent.click(screen.getByRole('button', { name: /submit another inquiry/i }));
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: /submit inquiry/i })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /check availability/i })).toBeInTheDocument();
     });
     expect(screen.getByLabelText(/full name/i)).toHaveValue('');
-    expect(screen.getByLabelText(/preferred service/i)).toHaveValue('');
+    expect(screen.getByLabelText(/preferred print format/i)).toHaveValue('');
     expect(screen.getByLabelText(/event type/i)).toHaveValue('');
   });
 
@@ -284,7 +310,7 @@ describe('BookPage Inquiry Form', () => {
     renderBookPage();
     fillValidForm();
 
-    fireEvent.click(screen.getByRole('button', { name: /submit inquiry/i }));
+    fireEvent.click(screen.getByRole('button', { name: /check availability/i }));
 
     const status = await screen.findByRole('status');
     expect(status).toHaveTextContent(/inquiry received/i);
@@ -309,7 +335,7 @@ describe('BookPage Inquiry Form', () => {
     renderBookPage();
     fillValidForm();
 
-    fireEvent.click(screen.getByRole('button', { name: /submit inquiry/i }));
+    fireEvent.click(screen.getByRole('button', { name: /check availability/i }));
 
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent(/we couldn’t submit your inquiry/i);
@@ -339,10 +365,9 @@ describe('BookPage Inquiry Form', () => {
     renderBookPage();
     fillValidForm();
 
-    const submitBtn = screen.getByRole('button', { name: /submit inquiry/i });
+    const submitBtn = screen.getByRole('button', { name: /check availability/i });
     const form = submitBtn.closest('form')!;
 
-    // Trigger two rapid submissions synchronously while the first promise is pending
     fireEvent.submit(form);
     fireEvent.submit(form);
 
@@ -377,7 +402,7 @@ describe('BookPage Inquiry Form', () => {
     renderBookPage();
     fillValidForm();
 
-    fireEvent.click(screen.getByRole('button', { name: /submit inquiry/i }));
+    fireEvent.click(screen.getByRole('button', { name: /check availability/i }));
 
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent(/please review the highlighted fields/i);
@@ -389,12 +414,12 @@ describe('BookPage Inquiry Form', () => {
     expect(errorEl).toHaveTextContent('Selected date is fully booked.');
   });
 
-  it('updates live character counter for additionalRequirements', () => {
+  it('updates live character counter for additionalNotes', () => {
     renderBookPage();
 
     expect(screen.getByText('0 / 1,500')).toBeInTheDocument();
 
-    const textarea = screen.getByLabelText(/additional requirements/i);
+    const textarea = screen.getByLabelText(/additional notes/i);
     fireEvent.change(textarea, { target: { value: 'Navy and gold minimalist frame' } });
     expect(screen.getByText('30 / 1,500')).toBeInTheDocument();
   });
@@ -410,7 +435,7 @@ describe('BookPage Inquiry Form', () => {
     renderBookPage();
     fillValidForm();
 
-    fireEvent.click(screen.getByRole('button', { name: /submit inquiry/i }));
+    fireEvent.click(screen.getByRole('button', { name: /check availability/i }));
 
     const status = await screen.findByRole('status');
     await waitFor(() => {

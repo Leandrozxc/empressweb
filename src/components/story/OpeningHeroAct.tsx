@@ -1,168 +1,120 @@
 import { useRef } from 'react';
 import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, Check } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Container } from '@/components/ui/Container';
-import { MemoryOrbit } from './MemoryOrbit';
-
-const EDITORIAL_EASE = [0.22, 1, 0.36, 1] as const;
+import { HeroShowcase } from './HeroShowcase';
 
 export interface OpeningHeroActProps {
   heroPhotoSrc: string | null;
 }
 
-/**
- * Act 01 — The Opening.
- * Full-bleed Midnight Navy hero with subtle scroll-linked parallax depth
- * separated from the mount entrance layer so transforms never collide.
- */
-export function OpeningHeroAct({ heroPhotoSrc }: OpeningHeroActProps) {
-  const prefersReducedMotion = useReducedMotion();
-  const heroRef = useRef<HTMLElement>(null);
+const HERO_INCLUSIONS = [
+  'Canon DSLR & Studio Lighting',
+  'Unlimited Full-Event Prints',
+  'Free Custom Strip Design',
+  'Instant QR & Timelapse',
+] as const;
 
+function HeroScrollParallax({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({
-    target: heroRef,
+    target: ref,
     offset: ['start start', 'end start'],
   });
-
-  const copyTransform = useTransform(
-    scrollYProgress,
-    [0, 1],
-    ['translate3d(0px, 0px, 0px)', 'translate3d(0px, -24px, 0px)'],
-  );
-  const copyOpacity = useTransform(scrollYProgress, [0, 1], [1, 0.55]);
-
   const photoTransform = useTransform(
     scrollYProgress,
     [0, 1],
-    ['translate3d(0px, 0px, 0px) scale(1)', 'translate3d(0px, 36px, 0px) scale(1.035)'],
+    ['translate3d(0px, 0px, 0px)', 'translate3d(0px, 24px, 0px)'],
   );
 
-  const cueOpacity = useTransform(scrollYProgress, [0, 0.22], [1, 0]);
-  const cueTransform = useTransform(
-    scrollYProgress,
-    [0, 0.22],
-    ['translate3d(0px, 0px, 0px)', 'translate3d(0px, 8px, 0px)'],
+  return (
+    <motion.div ref={ref} style={{ transform: photoTransform }}>
+      {children}
+    </motion.div>
   );
+}
 
-  const heroInitial = prefersReducedMotion
-    ? false
-    : { opacity: 0, transform: 'translate3d(0px, 12px, 0px)' };
-  const heroAnimate = { opacity: 1, transform: 'translate3d(0px, 0px, 0px)' };
+/**
+ * Act 01 — The Opening.
+ * Instant-LCP Midnight Navy hero with 5-second clarity (what, why, included, proof)
+ * paired with the tactile Scene-&-Cut-Strip Stage carousel.
+ */
+export function OpeningHeroAct({ heroPhotoSrc }: OpeningHeroActProps) {
+  const prefersReducedMotion = useReducedMotion();
 
   return (
     <section
-      ref={heroRef}
       data-surface="dark"
       className="relative flex min-h-[calc(100svh-var(--navbar-height))] items-center overflow-x-clip border-b border-border-dark-gold bg-navy text-ink-on-dark"
     >
-      <Container size="wide" className="py-16 sm:py-20 lg:py-24">
-        <div className="grid items-center gap-12 lg:grid-cols-12 lg:gap-14">
-          {/* Editorial left copy — outer layer handles scroll drift */}
-          <motion.div
-            className="lg:col-span-7"
-            style={
-              prefersReducedMotion
-                ? undefined
-                : { transform: copyTransform, opacity: copyOpacity }
-            }
-          >
-            <motion.p
-              initial={heroInitial}
-              animate={heroAnimate}
-              transition={{ duration: prefersReducedMotion ? 0.2 : 0.45, ease: EDITORIAL_EASE }}
-              className="eyebrow-rule font-sans text-eyebrow font-medium uppercase text-gold"
-            >
-              Cebu, Philippines
-            </motion.p>
+      <Container size="wide" className="py-10 sm:py-16 lg:py-20">
+        <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
+          {/* Editorial left copy — instant LCP (never starts at opacity: 0) */}
+          <div className="lg:col-span-6">
+            <p className="eyebrow-rule font-sans text-eyebrow font-medium uppercase text-gold">
+              Cebu, Philippines &middot; Photobooth Studio
+            </p>
 
-            <motion.h1
-              initial={heroInitial}
-              animate={heroAnimate}
-              transition={{
-                duration: prefersReducedMotion ? 0.2 : 0.55,
-                delay: prefersReducedMotion ? 0 : 0.05,
-                ease: EDITORIAL_EASE,
-              }}
-              className="mt-6 font-serif text-display font-normal text-ink-on-dark"
-            >
+            <h1 className="mt-5 font-serif text-display font-normal text-ink-on-dark">
               Every moment,
               <br />
               <em className="italic text-ink-on-dark">worth keeping.</em>
-            </motion.h1>
+            </h1>
 
-            <motion.p
-              initial={heroInitial}
-              animate={heroAnimate}
-              transition={{
-                duration: prefersReducedMotion ? 0.2 : 0.5,
-                delay: prefersReducedMotion ? 0 : 0.11,
-                ease: EDITORIAL_EASE,
-              }}
-              className="mt-6 max-w-[50ch] font-sans text-lead text-ink-on-dark-muted"
-            >
-              Unlimited start-to-end photobooth coverage from EMPress
-              Photobooth—custom prints, instant QR keepsakes, and thoughtful
-              framing for celebrations, campus events, and corporate gatherings
-              across Cebu.
-            </motion.p>
+            <p className="mt-5 max-w-[52ch] font-sans text-lead text-ink-on-dark-muted">
+              Studio-lit DSLR portraits, draped fabric backdrops, and unlimited
+              start-to-end prints—crafted so guests select their favorite shots
+              on-screen and take home custom keepsakes.
+            </p>
 
-            <motion.div
-              initial={heroInitial}
-              animate={heroAnimate}
-              transition={{
-                duration: prefersReducedMotion ? 0.2 : 0.5,
-                delay: prefersReducedMotion ? 0 : 0.16,
-                ease: EDITORIAL_EASE,
-              }}
-              className="mt-9 flex flex-col gap-3.5 sm:flex-row sm:items-center"
-            >
+            <ul className="mt-6 grid grid-cols-1 gap-x-6 gap-y-2.5 sm:grid-cols-2">
+              {HERO_INCLUSIONS.map((item) => (
+                <li
+                  key={item}
+                  className="flex items-center gap-2 font-sans text-xs font-medium text-ink-on-dark"
+                >
+                  <Check
+                    className="h-4 w-4 shrink-0 text-gold"
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                  />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
               <Button to="/book" variant="primary" size="lg">
-                Inquire Now
+                Check Availability
                 <ArrowRight className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
               </Button>
               <Button to="/portfolio" variant="outline-light" size="lg">
                 View Portfolio
               </Button>
-            </motion.div>
-          </motion.div>
+            </div>
 
-          {/* Right hero photograph or architectural specimen plate */}
-          <motion.div
-            className="lg:col-span-5"
-            style={prefersReducedMotion ? undefined : { transform: photoTransform }}
-          >
-            <motion.div
-              initial={
-                prefersReducedMotion
-                  ? false
-                  : { opacity: 0, transform: 'translate3d(0px, 16px, 0px)' }
-              }
-              animate={{ opacity: 1, transform: 'translate3d(0px, 0px, 0px)' }}
-              transition={{
-                duration: prefersReducedMotion ? 0.2 : 0.62,
-                delay: prefersReducedMotion ? 0 : 0.12,
-                ease: EDITORIAL_EASE,
-              }}
-            >
-              <MemoryOrbit heroPhotoSrc={heroPhotoSrc} />
-            </motion.div>
-          </motion.div>
+            <p className="mt-6 border-t border-border-dark pt-4 font-sans text-xs text-ink-on-dark-subtle">
+              Trusted across 10+ Cebu university galas, debuts, and corporate celebrations.
+            </p>
+          </div>
+
+          {/* Right dual-proof event scene & cut print strip showcase */}
+          <div className="lg:col-span-6">
+            {prefersReducedMotion ? (
+              <HeroShowcase heroPhotoSrc={heroPhotoSrc} />
+            ) : (
+              <HeroScrollParallax>
+                <HeroShowcase heroPhotoSrc={heroPhotoSrc} />
+              </HeroScrollParallax>
+            )}
+          </div>
         </div>
       </Container>
-
-      {!prefersReducedMotion ? (
-        <motion.span
-          aria-hidden="true"
-          style={{ opacity: cueOpacity, transform: cueTransform }}
-          className="pointer-events-none absolute bottom-6 left-1/2 hidden -translate-x-1/2 flex-col items-center gap-2 sm:flex"
-        >
-          <span className="font-sans text-[10px] font-medium uppercase tracking-[0.26em] text-gold-muted">
-            Scroll to explore
-          </span>
-          <span className="block h-5 w-px bg-gold/60" />
-        </motion.span>
-      ) : null}
     </section>
   );
 }

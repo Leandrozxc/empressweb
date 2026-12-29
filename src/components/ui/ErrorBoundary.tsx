@@ -53,7 +53,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
               Something went wrong
             </p>
             <h1 className="mt-4 font-serif text-h1 font-normal text-ink">
-              We hit an unexpected <em className="italic">interruption.</em>
+              We hit an unexpected interruption.
             </h1>
             <p className="mx-auto mt-4 max-w-[50ch] font-sans text-sm leading-relaxed text-ink-secondary">
               This page could not be loaded right now. Please refresh to try again, or

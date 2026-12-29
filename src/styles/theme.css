@@ -79,9 +79,9 @@
   --text-lead: clamp(1.0625rem, 1.25vw, 1.1875rem);
   --text-lead--line-height: 1.65;
 
-  --text-eyebrow: 0.6875rem;
+  --text-eyebrow: 0.75rem;
   --text-eyebrow--line-height: 1.2;
-  --text-eyebrow--letter-spacing: 0.22em;
+  --text-eyebrow--letter-spacing: 0.18em;
 
   /* -------------------------------------------------------------------------
    * Layout & Container Widths (matches Container size prop)
@@ -103,7 +103,8 @@
    * ---------------------------------------------------------------------- */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
-  --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --default-transition-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
 
   /* -------------------------------------------------------------------------
    * Elevation (minimal — rely on hairline borders over heavy shadows)

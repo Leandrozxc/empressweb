@@ -40,9 +40,9 @@ export function Footer() {
               <BrandLogo variant="light" showSubtext />
             </Link>
             <p className="mt-5 max-w-sm font-sans text-sm leading-relaxed text-ink-on-dark-muted">
-              Parent company of EMPress Photobooth—delivering unlimited
-              start-to-end photobooth coverage, custom prints, and instant QR
-              keepsakes across Cebu.
+              Studio-lit DSLR photobooth experiences, custom print strips, and
+              instant QR keepsakes for celebrations, campus galas, and corporate
+              gatherings across Cebu.
             </p>
           </div>
 

@@ -1,8 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { ChevronLeft, ChevronRight, ImageOff, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ImageOff, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { formatEventDate } from '@/components/portfolio/portfolioUtils';
+import {
+  EASE_OUT,
+  LIGHTBOX_SWIPE_DISTANCE_PX,
+  SWIPE_VELOCITY_THRESHOLD,
+} from '@/lib/motion';
 import { cn } from '@/components/ui/cn';
 
 export interface LightboxItem {
@@ -12,6 +17,8 @@ export interface LightboxItem {
   eventTitle: string;
   category: string;
   eventDate?: string | null;
+  width?: number;
+  height?: number;
 }
 
 export interface LightboxProps {
@@ -20,9 +27,6 @@ export interface LightboxProps {
   onClose: () => void;
   onNavigate: (nextIndex: number) => void;
 }
-
-const EASE_OUT = [0.23, 1, 0.32, 1] as const;
-const SWIPE_THRESHOLD_PX = 45;
 
 export function Lightbox({
   items,
@@ -34,13 +38,60 @@ export function Lightbox({
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const previouslyFocusedRef = useRef<HTMLElement | null>(null);
-  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
-  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const touchStartRef = useRef<{ x: number; y: number; time: number } | null>(null);
+  const navSourceRef = useRef<'keyboard' | 'button' | 'swipe' | 'thumb'>('button');
+  const directionRef = useRef<1 | -1>(1);
 
-  const isOpen = currentIndex !== null && items.length > 0 && currentIndex >= 0 && currentIndex < items.length;
+  const [failedUrls, setFailedUrls] = useState<Record<string, boolean>>({});
+  const [dragOffsetX, setDragOffsetX] = useState(0);
+  const [isDragging, setIsDragging] = useState(false);
+  const [isZoomed, setIsZoomed] = useState(false);
+
+  const isOpen =
+    currentIndex !== null &&
+    items.length > 0 &&
+    currentIndex >= 0 &&
+    currentIndex < items.length;
   const currentItem = isOpen ? items[currentIndex] : null;
   const hasMultiple = items.length > 1;
-  const hasImageError = currentItem ? failedUrl === currentItem.url : false;
+  const hasImageError = currentItem ? Boolean(failedUrls[currentItem.url]) : false;
+
+  const navigateWithMeta = useCallback(
+    (
+      nextIndex: number,
+      source: 'keyboard' | 'button' | 'swipe' | 'thumb',
+      direction: 1 | -1,
+    ) => {
+      navSourceRef.current = source;
+      directionRef.current = direction;
+      setDragOffsetX(0);
+      setIsDragging(false);
+      setIsZoomed(false);
+      onNavigate(nextIndex);
+    },
+    [onNavigate],
+  );
+
+  // Reset transient zoom/drag whenever modal closes or slide changes externally
+  useEffect(() => {
+    setIsZoomed(false);
+    setDragOffsetX(0);
+    setIsDragging(false);
+  }, [currentIndex, isOpen]);
+
+  // Preload adjacent slides for snappy navigation
+  useEffect(() => {
+    if (!isOpen || currentIndex === null || !hasMultiple || typeof Image === 'undefined') {
+      return;
+    }
+    const prevUrl = items[(currentIndex - 1 + items.length) % items.length]?.url;
+    const nextUrl = items[(currentIndex + 1) % items.length]?.url;
+    [prevUrl, nextUrl].forEach((url) => {
+      if (!url) return;
+      const preloader = new Image();
+      preloader.src = url;
+    });
+  }, [isOpen, currentIndex, hasMultiple, items]);
 
   // Save/restore focus, set inert on #root, and lock document scroll while open
   useEffect(() => {
@@ -56,7 +107,6 @@ export function Lightbox({
       rootEl.setAttribute('inert', '');
     }
 
-    // Focus close control once mounted
     const frameId = window.requestAnimationFrame(() => {
       closeButtonRef.current?.focus();
     });
@@ -71,13 +121,17 @@ export function Lightbox({
     };
   }, [isOpen]);
 
-  // Keyboard navigation + basic Tab focus containment inside modal
+  // Keyboard navigation (0ms swap on ArrowLeft/ArrowRight) + focus containment
   useEffect(() => {
     if (!isOpen || currentIndex === null) return;
 
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape') {
         event.preventDefault();
+        if (isZoomed) {
+          setIsZoomed(false);
+          return;
+        }
         onClose();
         return;
       }
@@ -85,14 +139,14 @@ export function Lightbox({
       if (event.key === 'ArrowLeft' && hasMultiple) {
         event.preventDefault();
         const prev = (currentIndex! - 1 + items.length) % items.length;
-        onNavigate(prev);
+        navigateWithMeta(prev, 'keyboard', -1);
         return;
       }
 
       if (event.key === 'ArrowRight' && hasMultiple) {
         event.preventDefault();
         const next = (currentIndex! + 1) % items.length;
-        onNavigate(next);
+        navigateWithMeta(next, 'keyboard', 1);
         return;
       }
 
@@ -116,37 +170,72 @@ export function Lightbox({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, currentIndex, hasMultiple, items.length, onClose, onNavigate]);
+  }, [isOpen, currentIndex, hasMultiple, isZoomed, items.length, onClose, navigateWithMeta]);
 
   const formattedDate = currentItem ? formatEventDate(currentItem.eventDate) : null;
 
   function handleTouchStart(event: React.TouchEvent<HTMLDivElement>) {
-    if (!hasMultiple || event.touches.length !== 1) {
+    if (isZoomed || !hasMultiple || event.touches.length !== 1) {
       touchStartRef.current = null;
       return;
     }
     const touch = event.touches[0];
-    touchStartRef.current = { x: touch.clientX, y: touch.clientY };
+    touchStartRef.current = { x: touch.clientX, y: touch.clientY, time: performance.now() };
+    setIsDragging(true);
+  }
+
+  function handleTouchMove(event: React.TouchEvent<HTMLDivElement>) {
+    const start = touchStartRef.current;
+    if (!start || isZoomed || !hasMultiple || event.touches.length !== 1) {
+      return;
+    }
+    const touch = event.touches[0];
+    const deltaX = touch.clientX - start.x;
+    const deltaY = touch.clientY - start.y;
+    if (Math.abs(deltaX) > Math.abs(deltaY)) {
+      setDragOffsetX(deltaX);
+    }
   }
 
   function handleTouchEnd(event: React.TouchEvent<HTMLDivElement>) {
     const start = touchStartRef.current;
     touchStartRef.current = null;
-    if (!start || !hasMultiple || currentIndex === null || event.changedTouches.length !== 1) {
+    setIsDragging(false);
+
+    if (!start || isZoomed || !hasMultiple || currentIndex === null || event.changedTouches.length !== 1) {
+      setDragOffsetX(0);
       return;
     }
     const touch = event.changedTouches[0];
     const deltaX = touch.clientX - start.x;
     const deltaY = touch.clientY - start.y;
-    if (Math.abs(deltaX) < SWIPE_THRESHOLD_PX || Math.abs(deltaX) <= Math.abs(deltaY)) {
+    const elapsedMs = Math.max(1, performance.now() - start.time);
+    const velocity = Math.abs(deltaX) / elapsedMs;
+
+    const shouldCommit =
+      Math.abs(deltaX) > Math.abs(deltaY) &&
+      (velocity > SWIPE_VELOCITY_THRESHOLD || Math.abs(deltaX) >= LIGHTBOX_SWIPE_DISTANCE_PX);
+
+    if (!shouldCommit) {
+      setDragOffsetX(0);
       return;
     }
+
     if (deltaX < 0) {
-      onNavigate((currentIndex + 1) % items.length);
+      navigateWithMeta((currentIndex + 1) % items.length, 'swipe', 1);
     } else {
-      onNavigate((currentIndex - 1 + items.length) % items.length);
+      navigateWithMeta((currentIndex - 1 + items.length) % items.length, 'swipe', -1);
     }
   }
+
+  const isKeyboardNav = navSourceRef.current === 'keyboard';
+  const slideInitial =
+    prefersReducedMotion || isKeyboardNav
+      ? false
+      : {
+          opacity: 0,
+          transform: `translate3d(${directionRef.current * 24}px, 0px, 0px) scale(0.985)`,
+        };
 
   const portalContent = (
     <AnimatePresence>
@@ -159,11 +248,11 @@ export function Lightbox({
           data-surface="dark"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: prefersReducedMotion ? 0.15 : 0.22, ease: EASE_OUT }}
+          exit={{ opacity: 0, transition: { duration: prefersReducedMotion ? 0.12 : 0.16, ease: EASE_OUT } }}
+          transition={{ duration: prefersReducedMotion ? 0.14 : 0.22, ease: EASE_OUT }}
           className="fixed inset-0 z-50 flex flex-col bg-navy/[0.97] text-ink-on-dark"
           onClick={(event) => {
-            if (event.target === event.currentTarget) {
+            if (event.target === event.currentTarget && !isZoomed) {
               onClose();
             }
           }}
@@ -174,7 +263,7 @@ export function Lightbox({
           </p>
 
           {/* Minimal hairline top bar */}
-          <div className="flex shrink-0 items-center justify-between gap-4 border-b border-border-dark px-5 py-4 sm:px-8">
+          <div className="flex shrink-0 items-center justify-between gap-4 border-b border-border-dark px-5 py-3.5 sm:px-8">
             <div className="min-w-0">
               <p className="truncate font-serif text-lg font-normal text-ink-on-dark sm:text-xl">
                 {currentItem.eventTitle}
@@ -192,12 +281,28 @@ export function Lightbox({
               </p>
             </div>
 
-            <div className="flex shrink-0 items-center gap-4">
+            <div className="flex shrink-0 items-center gap-2.5 sm:gap-3.5">
               {hasMultiple ? (
                 <span className="editorial-nums font-sans text-xs tracking-[0.14em] text-ink-on-dark-subtle">
                   {String(currentIndex + 1).padStart(2, '0')} /{' '}
                   {String(items.length).padStart(2, '0')}
                 </span>
+              ) : null}
+
+              {!hasImageError ? (
+                <button
+                  type="button"
+                  onClick={() => setIsZoomed((prev) => !prev)}
+                  aria-label={isZoomed ? 'Zoom out photo' : 'Zoom in photo'}
+                  aria-pressed={isZoomed}
+                  className="empress-press inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-xs border border-border-dark text-ink-on-dark hover:border-gold hover:text-gold"
+                >
+                  {isZoomed ? (
+                    <ZoomOut className="h-4.5 w-4.5" strokeWidth={1.5} aria-hidden="true" />
+                  ) : (
+                    <ZoomIn className="h-4.5 w-4.5" strokeWidth={1.5} aria-hidden="true" />
+                  )}
+                </button>
               ) : null}
 
               <button
@@ -212,123 +317,183 @@ export function Lightbox({
             </div>
           </div>
 
-          {/* Center photograph stage */}
+          {/* Center photograph stage — stable height eliminates caption jumps */}
           <div
-            className="relative flex min-h-0 flex-1 items-center justify-center px-4 py-5 sm:px-16 sm:py-8"
+            className={cn(
+              'relative flex min-h-0 flex-1 items-center justify-center px-4 py-4 sm:px-20 sm:py-6',
+              isZoomed ? 'overflow-auto' : 'overflow-hidden',
+            )}
+            style={{ touchAction: isZoomed ? 'auto' : 'pan-y pinch-zoom' }}
             onTouchStart={handleTouchStart}
+            onTouchMove={handleTouchMove}
             onTouchEnd={handleTouchEnd}
-            onClick={(event) => {
-              if (event.target === event.currentTarget) {
-                onClose();
-              }
+            onTouchCancel={() => {
+              touchStartRef.current = null;
+              setIsDragging(false);
+              setDragOffsetX(0);
             }}
           >
             {hasMultiple ? (
               <button
                 type="button"
                 onClick={() =>
-                  onNavigate((currentIndex - 1 + items.length) % items.length)
+                  navigateWithMeta((currentIndex - 1 + items.length) % items.length, 'button', -1)
                 }
                 aria-label="Previous photo"
-                className={cn(
-                  'empress-press absolute left-3 top-1/2 z-10 hidden -translate-y-1/2 cursor-pointer items-center justify-center rounded-xs border border-border-dark bg-navy-royal/90 text-ink-on-dark hover:border-gold hover:text-gold sm:left-6 sm:inline-flex sm:h-11 sm:w-11',
-                )}
+                className="empress-press absolute left-4 top-1/2 z-10 hidden -translate-y-1/2 cursor-pointer items-center justify-center rounded-xs border border-border-dark bg-navy-royal/90 text-ink-on-dark hover:border-gold hover:text-gold sm:left-6 sm:inline-flex sm:h-14 sm:w-12"
               >
                 <ChevronLeft className="h-5 w-5" strokeWidth={1.5} aria-hidden="true" />
               </button>
             ) : null}
 
-            <motion.figure
-              key={currentItem.id}
-              initial={
-                prefersReducedMotion
-                  ? { opacity: 0 }
-                  : { opacity: 0, transform: 'scale(0.96)' }
-              }
-              animate={
-                prefersReducedMotion
-                  ? { opacity: 1 }
-                  : { opacity: 1, transform: 'scale(1)' }
-              }
-              transition={{ duration: prefersReducedMotion ? 0.12 : 0.24, ease: EASE_OUT }}
-              className="flex min-h-0 max-h-full max-w-full flex-col items-center justify-center"
+            <div
+              className="flex h-full w-full items-center justify-center"
+              style={{
+                transform: dragOffsetX !== 0 ? `translate3d(${dragOffsetX}px, 0px, 0px)` : undefined,
+                transition: isDragging ? 'none' : 'transform 220ms var(--ease-out)',
+              }}
             >
-              {hasImageError ? (
-                <div
-                  role="img"
-                  aria-label={currentItem.altText}
-                  className="flex min-h-[220px] w-[min(86vw,440px)] flex-col items-center justify-center rounded-xs border border-border-dark bg-navy-royal px-6 py-10 text-center"
-                >
-                  <ImageOff
-                    className="h-8 w-8 text-gold-muted"
-                    strokeWidth={1.5}
-                    aria-hidden="true"
+              <motion.figure
+                key={currentItem.id}
+                initial={slideInitial}
+                animate={{ opacity: 1, transform: 'translate3d(0px, 0px, 0px) scale(1)' }}
+                exit={{ opacity: 0, transform: 'scale(0.96)' }}
+                transition={{ duration: prefersReducedMotion || isKeyboardNav ? 0 : 0.22, ease: EASE_OUT }}
+                className="flex max-h-full max-w-full flex-col items-center justify-center"
+              >
+                {hasImageError ? (
+                  <div
+                    role="img"
+                    aria-label={currentItem.altText}
+                    className="flex min-h-[220px] w-[min(86vw,440px)] flex-col items-center justify-center rounded-xs border border-border-dark bg-navy-royal px-6 py-10 text-center"
+                  >
+                    <ImageOff
+                      className="h-8 w-8 text-gold-muted"
+                      strokeWidth={1.5}
+                      aria-hidden="true"
+                    />
+                    <p className="mt-3 font-serif text-lg font-normal text-ink-on-dark">
+                      Image unavailable
+                    </p>
+                    <p className="mt-1 font-sans text-xs text-ink-on-dark-muted">
+                      This photograph could not be loaded right now.
+                    </p>
+                  </div>
+                ) : (
+                  <img
+                    src={currentItem.url}
+                    alt={currentItem.altText}
+                    width={currentItem.width}
+                    height={currentItem.height}
+                    fetchPriority="high"
+                    decoding="async"
+                    onDoubleClick={() => setIsZoomed((prev) => !prev)}
+                    onError={() =>
+                      setFailedUrls((prev) => ({ ...prev, [currentItem.url]: true }))
+                    }
+                    className={cn(
+                      'rounded-xs object-contain shadow-[var(--shadow-lightbox)] transition-transform duration-200',
+                      isZoomed
+                        ? 'max-h-none max-w-none scale-[1.85] cursor-zoom-out sm:scale-[2]'
+                        : hasMultiple
+                          ? 'max-h-[60dvh] max-w-[90vw] cursor-zoom-in sm:max-h-[64dvh] sm:max-w-[78vw]'
+                          : 'max-h-[68dvh] max-w-[90vw] cursor-zoom-in sm:max-h-[72dvh] sm:max-w-[78vw]',
+                    )}
                   />
-                  <p className="mt-3 font-serif text-lg font-normal text-ink-on-dark">
-                    Image unavailable
-                  </p>
-                  <p className="mt-1 font-sans text-xs text-ink-on-dark-muted">
-                    This photograph could not be loaded right now.
-                  </p>
-                </div>
-              ) : (
-                <img
-                  src={currentItem.url}
-                  alt={currentItem.altText}
-                  decoding="async"
-                  onError={() => setFailedUrl(currentItem.url)}
-                  className="max-h-[70dvh] max-w-[90vw] rounded-xs object-contain shadow-[var(--shadow-lightbox)] sm:max-h-[76dvh] sm:max-w-[82vw]"
-                />
-              )}
-              {currentItem.altText ? (
-                <figcaption
-                  aria-hidden="true"
-                  className="mt-3 max-w-xl text-center font-sans text-xs text-ink-on-dark-muted"
-                >
-                  {currentItem.altText}
-                </figcaption>
-              ) : null}
-            </motion.figure>
+                )}
+              </motion.figure>
+            </div>
 
             {hasMultiple ? (
               <button
                 type="button"
-                onClick={() => onNavigate((currentIndex + 1) % items.length)}
+                onClick={() =>
+                  navigateWithMeta((currentIndex + 1) % items.length, 'button', 1)
+                }
                 aria-label="Next photo"
-                className={cn(
-                  'empress-press absolute right-3 top-1/2 z-10 hidden -translate-y-1/2 cursor-pointer items-center justify-center rounded-xs border border-border-dark bg-navy-royal/90 text-ink-on-dark hover:border-gold hover:text-gold sm:right-6 sm:inline-flex sm:h-11 sm:w-11',
-                )}
+                className="empress-press absolute right-4 top-1/2 z-10 hidden -translate-y-1/2 cursor-pointer items-center justify-center rounded-xs border border-border-dark bg-navy-royal/90 text-ink-on-dark hover:border-gold hover:text-gold sm:right-6 sm:inline-flex sm:h-14 sm:w-12"
               >
                 <ChevronRight className="h-5 w-5" strokeWidth={1.5} aria-hidden="true" />
               </button>
             ) : null}
           </div>
 
-          {/* Mobile navigation bar */}
-          {hasMultiple ? (
-            <div className="flex shrink-0 items-center justify-between border-t border-border-dark px-5 py-3 sm:hidden">
-              <button
-                type="button"
-                onClick={() =>
-                  onNavigate((currentIndex - 1 + items.length) % items.length)
-                }
-                aria-label="Previous photo"
-                className="empress-press inline-flex h-11 cursor-pointer items-center gap-1.5 rounded-xs border border-border-dark px-4 font-sans text-xs uppercase tracking-[0.12em] text-ink-on-dark hover:border-gold hover:text-gold"
+          {/* Stable anchored caption + thumbnail strip / mobile navigation */}
+          <div className="shrink-0 border-t border-border-dark bg-navy px-5 py-3 sm:px-8">
+            {currentItem.altText ? (
+              <p
+                aria-hidden="true"
+                className="mx-auto line-clamp-2 min-h-[2.25rem] max-w-2xl text-center font-sans text-xs leading-relaxed text-ink-on-dark-muted"
               >
-                <ChevronLeft className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
-                Prev
-              </button>
-              <button
-                type="button"
-                onClick={() => onNavigate((currentIndex + 1) % items.length)}
-                aria-label="Next photo"
-                className="empress-press inline-flex h-11 cursor-pointer items-center gap-1.5 rounded-xs border border-border-dark px-4 font-sans text-xs uppercase tracking-[0.12em] text-ink-on-dark hover:border-gold hover:text-gold"
-              >
-                Next
-                <ChevronRight className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
-              </button>
-            </div>
-          ) : null}
+                {currentItem.altText}
+              </p>
+            ) : null}
+
+            {hasMultiple ? (
+              <>
+                {/* Desktop thumbnail strip */}
+                <div
+                  aria-label="Slide thumbnails"
+                  className="mt-2.5 hidden items-center justify-center gap-2 overflow-x-auto pb-0.5 [scrollbar-width:none] sm:flex [&::-webkit-scrollbar]:hidden"
+                >
+                  {items.map((item, idx) => {
+                    const isActive = idx === currentIndex;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() =>
+                          navigateWithMeta(idx, 'thumb', idx >= currentIndex ? 1 : -1)
+                        }
+                        aria-label={`Jump to photo ${idx + 1} of ${items.length}`}
+                        aria-current={isActive ? 'true' : undefined}
+                        className={cn(
+                          'empress-press relative h-11 w-12 shrink-0 cursor-pointer overflow-hidden rounded-xs border bg-navy-royal transition-opacity duration-150',
+                          isActive
+                            ? 'border-gold opacity-100'
+                            : 'border-border-dark opacity-55 hover:border-border-dark-gold hover:opacity-90',
+                        )}
+                      >
+                        <img
+                          src={item.url}
+                          alt=""
+                          loading="lazy"
+                          decoding="async"
+                          className="h-full w-full object-cover"
+                        />
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Mobile navigation bar */}
+                <div className="mt-2.5 flex items-center justify-between sm:hidden">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      navigateWithMeta((currentIndex - 1 + items.length) % items.length, 'button', -1)
+                    }
+                    aria-label="Previous photo"
+                    className="empress-press inline-flex h-11 cursor-pointer items-center gap-1.5 rounded-xs border border-border-dark px-4 font-sans text-xs uppercase tracking-[0.12em] text-ink-on-dark hover:border-gold hover:text-gold"
+                  >
+                    <ChevronLeft className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+                    Prev
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      navigateWithMeta((currentIndex + 1) % items.length, 'button', 1)
+                    }
+                    aria-label="Next photo"
+                    className="empress-press inline-flex h-11 cursor-pointer items-center gap-1.5 rounded-xs border border-border-dark px-4 font-sans text-xs uppercase tracking-[0.12em] text-ink-on-dark hover:border-gold hover:text-gold"
+                  >
+                    Next
+                    <ChevronRight className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+                  </button>
+                </div>
+              </>
+            ) : null}
+          </div>
         </motion.div>
       ) : null}
     </AnimatePresence>

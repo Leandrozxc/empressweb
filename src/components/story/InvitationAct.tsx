@@ -1,70 +1,89 @@
-import { useRef } from 'react';
-import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react';
-import { ArrowRight } from 'lucide-react';
+import { motion, useReducedMotion } from 'motion/react';
+import { ArrowRight, ArrowUpRight } from 'lucide-react';
+import { getContactInfo, OFFICIAL_CONTACT } from '@/config/contact';
 import { Button } from '@/components/ui/Button';
 import { Container } from '@/components/ui/Container';
 import { Reveal } from '@/components/ui/Reveal';
 import { SectionHeading } from '@/components/ui/SectionHeading';
+import { DURATION, EASE_OUT } from '@/lib/motion';
 import empressSymbol from '@/assets/empress_e_watermark_symbol.png';
 
 /**
  * Act 06 — The Invitation.
- * Quiet, generous closing chapter with an expanding gold hairline rule,
- * official EMPress emblem mark, and direct inquiry CTA.
+ * Warm Linen closing band contrasting cleanly against the dark Footer,
+ * with a unified primary booking CTA and clickable Messenger/IG links.
  */
 export function InvitationAct() {
   const prefersReducedMotion = useReducedMotion();
-  const sectionRef = useRef<HTMLElement>(null);
-
-  const { scrollYProgress } = useScroll({
-    target: sectionRef,
-    offset: ['start 90%', 'center 60%'],
-  });
-
-  const ruleTransform = useTransform(
-    scrollYProgress,
-    [0, 1],
-    ['scaleX(0)', 'scaleX(1)'],
-  );
+  const contact = getContactInfo();
 
   return (
-    <section
-      ref={sectionRef}
-      className="section-py-lg overflow-x-clip bg-ivory text-ink"
-    >
+    <section className="section-py-lg overflow-x-clip border-t border-border-light bg-ivory-alt text-ink">
       <Container size="narrow" className="text-center">
         <div className="flex flex-col items-center">
           <motion.div
             aria-hidden="true"
             className="h-px w-24 origin-center bg-gold-muted sm:w-32"
-            style={prefersReducedMotion ? { transform: 'scaleX(1)' } : { transform: ruleTransform }}
+            initial={prefersReducedMotion ? false : { transform: 'scaleX(0)' }}
+            whileInView={{ transform: 'scaleX(1)' }}
+            viewport={{ once: true, amount: 'some' }}
+            transition={{ duration: prefersReducedMotion ? 0 : DURATION.reveal, ease: EASE_OUT }}
+            style={prefersReducedMotion ? { transform: 'scaleX(1)' } : undefined}
           />
 
           <Reveal delay={0.05} className="mt-8 flex flex-col items-center">
             <img
               src={empressSymbol}
               alt="EMPress and Co. emblem"
+              width={40}
+              height={36}
               className="mb-6 h-9 w-auto object-contain"
               decoding="async"
             />
 
             <SectionHeading
               eyebrow="Reserve Your Date"
-              title={
-                <>
-                  Planning a gathering <em className="italic">in Cebu?</em>
-                </>
-              }
-              description="Submit an inquiry here or message us directly on Facebook (@empressnco), Instagram, or TikTok (@_empressco). Rates are confirmed personally upon review."
+              title="Planning a gathering in Cebu?"
+              description="Check date availability online or message our studio directly on social media. We reply personally within 24 hours."
               theme="light"
               align="center"
             />
 
             <div className="mt-9 flex flex-col items-center justify-center gap-3.5 sm:flex-row">
-              <Button to="/book" variant="secondary" size="lg">
-                Request a Quote / Book Us
+              <Button to="/book" variant="primary" size="lg">
+                Check Availability
                 <ArrowRight className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
               </Button>
+            </div>
+
+            <div className="mt-5 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 font-sans text-xs">
+              <a
+                href={contact.facebookUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-11 items-center gap-1 text-navy no-underline underline-offset-4 transition-colors duration-200 hover:text-gold-ink hover:underline sm:min-h-9"
+              >
+                Facebook ({OFFICIAL_CONTACT.facebookHandle})
+                <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+              </a>
+              <a
+                href={contact.instagramUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-11 items-center gap-1 text-navy no-underline underline-offset-4 transition-colors duration-200 hover:text-gold-ink hover:underline sm:min-h-9"
+              >
+                Instagram ({OFFICIAL_CONTACT.instagramHandle})
+                <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+              </a>
+              <a
+                href={contact.tiktokUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-11 items-center gap-1 text-navy no-underline underline-offset-4 transition-colors duration-200 hover:text-gold-ink hover:underline sm:min-h-9"
+              >
+                TikTok ({OFFICIAL_CONTACT.tiktokHandle})
+                <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+              </a>
             </div>
           </Reveal>
         </div>
