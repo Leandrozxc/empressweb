@@ -5,6 +5,7 @@ import { Menu, X } from 'lucide-react';
 import { BrandLogo } from '@/components/ui/BrandLogo';
 import { Button } from '@/components/ui/Button';
 import { Container } from '@/components/ui/Container';
+import { DURATION, EASE_DRAWER } from '@/lib/motion';
 import { cn } from '@/components/ui/cn';
 
 const NAV_LINKS = [
@@ -12,8 +13,6 @@ const NAV_LINKS = [
   { to: '/services', label: 'Services' },
   { to: '/about', label: 'About' },
 ] as const;
-
-const DRAWER_EASE = [0.23, 1, 0.32, 1] as const;
 
 export function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -173,18 +172,29 @@ export function Navbar() {
             </Button>
           </nav>
 
-          {/* Mobile menu toggle */}
-          <button
-            ref={toggleButtonRef}
-            type="button"
-            onClick={() => setMobileOpen(true)}
-            aria-label="Open navigation menu"
-            aria-expanded={mobileOpen}
-            aria-controls={mobileOpen ? 'mobile-navigation-drawer' : undefined}
-            className="empress-press inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-xs border border-border-dark text-ink-on-dark hover:border-gold hover:text-gold md:hidden"
-          >
-            <Menu className="h-5 w-5" strokeWidth={1.5} aria-hidden="true" />
-          </button>
+          {/* Mobile sticky booking CTA + menu toggle */}
+          <div className="flex items-center gap-2.5 md:hidden">
+            <Button
+              to="/book"
+              variant="primary"
+              size="sm"
+              aria-current={pathname === '/book' ? 'page' : undefined}
+              className="px-3.5"
+            >
+              Book Us
+            </Button>
+            <button
+              ref={toggleButtonRef}
+              type="button"
+              onClick={() => setMobileOpen(true)}
+              aria-label="Open navigation menu"
+              aria-expanded={mobileOpen}
+              aria-controls={mobileOpen ? 'mobile-navigation-drawer' : undefined}
+              className="empress-press inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-xs border border-border-dark text-ink-on-dark hover:border-gold hover:text-gold"
+            >
+              <Menu className="h-5 w-5" strokeWidth={1.5} aria-hidden="true" />
+            </button>
+          </div>
         </Container>
       </header>
 
@@ -196,8 +206,8 @@ export function Navbar() {
               aria-hidden="true"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: prefersReducedMotion ? 0.14 : 0.22, ease: DRAWER_EASE }}
+              exit={{ opacity: 0, transition: { duration: prefersReducedMotion ? 0.12 : DURATION.panelExit, ease: EASE_DRAWER } }}
+              transition={{ duration: prefersReducedMotion ? 0.14 : 0.22, ease: EASE_DRAWER }}
               className="fixed inset-0 bg-navy/85"
               onClick={() => {
                 dismissReasonRef.current = 'dismiss';
@@ -224,9 +234,12 @@ export function Navbar() {
               exit={
                 prefersReducedMotion
                   ? { opacity: 0 }
-                  : { transform: 'translateX(100%)' }
+                  : {
+                      transform: 'translateX(100%)',
+                      transition: { duration: DURATION.panelExit, ease: EASE_DRAWER },
+                    }
               }
-              transition={{ duration: prefersReducedMotion ? 0.14 : 0.28, ease: DRAWER_EASE }}
+              transition={{ duration: prefersReducedMotion ? 0.14 : DURATION.panelEnter, ease: EASE_DRAWER }}
               className="fixed inset-y-0 right-0 flex w-full max-w-xs flex-col border-l border-border-dark-gold bg-navy text-ink-on-dark"
             >
               <div className="flex h-[var(--navbar-height)] items-center justify-between border-b border-border-dark px-5">
@@ -290,11 +303,11 @@ export function Navbar() {
               </nav>
 
               <div className="border-t border-border-dark px-5 py-5">
-                <p className="font-sans text-[11px] font-medium uppercase tracking-[0.22em] text-gold-muted">
+                <p className="font-sans text-xs font-medium uppercase tracking-[0.18em] text-gold">
                   Cebu, Philippines
                 </p>
                 <p className="mt-1.5 font-sans text-xs text-ink-on-dark-subtle">
-                  Minimalist photobooth studio &middot; Inquiry-based bookings.
+                  EMPress Photobooth &middot; Inquiry-based bookings.
                 </p>
               </div>
             </motion.div>

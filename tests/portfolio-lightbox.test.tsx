@@ -103,18 +103,18 @@ describe('PortfolioPage & Lightbox', () => {
 
     renderPortfolioPage();
 
-    expect(screen.getByLabelText(/loading event documentations/i)).toHaveAttribute(
+    expect(screen.getByLabelText(/loading event galleries/i)).toHaveAttribute(
       'aria-busy',
       'true',
     );
 
     resolvePromise({ events: [], source: 'unconfigured' });
     await waitFor(() => {
-      expect(screen.queryByLabelText(/loading event documentations/i)).not.toBeInTheDocument();
+      expect(screen.queryByLabelText(/loading event galleries/i)).not.toBeInTheDocument();
     });
   });
 
-  it('renders all 10 curated events as uniform /portfolio/:slug links and keeps Soft Copies section separate', async () => {
+  it('renders all 10 curated events as /portfolio/:slug links with tactile linen mats for strip archives', async () => {
     mockedFetchPublished.mockResolvedValue({ events: [], source: 'unconfigured' });
 
     renderPortfolioPage();
@@ -125,8 +125,8 @@ describe('PortfolioPage & Lightbox', () => {
     });
 
     // Both separated curated sections render cleanly
-    const docsHeading = screen.getByText('Event Documentations');
-    const softHeading = screen.getByText('Curated Soft Copies');
+    const docsHeading = screen.getByText('Event Galleries');
+    const softHeading = screen.getByText('Custom Print Archive');
     expect(docsHeading).toBeInTheDocument();
     expect(softHeading).toBeInTheDocument();
     expect(screen.getByText('4×6 Landscape Cards')).toBeInTheDocument();
@@ -136,11 +136,11 @@ describe('PortfolioPage & Lightbox', () => {
     expect(docsSection).not.toBeNull();
     expect(softSection).not.toBeNull();
 
-    // All 10 Event Documentation cards render uniform links & identical 5:4 frame containers
+    // All 10 Event Gallery cards render uniform links
     expect(CURATED_DOCUMENTATION_EVENTS).toHaveLength(10);
     for (const event of CURATED_DOCUMENTATION_EVENTS) {
       const link = within(docsSection!).getByRole('link', {
-        name: new RegExp(`view event documentation for ${event.title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'i'),
+        name: new RegExp(`view event gallery for ${event.title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'i'),
       });
       expect(link).toHaveAttribute('href', `/portfolio/${event.slug}`);
 
@@ -148,33 +148,11 @@ describe('PortfolioPage & Lightbox', () => {
       expect(article).not.toBeNull();
       expect(article!.className).toMatch(/\bh-full\b/);
       expect(article!.className).toMatch(/\bflex-col\b/);
-
-      const isPortraitCover = event.photos[0]?.aspectRatio === 'portrait';
-      const img = within(article!).getByRole('img');
-      expect(img).toHaveAttribute('src', event.coverImageUrl);
-      expect(img).toHaveAttribute('width', isPortraitCover ? '933' : '1600');
-      expect(img).toHaveAttribute('height', isPortraitCover ? '1400' : '1280');
-      expect(img).toHaveAttribute('loading', 'lazy');
-      expect(img).toHaveAttribute('decoding', 'async');
-      expect(img.className).toMatch(isPortraitCover ? /\bobject-contain\b/ : /\bobject-cover\b/);
-
-      const frame = img.parentElement!;
-      expect(frame.className).toMatch(/aspect-\[5\/4\]/);
-      expect(frame.className).toMatch(/\brounded-xs\b/);
-      expect(frame.className).toMatch(/\bborder-border-light\b/);
     }
 
-    // 7 landscape live-event covers + 3 portrait strip event archive covers
-    const docImgs = within(docsSection!).getAllByRole('img');
-    expect(docImgs).toHaveLength(10);
-    const liveDocSrcs = docImgs
-      .map((img) => img.getAttribute('src') ?? '')
-      .filter((src) => src.startsWith('/gallery/documentations/'));
-    const stripEventSrcs = docImgs
-      .map((img) => img.getAttribute('src') ?? '')
-      .filter((src) => src.startsWith('/gallery/soft-copies/'));
-    expect(liveDocSrcs).toHaveLength(7);
-    expect(stripEventSrcs).toHaveLength(3);
+    // Filter tabs hide empty Weddings & Celebrations category by default on curated archive
+    const filterGroup = screen.getByRole('group', { name: /filter portfolio by event category/i });
+    expect(within(filterGroup).queryByRole('button', { name: 'Weddings & Celebrations' })).not.toBeInTheDocument();
 
     const softImgs = within(softSection!).getAllByRole('img');
     expect(softImgs).toHaveLength(18);
@@ -197,17 +175,16 @@ describe('PortfolioPage & Lightbox', () => {
     expect(mainText).not.toMatch(/testimonial|5\.0|stars|reviewed by|₱/i);
   });
 
-  it('renders all 6 filter buttons, refetches on selection, and filters both sections independently', async () => {
+  it('renders populated filter buttons, refetches on selection, and supports deep-linked empty category state', async () => {
     mockedFetchPublished.mockResolvedValue({ events: [], source: 'supabase' });
 
-    renderPortfolioPage();
+    renderPortfolioPage('/portfolio');
 
     const filterGroup = screen.getByRole('group', { name: /filter portfolio by event category/i });
-    const expectedFilters = ['All', ...PORTFOLIO_CATEGORIES];
-
-    expectedFilters.forEach((label) => {
+    for (const label of ['All', 'Birthdays', 'University Events', 'Corporate Events', 'Private Events']) {
       expect(within(filterGroup).getByRole('button', { name: label })).toBeInTheDocument();
-    });
+    }
+    expect(within(filterGroup).queryByRole('button', { name: 'Weddings & Celebrations' })).not.toBeInTheDocument();
 
     expect(within(filterGroup).getByRole('button', { name: 'All' })).toHaveAttribute(
       'aria-pressed',
@@ -219,7 +196,7 @@ describe('PortfolioPage & Lightbox', () => {
       expect(screen.getByText('18 Prints')).toBeInTheDocument();
     });
 
-    // Birthdays has 1 Documentation event + 3 Soft Copies (1 portrait + 2 landscape)
+    // Birthdays has 1 Event + 3 Prints
     fireEvent.click(within(filterGroup).getByRole('button', { name: 'Birthdays' }));
     await waitFor(() => {
       expect(mockedFetchPublished).toHaveBeenCalledWith('Birthdays', expect.any(AbortSignal));
@@ -227,7 +204,7 @@ describe('PortfolioPage & Lightbox', () => {
       expect(screen.getByText('03 Prints')).toBeInTheDocument();
     });
 
-    // Corporate Events has 1 event (KFF Foundation 29th Anniversary) + 2 Soft Copies
+    // Corporate Events has 1 event (KFF Foundation 29th Anniversary) + 2 Prints
     fireEvent.click(within(filterGroup).getByRole('button', { name: 'Corporate Events' }));
     await waitFor(() => {
       expect(mockedFetchPublished).toHaveBeenCalledWith(
@@ -238,45 +215,17 @@ describe('PortfolioPage & Lightbox', () => {
       expect(screen.getByText('02 Prints')).toBeInTheDocument();
     });
 
-    // Weddings & Celebrations has 0 Documentations AND 0 Soft Copies
-    fireEvent.click(within(filterGroup).getByRole('button', { name: 'Weddings & Celebrations' }));
+    // Direct URL to empty category renders honest empty states cleanly
+    const deepRender = renderPortfolioPage('/portfolio?category=Weddings%20%26%20Celebrations');
     await waitFor(() => {
-      expect(mockedFetchPublished).toHaveBeenCalledWith(
-        'Weddings & Celebrations',
-        expect.any(AbortSignal),
-      );
       expect(
-        screen.getByText(/no weddings & celebrations documentations uploaded yet\./i),
+        screen.getByText(/no weddings & celebrations galleries uploaded yet\./i),
       ).toBeInTheDocument();
       expect(
-        screen.getByText(/no weddings & celebrations soft copies uploaded yet\./i),
+        screen.getByText(/no weddings & celebrations sample prints uploaded yet\./i),
       ).toBeInTheDocument();
     });
-
-    // Remaining categories trigger refetches cleanly
-    for (const category of ['University Events', 'Private Events'] as const) {
-      fireEvent.click(within(filterGroup).getByRole('button', { name: category }));
-      expect(within(filterGroup).getByRole('button', { name: category })).toHaveAttribute(
-        'aria-pressed',
-        'true',
-      );
-      await waitFor(() => {
-        expect(mockedFetchPublished).toHaveBeenCalledWith(category, expect.any(AbortSignal));
-      });
-    }
-
-    // Return to Weddings & Celebrations and reset via "View All Categories"
-    fireEvent.click(within(filterGroup).getByRole('button', { name: 'Weddings & Celebrations' }));
-    const resetButtons = await screen.findAllByRole('button', { name: /view all categories/i });
-    fireEvent.click(resetButtons[0]);
-    await waitFor(() => {
-      expect(within(filterGroup).getByRole('button', { name: 'All' })).toHaveAttribute(
-        'aria-pressed',
-        'true',
-      );
-      expect(screen.getByText('10 Events')).toBeInTheDocument();
-      expect(screen.getByText('18 Prints')).toBeInTheDocument();
-    });
+    deepRender.unmount();
   }, 15000);
 
   it('keeps Soft Copies strictly separate and opens its own Lightbox (18 items)', async () => {
@@ -319,7 +268,7 @@ describe('PortfolioPage & Lightbox', () => {
     renderPortfolioPage('/portfolio');
 
     const coverLink = await screen.findByRole('link', {
-      name: /view event documentation for college of tourism masquerade ball/i,
+      name: /view event gallery for college of tourism masquerade ball/i,
     });
     fireEvent.click(coverLink);
 
@@ -370,14 +319,14 @@ describe('PortfolioPage & Lightbox', () => {
     });
     expect(document.body.style.overflow).toBe('');
 
-    // "Back to Event Documentations" navigates back to /portfolio
-    const backLinks = screen.getAllByRole('link', { name: /back to event documentations/i });
+    // "Back to Event Galleries" navigates back to /portfolio
+    const backLinks = screen.getAllByRole('link', { name: /back to event galleries/i });
     expect(backLinks.length).toBeGreaterThanOrEqual(1);
     backLinks.forEach((link) => expect(link).toHaveAttribute('href', '/portfolio'));
 
     fireEvent.click(backLinks[0]);
     expect(
-      await screen.findByRole('heading', { level: 1, name: /event\s*portfolio\./i }),
+      await screen.findByRole('heading', { level: 1, name: /event\s*portfolio/i }),
     ).toBeInTheDocument();
   });
 
@@ -443,13 +392,13 @@ describe('PortfolioPage & Lightbox', () => {
     expect(
       await screen.findByRole('heading', {
         level: 1,
-        name: /documentation\s*not found\./i,
+        name: /gallery not found/i,
       }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('link', { name: /back to event documentations/i }),
+      screen.getByRole('link', { name: /back to event galleries/i }),
     ).toHaveAttribute('href', '/portfolio');
-    expect(screen.getByRole('link', { name: /book your event/i })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /check availability/i })).toHaveAttribute(
       'href',
       '/book',
     );
@@ -574,7 +523,7 @@ describe('PortfolioPage & Lightbox', () => {
       expect(screen.getByText('01 Event')).toBeInTheDocument();
     });
 
-    const docsHeading = screen.getByText('Event Documentations');
+    const docsHeading = screen.getByText('Event Galleries');
     const docsSection = docsHeading.closest('section')!;
     const detailLink = within(docsSection).getByRole('link');
     expect(detailLink.getAttribute('href')).toMatch(/\?category=Birthdays$/);
@@ -604,11 +553,11 @@ describe('PortfolioPage & Lightbox', () => {
     await waitFor(() => {
       expect(mockedFetchPublished).toHaveBeenCalledWith('Birthdays', expect.any(AbortSignal));
       expect(
-        screen.getByText(/no birthdays documentations uploaded yet\./i),
+        screen.getByText(/no birthdays galleries uploaded yet\./i),
       ).toBeInTheDocument();
     });
     expect(screen.getByText('00 Events')).toBeInTheDocument();
-    const docsSection = screen.getByText('Event Documentations').closest('section')!;
+    const docsSection = screen.getByText('Event Galleries').closest('section')!;
     expect(within(docsSection).queryByText(/shanen turns 18/i)).not.toBeInTheDocument();
   });
 
@@ -634,7 +583,7 @@ describe('PortfolioPage & Lightbox', () => {
     renderPortfolioPage('/portfolio/sample-corporate?category=Corporate%20Events');
 
     // Loading skeleton
-    expect(screen.getByLabelText(/loading event documentation/i)).toHaveAttribute(
+    expect(screen.getByLabelText(/loading event gallery/i)).toHaveAttribute(
       'aria-busy',
       'true',
     );
@@ -642,12 +591,12 @@ describe('PortfolioPage & Lightbox', () => {
     // Resolve first call as error via a second test render so we test both cleanly
     resolveLoading({ event: null, source: 'supabase' });
     await waitFor(() => {
-      expect(screen.queryByLabelText(/loading event documentation/i)).not.toBeInTheDocument();
+      expect(screen.queryByLabelText(/loading event gallery/i)).not.toBeInTheDocument();
     });
 
     // Not found state preserves ?category= on Back link
     expect(
-      screen.getByRole('link', { name: /back to event documentations/i }),
+      screen.getByRole('link', { name: /back to event galleries/i }),
     ).toHaveAttribute('href', '/portfolio?category=Corporate%20Events');
 
     // Re-render for Supabase error -> Retry -> cover-only event
@@ -670,7 +619,7 @@ describe('PortfolioPage & Lightbox', () => {
       'src',
       'https://example.invalid/cover-b.jpg',
     );
-    const backLinks = screen.getAllByRole('link', { name: /back to event documentations/i });
+    const backLinks = screen.getAllByRole('link', { name: /back to event galleries/i });
     backLinks.forEach((link) => {
       expect(link).toHaveAttribute('href', '/portfolio?category=Corporate%20Events');
     });

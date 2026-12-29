@@ -1,6 +1,4 @@
-import { useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react';
 import { ArrowRight, Camera, Frame, QrCode } from 'lucide-react';
 import { Container } from '@/components/ui/Container';
 import { Reveal } from '@/components/ui/Reveal';
@@ -27,59 +25,40 @@ const CORE_PILLARS = [
     icon: Frame,
     title: 'Custom Strip Designs & Revisions',
     description:
-      'Send your required design elements and our team crafts the strip layout, sharing the draft when ready for adjustments while there is still time before event day.',
+      'Send your required design elements and our team creates your layout—draft sent ahead of your event with complimentary layout revisions.',
   },
 ] as const;
 
 /**
- * Act 05 — The Studio & Services.
- * Midnight Navy editorial split pairing a real custom-framed print flatlay
- * (with subtle scroll-linked scale settle) against the 3 hairline-divided pillars.
+ * Act 03 — What's Included.
+ * Midnight Navy split pairing a clean guest print-proof photograph against the
+ * three core pillars — surfaced earlier on `/` for skeptical buyers.
  */
 export function StudioServicesAct() {
-  const prefersReducedMotion = useReducedMotion();
-  const sectionRef = useRef<HTMLElement>(null);
-
-  const { scrollYProgress } = useScroll({
-    target: sectionRef,
-    offset: ['start end', 'end start'],
-  });
-
-  const imageTransform = useTransform(
-    scrollYProgress,
-    [0, 0.7],
-    ['scale(1.06)', 'scale(1)'],
-  );
-
   return (
     <section
-      ref={sectionRef}
       data-surface="dark"
       className="section-py-lg overflow-x-clip border-b border-border-dark-gold bg-navy text-ink-on-dark"
     >
       <Container size="wide">
         <div className="grid gap-12 lg:grid-cols-12 lg:gap-14">
-          {/* Left column — heading, link, and verified print-proof visual */}
+          {/* Left column — heading, link, and clean printed-strip moment */}
           <div className="lg:col-span-5">
             <Reveal>
               <SectionHeading
-                eyebrow="What We Offer"
-                title={
-                  <>
-                    Crafted formats, <em className="italic">tailored frames.</em>
-                  </>
-                }
+                eyebrow="What's Included"
+                title="Crafted formats, tailored frames."
                 theme="dark"
               />
 
-              <div className="mt-6">
+              <div className="mt-5">
                 <Link
                   to="/services"
-                  className="group inline-flex items-center gap-2 font-sans text-xs font-medium uppercase tracking-[0.16em] text-gold no-underline underline-offset-4 hover:underline"
+                  className="group inline-flex min-h-11 items-center gap-2 py-2 font-sans text-xs font-medium uppercase tracking-[0.16em] text-gold no-underline underline-offset-4 hover:underline sm:min-h-9"
                 >
                   View All Services
                   <ArrowRight
-                    className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5"
+                    className="empress-arrow-nudge h-4 w-4"
                     strokeWidth={1.5}
                     aria-hidden="true"
                   />
@@ -87,25 +66,20 @@ export function StudioServicesAct() {
               </div>
             </Reveal>
 
-            <div className="mt-10 overflow-hidden rounded-xs border border-border-dark-gold bg-navy-royal">
+            <div className="mt-8 overflow-hidden rounded-xs border border-border-dark-gold bg-navy-royal">
               <div className="relative aspect-[5/4] w-full overflow-hidden">
-                <motion.div
-                  className="h-full w-full"
-                  style={prefersReducedMotion ? undefined : { transform: imageTransform }}
-                >
-                  <GalleryImage
-                    src="/gallery/documentations/doc-epsilon-eridani-01.webp"
-                    alt="Printed royal-blue and gold custom-framed Epsilon Eridani Fraternity and Sorority keepsake prints fanned out on deep navy fabric."
-                    width={1600}
-                    height={1280}
-                    loading="lazy"
-                    decoding="async"
-                    className="h-full w-full object-cover"
-                    fallbackAspectClassName="aspect-[5/4]"
-                    fallbackTheme="dark"
-                    fallbackLabel="Custom-framed keepsake prints"
-                  />
-                </motion.div>
+                <GalleryImage
+                  src="/gallery/documentations/doc-shanen-03.webp"
+                  alt="Six smiling family and friends dressed in pastel formal outfits posing together against cream drapery, one holding a freshly printed photostrip."
+                  width={1600}
+                  height={1280}
+                  loading="lazy"
+                  decoding="async"
+                  className="h-full w-full object-cover"
+                  fallbackAspectClassName="aspect-[5/4]"
+                  fallbackTheme="dark"
+                  fallbackLabel="Guests holding printed keepsake strip"
+                />
               </div>
             </div>
           </div>
@@ -118,11 +92,11 @@ export function StudioServicesAct() {
                 return (
                   <Reveal
                     key={pillar.number}
-                    delay={index * 0.06}
+                    delay={index * 0.05}
                     className="grid gap-4 border-b border-border-dark py-8 sm:grid-cols-12 sm:items-start sm:gap-6 sm:py-10"
                   >
                     <div className="flex items-center justify-between sm:col-span-3 sm:flex-col sm:items-start sm:gap-4">
-                      <span className="editorial-nums font-sans text-xs font-medium tracking-[0.2em] text-gold-muted">
+                      <span className="editorial-nums font-sans text-xs font-medium tracking-[0.18em] text-gold-muted">
                         {pillar.number}
                       </span>
                       <Icon

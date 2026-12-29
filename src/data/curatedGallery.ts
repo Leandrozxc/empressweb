@@ -477,7 +477,7 @@ export const CURATED_DOCUMENTATION_EVENTS: PortfolioEvent[] = [
   {
     id: 'doc-shs-coverage',
     slug: 'shs-photobooth-coverage',
-    title: 'SHS Photobooth Coverage',
+    title: 'Senior High School Gala',
     category: 'University Events',
     description: null,
     eventDate: null,
@@ -818,7 +818,7 @@ export const CURATED_SOFT_COPIES: CuratedSoftCopyItem[] = [
     url: '/gallery/soft-copies/shs-minimalist-ivory-solo-strip.webp',
     altText:
       'Minimalist 2×8 twin borderless photobooth strip of a guest in a light blue halter dress smiling softly against ivory curtains with a subtle gold brand mark.',
-    eventTitle: 'SHS Photobooth Coverage',
+    eventTitle: 'Senior High School Gala',
     category: 'University Events',
     printFormat: '2×8 Twin Strip (1×4)',
     width: 933,
@@ -830,7 +830,7 @@ export const CURATED_SOFT_COPIES: CuratedSoftCopyItem[] = [
     url: '/gallery/soft-copies/shs-crimson-player-squad-strip.webp',
     altText:
       '2×8 twin photobooth strip of five smiling friends making heart gestures inside a sleek crimson-red music-player interface frame with clean white drapery.',
-    eventTitle: 'SHS Photobooth Coverage',
+    eventTitle: 'Senior High School Gala',
     category: 'University Events',
     printFormat: '2×8 Twin Strip (1×4)',
     width: 933,

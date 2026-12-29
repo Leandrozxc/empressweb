@@ -9,10 +9,16 @@ import { formatEventDate } from './portfolioUtils';
 export interface PortfolioCardProps {
   event: PortfolioEvent;
   to?: string;
+  priority?: boolean;
   className?: string;
 }
 
-export function PortfolioCard({ event, to, className }: PortfolioCardProps) {
+export function PortfolioCard({
+  event,
+  to,
+  priority = false,
+  className,
+}: PortfolioCardProps) {
   const orderedPhotos = [...event.photos].sort(
     (a, b) => a.displayOrder - b.displayOrder,
   );
@@ -28,44 +34,127 @@ export function PortfolioCard({ event, to, className }: PortfolioCardProps) {
     (coverPhoto?.height != null &&
       coverPhoto?.width != null &&
       coverPhoto.height > coverPhoto.width);
-  const coverWidth = coverPhoto?.width ?? (isPortraitCover ? 933 : 1600);
-  const coverHeight = coverPhoto?.height ?? (isPortraitCover ? 1400 : 1280);
 
   const formattedDate = formatEventDate(event.eventDate);
   const photoCount =
     event.photos.length > 0 ? event.photos.length : coverPhotoUrl ? 1 : 0;
   const targetUrl = to ?? `/portfolio/${event.slug}`;
+  const loadingMode = priority ? 'eager' : 'lazy';
+  const fetchPriority = priority ? 'high' : undefined;
 
   return (
-    <article className={cn('group relative flex h-full flex-col', className)}>
+    <article
+      className={cn(
+        'group empress-card-press relative flex h-full flex-col',
+        className,
+      )}
+    >
       {coverPhotoUrl ? (
-        <div
-          className={cn(
-            'relative block aspect-[5/4] w-full overflow-hidden rounded-xs border border-border-light bg-navy',
-            isPortraitCover && 'p-3',
-          )}
-        >
-          <GalleryImage
-            src={coverPhotoUrl}
-            alt={coverAltText}
-            width={coverWidth}
-            height={coverHeight}
-            loading="lazy"
-            decoding="async"
-            className={cn(
-              'empress-media-zoom h-full w-full',
-              isPortraitCover ? 'object-contain' : 'object-cover',
+        isPortraitCover ? (
+          /* Tactile warm linen flatlay mat eliminates heavy dark navy pillarboxing */
+          <div className="relative flex aspect-[5/4] w-full items-center justify-center overflow-hidden rounded-xs border border-border-light bg-ivory-alt p-4 sm:p-5">
+            {orderedPhotos.length >= 2 ? (
+              <div className="relative flex h-full w-full items-center justify-center">
+                <div className="h-[88%] -rotate-[4deg] -mr-4 overflow-hidden rounded-xs border border-border-light bg-ivory p-1 shadow-[0_10px_24px_-8px_rgba(3,29,62,0.2)] transition-transform duration-200 group-hover:-rotate-[6deg] group-hover:-translate-x-1">
+                  <GalleryImage
+                    src={orderedPhotos[1].url}
+                    alt=""
+                    width={orderedPhotos[1].width ?? 933}
+                    height={orderedPhotos[1].height ?? 1400}
+                    loading={loadingMode}
+                    decoding="async"
+                    className="h-full w-auto max-w-[140px] object-contain"
+                    fallback={
+                      <ArchivePlaceholderFrame
+                        label={event.title}
+                        aspectClassName="aspect-[2/3]"
+                        className="h-full rounded-none border-0"
+                      />
+                    }
+                  />
+                </div>
+                <div className="relative z-10 h-[92%] rotate-[3deg] overflow-hidden rounded-xs border border-border-light-strong bg-ivory p-1 shadow-[0_14px_30px_-8px_rgba(3,29,62,0.26)] transition-transform duration-200 group-hover:rotate-[4.5deg] group-hover:translate-x-1">
+                  <GalleryImage
+                    src={coverPhotoUrl}
+                    alt={coverAltText}
+                    width={coverPhoto?.width ?? 933}
+                    height={coverPhoto?.height ?? 1400}
+                    loading={loadingMode}
+                    fetchPriority={fetchPriority}
+                    decoding="async"
+                    className="h-full w-auto max-w-[155px] object-contain"
+                    fallback={
+                      <ArchivePlaceholderFrame
+                        label={event.title}
+                        aspectClassName="aspect-[2/3]"
+                        className="h-full rounded-none border-0"
+                      />
+                    }
+                  />
+                </div>
+              </div>
+            ) : (
+              /* Single twin-sheet archive: show two sleek cut 1×4 strips on warm linen mat */
+              <div className="relative flex h-full w-full items-center justify-center gap-3">
+                <div className="h-[88%] -rotate-[2.5deg] overflow-hidden rounded-xs border border-border-light bg-ivory p-1 shadow-[0_10px_24px_-8px_rgba(3,29,62,0.2)]">
+                  <div className="aspect-[1/3] h-full overflow-hidden">
+                    <GalleryImage
+                      src={coverPhotoUrl}
+                      alt={coverAltText}
+                      width={coverPhoto?.width ?? 933}
+                      height={coverPhoto?.height ?? 1400}
+                      loading={loadingMode}
+                      fetchPriority={fetchPriority}
+                      decoding="async"
+                      className="h-full w-[200%] max-w-none object-cover object-left"
+                      fallback={
+                        <ArchivePlaceholderFrame
+                          label={event.title}
+                          aspectClassName="aspect-[1/3]"
+                          className="h-full rounded-none border-0"
+                        />
+                      }
+                    />
+                  </div>
+                </div>
+                <div className="h-[90%] translate-y-1 rotate-[2.5deg] overflow-hidden rounded-xs border border-border-light-strong bg-ivory p-1 shadow-[0_14px_30px_-8px_rgba(3,29,62,0.25)]">
+                  <div className="aspect-[1/3] h-full overflow-hidden">
+                    <img
+                      src={coverPhotoUrl}
+                      alt=""
+                      width={coverPhoto?.width ?? 933}
+                      height={coverPhoto?.height ?? 1400}
+                      loading={loadingMode}
+                      decoding="async"
+                      className="h-full w-[200%] max-w-none object-cover object-right"
+                    />
+                  </div>
+                </div>
+              </div>
             )}
-            fallback={
-              <ArchivePlaceholderFrame
-                label={event.title}
-                caption="Cover photograph temporarily unavailable."
-                aspectClassName="aspect-[5/4]"
-                className="rounded-none border-0"
-              />
-            }
-          />
-        </div>
+          </div>
+        ) : (
+          <div className="relative block aspect-[5/4] w-full overflow-hidden rounded-xs border border-border-light bg-navy">
+            <GalleryImage
+              src={coverPhotoUrl}
+              alt={coverAltText}
+              width={coverPhoto?.width ?? 1600}
+              height={coverPhoto?.height ?? 1280}
+              loading={loadingMode}
+              fetchPriority={fetchPriority}
+              decoding="async"
+              className="empress-media-zoom h-full w-full object-cover"
+              fallback={
+                <ArchivePlaceholderFrame
+                  label={event.title}
+                  caption="Cover photograph temporarily unavailable."
+                  aspectClassName="aspect-[5/4]"
+                  className="rounded-none border-0"
+                />
+              }
+            />
+          </div>
+        )
       ) : (
         <ArchivePlaceholderFrame
           label={event.title}
@@ -76,7 +165,7 @@ export function PortfolioCard({ event, to, className }: PortfolioCardProps) {
 
       <div className="mt-4 flex min-h-[5.5rem] flex-1 items-start justify-between gap-4 border-t border-border-light pt-3.5 text-left">
         <div className="min-w-0">
-          <p className="editorial-nums flex flex-wrap items-center gap-x-2 gap-y-0.5 font-sans text-[11px] font-medium uppercase tracking-[0.18em] text-gold-ink">
+          <p className="editorial-nums flex flex-wrap items-center gap-x-2 gap-y-0.5 font-sans text-xs font-medium uppercase tracking-[0.12em] text-gold-ink">
             <span>{event.category}</span>
             {photoCount > 0 ? (
               <>
@@ -92,7 +181,7 @@ export function PortfolioCard({ event, to, className }: PortfolioCardProps) {
           <h3 className="mt-1 font-serif text-[1.4rem] font-normal leading-tight text-ink sm:text-[1.5rem]">
             <Link
               to={targetUrl}
-              aria-label={`View event documentation for ${event.title}`}
+              aria-label={`View event gallery for ${event.title}`}
               className="block max-w-full text-left text-inherit no-underline after:absolute after:inset-0 after:content-[''] focus-visible:outline-offset-4"
             >
               <span className="line-clamp-2">{event.title}</span>
@@ -107,7 +196,7 @@ export function PortfolioCard({ event, to, className }: PortfolioCardProps) {
 
         <span
           aria-hidden="true"
-          className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xs border border-border-light text-ink transition-colors duration-200 group-hover:border-navy group-hover:bg-navy group-hover:text-ivory"
+          className="mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xs border border-border-light text-ink transition-colors duration-200 group-hover:border-navy group-hover:bg-navy group-hover:text-ivory"
         >
           <ArrowUpRight className="h-4 w-4" strokeWidth={1.5} />
         </span>

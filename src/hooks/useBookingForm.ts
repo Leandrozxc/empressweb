@@ -38,7 +38,6 @@ export const bookingInquirySchema = z.object({
   eventName: z
     .string()
     .trim()
-    .min(2, 'Please enter the event name or occasion.')
     .max(160, 'Event name must be 160 characters or fewer.'),
   eventType: z.enum(EVENT_TYPE_TUPLE, {
     errorMap: () => ({ message: 'Please select an event type.' }),
@@ -124,6 +123,7 @@ export function useBookingForm(): {
       try {
         const sanitized: BookingInquiryInput = {
           ...data,
+          eventName: data.eventName?.trim() || `${data.eventType} Inquiry`,
           additionalRequirements: data.additionalRequirements?.trim() || undefined,
         };
         const submission = await submitBookingInquiry(sanitized);

@@ -86,13 +86,16 @@ export function HomePage() {
       {/* Act 02 — The Experience (Soft White) */}
       <ExperienceAct />
 
-      {/* Act 03 — The Prints (Linen Tint) */}
+      {/* Act 03 — What's Included (Midnight Navy — surfaced earlier for conversion clarity) */}
+      <StudioServicesAct />
+
+      {/* Act 04 — The Prints (Linen Tint) */}
       <PrintsAct
         items={FEATURED_SOFT_COPIES}
         onOpenSoftCopy={handleOpenSoftCopy}
       />
 
-      {/* Act 04 — The Memories (Soft White) */}
+      {/* Act 05 — The Memories (Soft White) */}
       <MemoriesAct
         events={displayedEvents}
         moreEvents={moreCuratedEvents}
@@ -101,10 +104,7 @@ export function HomePage() {
         reload={reload}
       />
 
-      {/* Act 05 — The Studio & Services (Midnight Navy) */}
-      <StudioServicesAct />
-
-      {/* Act 06 — The Invitation (Soft White) */}
+      {/* Act 06 — The Invitation (Linen Tint — clean contrast against dark Footer) */}
       <InvitationAct />
 
       <Lightbox

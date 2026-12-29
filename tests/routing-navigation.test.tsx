@@ -37,25 +37,29 @@ describe('Routing & Navigation', () => {
     expect(
       screen.getByRole('heading', { level: 1, name: /every moment,\s*worth keeping\./i }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /inquire now/i })).toHaveAttribute('href', '/book');
-    expect(screen.getByRole('link', { name: /view portfolio/i })).toHaveAttribute(
-      'href',
-      '/portfolio',
-    );
+    const bookLinks = screen.getAllByRole('link', { name: /check availability/i });
+    expect(bookLinks.length).toBeGreaterThanOrEqual(1);
+    bookLinks.forEach((link) => expect(link).toHaveAttribute('href', '/book'));
+    const portfolioLinks = screen.getAllByRole('link', { name: /view portfolio/i });
+    expect(portfolioLinks.length).toBeGreaterThanOrEqual(1);
+    portfolioLinks.forEach((link) => expect(link).toHaveAttribute('href', '/portfolio'));
 
-    const heroImg = screen.getByAltText(
-      /2×8 twin photobooth strip from a masquerade ball showing a smiling guest in a black asymmetric evening gown/i,
+    const showcase = screen.getByRole('region', {
+      name: /featured empress photobooth event and print showcase/i,
+    });
+    const heroScene = within(showcase).getByAltText(
+      /five formally dressed masquerade ball attendees laughing together/i,
     );
-    expect(heroImg).toHaveAttribute('loading', 'eager');
-    expect(heroImg).toHaveAttribute('fetchpriority', 'high');
+    expect(heroScene).toHaveAttribute('loading', 'eager');
+    expect(heroScene).toHaveAttribute('fetchpriority', 'high');
     expect(
-      screen.getByRole('link', { name: /view college of tourism masquerade ball/i }),
+      within(showcase).getByRole('link', { name: /view gallery/i }),
     ).toHaveAttribute('href', '/portfolio/uc-tourism-masquerade-ball');
 
     await waitFor(() => {
       expect(screen.getByText(/moments in/i)).toBeInTheDocument();
     });
-    expect(screen.getByText(/curated soft copies/i)).toBeInTheDocument();
+    expect(screen.getByText(/custom print archive/i)).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: /view 2×8 twin strip \(1×4\) from kff foundation 29th anniversary/i }),
     ).toBeInTheDocument();
@@ -67,13 +71,13 @@ describe('Routing & Navigation', () => {
     expect(
       await screen.findByRole(
         'heading',
-        { level: 1, name: /event\s*portfolio\./i },
+        { level: 1, name: /event\s*portfolio/i },
         { timeout: 5000 },
       ),
     ).toBeInTheDocument();
     await waitFor(() => {
-      expect(screen.getByText('Event Documentations')).toBeInTheDocument();
-      expect(screen.getByText('Curated Soft Copies')).toBeInTheDocument();
+      expect(screen.getByText('Event Galleries')).toBeInTheDocument();
+      expect(screen.getByText('Custom Print Archive')).toBeInTheDocument();
       expect(screen.getByText('10 Events')).toBeInTheDocument();
       expect(screen.getByText('18 Prints')).toBeInTheDocument();
     });
@@ -84,7 +88,7 @@ describe('Routing & Navigation', () => {
 
     const coverLink = await screen.findByRole(
       'link',
-      { name: /view event documentation for college of tourism masquerade ball/i },
+      { name: /view event gallery for college of tourism masquerade ball/i },
       { timeout: 5000 },
     );
     fireEvent.click(coverLink);
@@ -100,7 +104,7 @@ describe('Routing & Navigation', () => {
       ),
     ).toBeInTheDocument();
 
-    const backLinks = screen.getAllByRole('link', { name: /back to event documentations/i });
+    const backLinks = screen.getAllByRole('link', { name: /back to event galleries/i });
     fireEvent.click(backLinks[0]);
     await waitFor(() => {
       expect(window.location.pathname).toBe('/portfolio');
@@ -108,7 +112,7 @@ describe('Routing & Navigation', () => {
     expect(
       await screen.findByRole(
         'heading',
-        { level: 1, name: /event\s*portfolio\./i },
+        { level: 1, name: /event\s*portfolio/i },
         { timeout: 5000 },
       ),
     ).toBeInTheDocument();
@@ -120,12 +124,12 @@ describe('Routing & Navigation', () => {
     expect(
       await screen.findByRole(
         'heading',
-        { level: 1, name: /documentation\s*not found\./i },
+        { level: 1, name: /gallery not found/i },
         { timeout: 5000 },
       ),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('link', { name: /back to event documentations/i }),
+      screen.getByRole('link', { name: /back to event galleries/i }),
     ).toHaveAttribute('href', '/portfolio');
   });
 
@@ -137,14 +141,13 @@ describe('Routing & Navigation', () => {
         'heading',
         {
           level: 1,
-          name: /thoughtfully crafted\s*keepsakes\./i,
+          name: /everything included, zero guesswork\./i,
         },
         { timeout: 5000 },
       ),
     ).toBeInTheDocument();
-    expect(screen.getByText('1×4 Print Strip')).toBeInTheDocument();
-    expect(screen.getByText('2×8 Twin Sheet')).toBeInTheDocument();
-    expect(screen.getByText('4×6 Landscape Card')).toBeInTheDocument();
+    expect(screen.getByText(/2×8 twin sheet \(1×4 cut\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/4×6 landscape keepsake card/i)).toBeInTheDocument();
   });
 
   it('renders AboutPage on "/about"', async () => {
@@ -169,11 +172,11 @@ describe('Routing & Navigation', () => {
     expect(
       await screen.findByRole(
         'heading',
-        { level: 1, name: /reserve your\s*date\./i },
+        { level: 1, name: /reserve your\s*date/i },
         { timeout: 5000 },
       ),
     ).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /submit inquiry/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /check availability/i })).toBeInTheDocument();
   });
 
   it('redirects unknown routes "*" back to HomePage "/"', async () => {
@@ -211,7 +214,7 @@ describe('Routing & Navigation', () => {
         'heading',
         {
           level: 1,
-          name: /thoughtfully crafted\s*keepsakes\./i,
+          name: /everything included, zero guesswork\./i,
         },
         { timeout: 5000 },
       ),
@@ -354,7 +357,7 @@ describe('Routing & Navigation', () => {
     expect(
       screen.getByRole('heading', {
         level: 1,
-        name: /we hit an unexpected\s*interruption\./i,
+        name: /we hit an unexpected interruption\./i,
       }),
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /reload page/i })).toBeInTheDocument();
@@ -369,7 +372,7 @@ describe('Routing & Navigation', () => {
     expect(
       await screen.findByRole(
         'heading',
-        { level: 1, name: /reserve your\s*date\./i },
+        { level: 1, name: /reserve your\s*date/i },
         { timeout: 5000 },
       ),
     ).toBeInTheDocument();

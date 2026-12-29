@@ -10,7 +10,6 @@
     background-color: var(--color-navy);
     color: var(--color-ink);
     font-family: var(--font-sans);
-    scroll-behavior: smooth;
     scroll-padding-top: calc(var(--navbar-height) + 1rem);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -89,19 +88,31 @@
     background-color: rgba(216, 171, 49, 0.72);
   }
 
-  /* Respect user motion preferences: remove scroll & positional animations */
+  /* Respect user motion preferences: drop positional movement while preserving state feedback */
   @media (prefers-reduced-motion: reduce) {
     html {
       scroll-behavior: auto;
     }
 
-    *,
-    *::before,
-    *::after {
-      animation-duration: 0.01ms !important;
-      animation-iteration-count: 1 !important;
-      transition-duration: 0.01ms !important;
-      scroll-behavior: auto !important;
+    .empress-press,
+    .empress-press:active,
+    .empress-card-press,
+    .empress-card-press:active,
+    .empress-media-zoom,
+    .group:hover .empress-media-zoom,
+    .empress-arrow-nudge,
+    .group:hover .empress-arrow-nudge {
+      transform: none !important;
+      transition-property: background-color, border-color, color, opacity !important;
+      transition-duration: 180ms !important;
+    }
+
+    .animate-spin {
+      animation-duration: 1.5s !important;
+    }
+
+    .animate-pulse {
+      animation-duration: 2.5s !important;
     }
   }
 }
@@ -125,27 +136,52 @@
     font-variant-numeric: tabular-nums lining-nums;
   }
 
-  /* Tactile button/link press response (Emil design-eng principle) */
+  /* Asymmetric tactile button/control press (160ms press in, 100ms release snap) */
   .empress-press {
     transition:
-      transform var(--duration-press) var(--ease-out),
+      transform 100ms var(--ease-out),
       background-color var(--duration-ui) var(--ease-out),
       border-color var(--duration-ui) var(--ease-out),
-      color var(--duration-ui) var(--ease-out);
+      color var(--duration-ui) var(--ease-out),
+      opacity var(--duration-ui) var(--ease-out);
   }
 
   .empress-press:active {
     transform: scale(0.97);
+    transition-duration: 160ms, var(--duration-ui), var(--duration-ui), var(--duration-ui), var(--duration-ui);
   }
 
-  /* Editorial image hover lift — only on true pointer devices */
+  /* Subtle tactile press for interactive gallery cards */
+  .empress-card-press {
+    transition:
+      transform 100ms var(--ease-out),
+      border-color var(--duration-ui) var(--ease-out);
+  }
+
+  .empress-card-press:active {
+    transform: scale(0.985);
+    transition-duration: 160ms, var(--duration-ui);
+  }
+
+  /* Editorial image hover lift — only on true fine-pointer devices */
   .empress-media-zoom {
-    transition: transform 420ms var(--ease-editorial);
+    transition: transform 260ms var(--ease-out);
   }
 
   @media (hover: hover) and (pointer: fine) {
     .group:hover .empress-media-zoom {
       transform: scale(1.03);
+    }
+  }
+
+  /* Subtle directional arrow nudge — only on true fine-pointer devices */
+  .empress-arrow-nudge {
+    transition: transform 180ms var(--ease-out);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .group:hover .empress-arrow-nudge {
+      transform: translateX(3px);
     }
   }
 

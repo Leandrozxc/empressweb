@@ -65,7 +65,7 @@ export function EventDocumentationPage() {
   useEffect(() => {
     document.title = event
       ? `${event.title} — EMPress and Co.`
-      : 'Event Documentation — EMPress and Co.';
+      : 'Event Gallery — EMPress and Co.';
   }, [event]);
 
   const orderedPhotos = useMemo(() => {
@@ -111,7 +111,7 @@ export function EventDocumentationPage() {
         </section>
 
         <section
-          aria-label="Loading event documentation"
+          aria-label="Loading event gallery"
           aria-busy="true"
           className="section-py-md bg-ivory text-ink"
         >
@@ -146,7 +146,7 @@ export function EventDocumentationPage() {
               />
               <div>
                 <p className="font-sans text-eyebrow font-medium uppercase text-gold-ink">
-                  Event Documentation
+                  Event Gallery
                 </p>
                 <h1 className="mt-2 font-serif text-3xl font-normal text-ink">
                   Unable to load gallery
@@ -174,7 +174,7 @@ export function EventDocumentationPage() {
                       strokeWidth={1.5}
                       aria-hidden="true"
                     />
-                    Back to Event Documentations
+                    Back to Event Galleries
                   </Button>
                 </div>
               </div>
@@ -190,10 +190,10 @@ export function EventDocumentationPage() {
       <section className="section-py-lg bg-ivory text-ink">
         <Container size="narrow" className="text-center">
           <p className="font-sans text-eyebrow font-medium uppercase text-gold-ink">
-            Event Documentation
+            Event Gallery
           </p>
           <h1 className="mt-4 font-serif text-h1 font-normal text-ink">
-            Documentation <em className="italic">not found.</em>
+            Gallery Not Found
           </h1>
           <p className="mx-auto mt-4 max-w-[48ch] font-sans text-lead text-ink-secondary">
             The event gallery you requested could not be found or has not been
@@ -206,10 +206,10 @@ export function EventDocumentationPage() {
                 strokeWidth={1.5}
                 aria-hidden="true"
               />
-              Back to Event Documentations
+              Back to Event Galleries
             </Button>
             <Button to="/book" variant="primary" size="md">
-              Book Your Event
+              Check Availability
             </Button>
           </div>
         </Container>
@@ -231,14 +231,14 @@ export function EventDocumentationPage() {
         <Container size="wide">
           <Link
             to={backToPortfolioUrl}
-            className="group inline-flex items-center gap-2 font-sans text-xs font-medium uppercase tracking-[0.14em] text-ink-on-dark-muted no-underline underline-offset-4 transition-colors duration-200 hover:text-gold hover:underline"
+            className="group inline-flex min-h-11 items-center gap-2 py-2 font-sans text-xs font-medium uppercase tracking-[0.14em] text-ink-on-dark-muted no-underline underline-offset-4 transition-colors duration-200 hover:text-gold hover:underline sm:min-h-9"
           >
             <ArrowLeft
               className="h-4 w-4 transition-transform duration-200 group-hover:-translate-x-0.5"
               strokeWidth={1.5}
               aria-hidden="true"
             />
-            Back to Event Documentations
+            Back to Event Galleries
           </Link>
 
           <p className="eyebrow-rule editorial-nums mt-7 font-sans text-eyebrow font-medium uppercase text-gold">
@@ -282,8 +282,8 @@ export function EventDocumentationPage() {
                     type="button"
                     onClick={() => setLightboxIndex(index)}
                     aria-label={`Open photo ${index + 1} of ${photoCount}: ${photo.altText || event.title}`}
-                    className={`group relative block ${aspectClass} w-full cursor-pointer overflow-hidden rounded-xs border border-border-light bg-navy text-left focus-visible:outline-offset-4 ${
-                      isPortrait ? 'p-3' : ''
+                    className={`group empress-card-press relative block ${aspectClass} w-full cursor-pointer overflow-hidden rounded-xs border border-border-light text-left focus-visible:outline-offset-4 ${
+                      isPortrait ? 'bg-ivory-alt p-3' : 'bg-navy'
                     }`}
                   >
                     <GalleryImage
@@ -318,10 +318,10 @@ export function EventDocumentationPage() {
                 strokeWidth={1.5}
                 aria-hidden="true"
               />
-              Back to Event Documentations
+              Back to Event Galleries
             </Button>
             <Button to="/book" variant="primary" size="md">
-              Book Your Event
+              Check Availability
             </Button>
           </div>
         </Container>

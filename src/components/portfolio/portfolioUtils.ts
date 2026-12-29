@@ -38,6 +38,8 @@ export function buildLightboxItems(events: PortfolioEvent[]): {
           eventTitle: event.title,
           category: event.category,
           eventDate: event.eventDate,
+          width: photo.width ?? undefined,
+          height: photo.height ?? undefined,
         });
       }
     } else if (event.coverImageUrl) {
@@ -73,6 +75,8 @@ export function buildSoftCopyLightboxItems(softCopies: CuratedSoftCopyItem[]): {
       eventTitle: item.eventTitle,
       category: `${item.category} · ${item.printFormat}`,
       eventDate: null,
+      width: item.width,
+      height: item.height,
     };
   });
 

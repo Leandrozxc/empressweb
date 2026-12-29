@@ -60,11 +60,11 @@ export function BrandLogo({
         <img
           src={primaryLogoLight}
           alt="EMPress and Co."
-          className="h-9 w-auto max-w-[200px] object-contain sm:h-10"
+          className="h-8 w-auto max-w-[144px] object-contain sm:h-10 sm:max-w-[200px]"
           decoding="async"
         />
         {showSubtext ? (
-          <span className="hidden border-l border-border-dark-gold pl-3 font-sans text-[10px] font-medium uppercase tracking-[0.26em] text-gold-muted sm:inline-block">
+          <span className="hidden border-l border-border-dark-gold pl-3 font-sans text-xs font-medium uppercase tracking-[0.18em] text-gold-muted sm:inline-block">
             Cebu
           </span>
         ) : null}
@@ -82,7 +82,7 @@ export function BrandLogo({
           decoding="async"
         />
         {showSubtext ? (
-          <span className="hidden border-l border-border-light-strong pl-3 font-sans text-[10px] font-medium uppercase tracking-[0.26em] text-gold-ink sm:inline-block">
+          <span className="hidden border-l border-border-light-strong pl-3 font-sans text-xs font-medium uppercase tracking-[0.18em] text-gold-ink sm:inline-block">
             Cebu
           </span>
         ) : null}
@@ -101,7 +101,7 @@ export function BrandLogo({
         </span>
       </span>
       {showSubtext ? (
-        <span className="mt-1.5 font-sans text-[9.5px] font-medium uppercase tracking-[0.3em] text-gold-ink">
+        <span className="mt-1.5 font-sans text-xs font-medium uppercase tracking-[0.16em] text-gold-ink">
           Cebu &middot; Photobooth Studio
         </span>
       ) : null}

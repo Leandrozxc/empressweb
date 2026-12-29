@@ -17,13 +17,13 @@ const COMMITMENTS = [
     number: '02',
     title: 'Unlimited Start-to-End Coverage',
     description:
-      'Service runs from the start to the end of your event with unlimited photos taken throughout—paired with organized setup and a limited selection of props available upon request.',
+      'Service runs from the start to the end of your event with unlimited photos taken throughout—paired with studio lighting, draped backdrops, and optional limited props upon request.',
   },
   {
     number: '03',
     title: 'Custom Designs & QR Keepsakes',
     description:
-      'Send your required design elements and our team sends the draft when ready for adjustments while time permits. Every package includes QR access for soft copies and timelapses.',
+      'Send your required design elements and our team shares your draft ahead of event day with complimentary layout revisions. Every package includes QR access for soft copies and timelapses.',
   },
 ] as const;
 
@@ -48,7 +48,7 @@ export function AboutPage() {
             Our Story
           </p>
           <h1 className="mt-4 font-serif text-h1 font-normal text-ink-on-dark">
-            Minimalist by design, <em className="italic">memorable by print.</em>
+            Minimalist by design, memorable by print.
           </h1>
         </Container>
       </section>
@@ -67,19 +67,17 @@ export function AboutPage() {
                 plans to expand into additional offerings as we grow.
               </p>
               <p>
-                Through EMPress Photobooth, we deliver unlimited start-to-end
-                event coverage with default 2×8 twin sheets (cut into two 1×4
-                strips), 4×6 landscape cards, borderless strips, and
-                custom-requested formats. Every package includes instant QR
-                access to digital soft copies and session timelapses, and a
-                limited selection of props can be requested upon appointment.
+                Through EMPress Photobooth, we pair Canon DSLR optics, studio
+                LED lighting, and draped fabric backdrops with unlimited
+                start-to-end coverage. Default prints are 2×8 twin sheets (cut
+                into two 1×4 strips), alongside 4×6 landscape cards, borderless
+                strips, and custom-requested formats.
               </p>
               <p>
-                Every booking begins with a direct conversation—either through
-                our inquiry form or via social media—so our team can collect
-                your required design elements, send your strip draft when ready,
-                and accommodate adjustments while there is still time before
-                your event.
+                Every booking begins with a direct conversation—through our
+                inquiry form or via social media—so our team can collect your
+                required design elements, send your strip draft ahead of your
+                event, and complete complimentary layout revisions.
               </p>
             </div>
           </Reveal>
@@ -95,11 +93,7 @@ export function AboutPage() {
           <Reveal>
             <SectionHeading
               eyebrow="Our Commitments"
-              title={
-                <>
-                  How we <em className="italic">show up.</em>
-                </>
-              }
+              title="How we show up."
               theme="dark"
             />
           </Reveal>
@@ -108,14 +102,14 @@ export function AboutPage() {
             {COMMITMENTS.map((item, index) => (
               <Reveal
                 key={item.number}
-                delay={index * 0.06}
+                delay={index * 0.05}
                 className={`py-9 md:py-10 ${
                   index > 0
                     ? 'border-t border-border-dark md:border-l md:border-t-0 md:pl-8 lg:pl-10'
                     : ''
                 } ${index < COMMITMENTS.length - 1 ? 'md:pr-8 lg:pr-10' : ''}`}
               >
-                <span className="editorial-nums font-sans text-xs font-medium tracking-[0.2em] text-gold-muted">
+                <span className="editorial-nums font-sans text-xs font-medium tracking-[0.18em] text-gold-muted">
                   {item.number}
                 </span>
                 <h3 className="mt-5 font-serif text-h3 font-normal text-ink-on-dark">
@@ -137,17 +131,13 @@ export function AboutPage() {
             <Reveal className="lg:col-span-5">
               <SectionHeading
                 eyebrow="Gatherings We Serve"
-                title={
-                  <>
-                    Adaptable across <em className="italic">occasions.</em>
-                  </>
-                }
+                title="Adaptable across occasions."
                 description="From intimate family milestones to campus-wide programs across Cebu."
                 theme="light"
               />
             </Reveal>
 
-            <Reveal delay={0.06} className="lg:col-span-7">
+            <Reveal delay={0.05} className="lg:col-span-7">
               <ul className="border-t border-border-light-strong">
                 {PORTFOLIO_CATEGORIES.map((category, index) => (
                   <li
@@ -157,7 +147,7 @@ export function AboutPage() {
                     <span className="font-serif text-2xl font-normal text-ink">
                       {category}
                     </span>
-                    <span className="editorial-nums font-sans text-xs tracking-[0.18em] text-gold-ink">
+                    <span className="editorial-nums font-sans text-xs tracking-[0.16em] text-gold-ink">
                       {String(index + 1).padStart(2, '0')}
                     </span>
                   </li>
@@ -168,26 +158,19 @@ export function AboutPage() {
         </Container>
       </section>
 
-      {/* Closing CTA */}
-      <section
-        data-surface="dark"
-        className="section-py-md bg-navy-royal text-ink-on-dark"
-      >
+      {/* Closing CTA band (Linen Tint contrasting cleanly against dark Footer) */}
+      <section className="section-py-md bg-ivory-alt text-ink">
         <Container size="narrow" className="text-center">
           <Reveal>
             <SectionHeading
               eyebrow="Start a Conversation"
-              title={
-                <>
-                  Let&rsquo;s plan your <em className="italic">event setup.</em>
-                </>
-              }
-              theme="dark"
+              title="Let's plan your event setup."
+              theme="light"
               align="center"
             />
             <div className="mt-8">
               <Button to="/book" variant="primary" size="lg">
-                Send an Inquiry
+                Check Availability
                 <ArrowRight className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
               </Button>
             </div>

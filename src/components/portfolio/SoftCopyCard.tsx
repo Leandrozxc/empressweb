@@ -13,10 +13,10 @@ export function SoftCopyCard({ item, onOpen, className }: SoftCopyCardProps) {
   const isLandscape = item.orientation === 'landscape';
 
   return (
-    <article className={cn('group relative flex flex-col', className)}>
+    <article className={cn('group empress-card-press relative flex flex-col', className)}>
       <div
         className={cn(
-          'relative w-full overflow-hidden rounded-xs border border-border-light bg-ivory',
+          'relative w-full overflow-hidden rounded-xs border border-border-light bg-ivory p-2 shadow-[0_6px_18px_-10px_rgba(3,29,62,0.18)]',
           isLandscape ? 'aspect-[3/2]' : 'aspect-[2/3]',
         )}
       >
@@ -40,7 +40,7 @@ export function SoftCopyCard({ item, onOpen, className }: SoftCopyCardProps) {
       </div>
 
       <div className="mt-3.5 border-t border-border-light pt-3 text-left">
-        <p className="editorial-nums flex flex-wrap items-center gap-x-2 gap-y-0.5 font-sans text-[11px] font-medium uppercase tracking-[0.18em] text-gold-ink">
+        <p className="editorial-nums flex flex-wrap items-center gap-x-2 gap-y-0.5 font-sans text-xs font-medium uppercase tracking-[0.12em] text-gold-ink">
           <span>{item.printFormat}</span>
           <span aria-hidden="true" className="text-border-light-strong">
             &middot;

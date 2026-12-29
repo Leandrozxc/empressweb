@@ -1,100 +1,87 @@
 import { useEffect } from 'react';
-import { ArrowRight, Check } from 'lucide-react';
-import type { PrintFormat, ServiceAddon, ServiceOffering } from '@/types';
+import { ArrowRight, Check, MapPin, PlugZap, Sun, Clock } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Container } from '@/components/ui/Container';
 import { Reveal } from '@/components/ui/Reveal';
 import { SectionHeading } from '@/components/ui/SectionHeading';
-import { PrintStripDiagram } from '@/components/services/PrintStripDiagram';
+import { GalleryImage } from '@/components/portfolio/GalleryImage';
 
-const PRINT_FORMATS: ReadonlyArray<PrintFormat & { diagram: '1x4' | '2x8' | '4x6' }> = [
+const INCLUDED_FEATURES = [
   {
-    id: '1x4',
-    label: '1×4 Print Strip',
-    dimensions: '1×4 VERTICAL CUT STRIP',
+    title: 'Unlimited Start-to-End Coverage',
     description:
-      'A sleek single vertical strip—produced by cutting a 2×8 twin sheet into two keepsakes—tailored for minimalist event favors.',
-    notes: 'Borderless options and custom header/footer layouts available.',
-    diagram: '1x4',
+      'Service runs from the start to the end of your event with unlimited photos—no rigid 2-hour cutoff.',
   },
   {
-    id: '2x8',
-    label: '2×8 Twin Sheet',
-    dimensions: '2×8 CUT TO TWO 1×4 STRIPS',
+    title: 'Canon DSLR & Studio LED Lighting',
     description:
-      'Our default photobooth print sheet designed for effortless sharing: one 2×8 sheet cleanly cut into two matching 1×4 strips.',
-    notes: 'Custom layout typography aligned to your occasion; other sizes available upon request.',
-    diagram: '2x8',
+      'Crisp optical detail and flattering diffused lighting rather than dim webcam booths.',
   },
   {
-    id: '4x6',
-    label: '4×6 Landscape Card',
-    dimensions: '4×6 HORIZONTAL FORMAT',
+    title: 'Draped Fabric & Sequin Backdrops',
     description:
-      'A generous horizontal keepsake card ideal for group portraits, milestone debuts, and custom collage layouts.',
-    notes: 'Custom event designs and adjustments available before event day.',
-    diagram: '4x6',
+      'Composed neutral cream, navy, or sequin backdrops that blend cleanly into formal venues.',
   },
-];
+  {
+    title: 'Free Custom Strip Design & Revisions',
+    description:
+      'Send your required design elements; we send your draft ahead of event day with complimentary layout revisions.',
+  },
+  {
+    title: 'Guided Shot Selection & Sleeves',
+    description:
+      'Guests pick their favorite shots right beside the booth, printed and tucked into clear protective sleeves.',
+  },
+  {
+    title: 'Instant QR Soft Copies & Timelapse',
+    description:
+      'Included in every booking so guests scan once to save digital photos and their session timelapse video.',
+  },
+] as const;
 
-const VERIFIED_OFFERINGS: readonly ServiceOffering[] = [
+const EVENT_SCENARIOS = [
   {
-    id: 'print-strips',
-    title: 'Unlimited Start-to-End Photobooth Coverage',
-    summary:
-      'Service runs from the start to the end of your event with unlimited photos—defaulting to 2×8 sheets cut into 1×4 strips, 4×6 landscape cards, or borderless/custom-requested formats.',
-    details: [
-      'Service lasts from the start to the end of your event',
-      'Unlimited photos taken throughout your gathering',
-      'Default 2×8 (cut to 1×4) strips & 4×6 landscape cards, plus custom requests',
-    ],
-    rateLabel: 'Available upon inquiry',
-    isVerified: true,
+    title: 'Milestones & Birthdays',
+    typeParam: 'Birthdays',
+    description:
+      '18th debuts, landmark birthdays, and intimate family celebrations with custom floral or editorial strip frames.',
   },
   {
-    id: 'qr-timelapse',
-    title: 'QR Timelapse & Soft Copies Included',
-    summary:
-      'Included in every package: guests scan a QR code right after their session to save both their digital soft copies and session timelapse immediately.',
-    details: [
-      'Included in every EMPress Photobooth package',
-      'Direct QR-based download workflow for guests',
-      'Digital soft copies and session timelapse video access',
-    ],
-    rateLabel: 'Available upon inquiry',
-    isVerified: true,
+    title: 'University Galas & Org Nights',
+    typeParam: 'University Events',
+    description:
+      'High-volume masquerade balls, acquaintance parties, and campus festivals engineered for smooth group pacing.',
   },
   {
-    id: 'custom-frames',
-    title: 'Custom Strip Design & Adjustments',
-    summary:
-      'Send the required elements for your event strip and our team creates the design for you—sending the draft once ready and welcoming adjustments while there is still time.',
-    details: [
-      'Coordinated around your event title, date, palette, or organization mark',
-      'Share your required design elements after booking',
-      'Revisions accommodated before event day while time permits',
-    ],
-    rateLabel: 'Available upon inquiry',
-    isVerified: true,
+    title: 'Corporate & Private Gatherings',
+    typeParam: 'Corporate Events',
+    description:
+      'Anniversaries, alumni homecomings, and branded company events featuring cohesive organization framing.',
   },
-];
+] as const;
 
-const ADDONS: readonly ServiceAddon[] = [
+const SETUP_REQUIREMENTS = [
   {
-    id: 'limited-props',
-    title: 'Curated Props (Limited Selection)',
-    description:
-      'We keep a limited collection of fun props for guests who want them. Let us know when booking your appointment if you would like props prepared.',
-    availabilityNote: 'Limited supply — request upon appointment',
+    icon: MapPin,
+    label: 'Floor Space',
+    value: 'Approx. 2.5m × 2.5m level area beside your guest flow.',
   },
   {
-    id: 'bespoke-formats',
-    title: 'Custom Formats & Bespoke Layouts',
-    description:
-      'Need something beyond our default 2×8 (1×4 cut) strips or 4×6 landscape cards? Tell us your preferred layout, borderless style, or organization branding.',
-    availabilityNote: 'Share requirements during inquiry',
+    icon: PlugZap,
+    label: 'Power Supply',
+    value: 'One dedicated 220V outlet near the booth setup.',
   },
-];
+  {
+    icon: Sun,
+    label: 'Outdoor Events',
+    value: 'Covered tent or shaded shelter to protect lighting and printing gear.',
+  },
+  {
+    icon: Clock,
+    label: 'Setup Lead Time',
+    value: 'Our team arrives early to set up and test lighting before event start.',
+  },
+] as const;
 
 export function ServicesPage() {
   useEffect(() => {
@@ -114,135 +101,177 @@ export function ServicesPage() {
       >
         <Container size="wide">
           <p className="eyebrow-rule font-sans text-eyebrow font-medium uppercase text-gold">
-            Offerings &amp; Prints
+            Services &amp; Print Formats
           </p>
           <h1 className="mt-4 font-serif text-h1 font-normal text-ink-on-dark">
-            Thoughtfully crafted <em className="italic">keepsakes.</em>
+            Everything included, zero guesswork.
           </h1>
           <p className="mt-4 max-w-[58ch] font-sans text-lead text-ink-on-dark-muted">
-            Offered through EMPress Photobooth under EMPress and Co.—unlimited
-            start-to-end event coverage, default 2×8 (1×4 cut) and 4×6 print
-            formats, QR timelapse and soft copies in every package, and custom
-            strip designs quoted personally in Cebu.
+            Unlimited start-to-end photobooth coverage, custom-designed print
+            strips, and instant QR soft copies and timelapses—custom-quoted for
+            your venue and guest count in Cebu.
           </p>
         </Container>
       </section>
 
-      {/* Print Formats Showcase (Soft White) */}
+      {/* Section 1: Included in Every Booking (Soft White) */}
       <section className="section-py-md border-b border-border-light bg-ivory text-ink">
         <Container size="default">
           <Reveal>
             <SectionHeading
-              eyebrow="Print Formats"
-              title={
-                <>
-                  Signature strip <em className="italic">proportions.</em>
-                </>
-              }
-              description="Geometric proportions illustrating our default physical print formats. Borderless strips and other custom sizes can also be requested."
+              eyebrow="Baseline Package"
+              title="Included in every booking."
+              description="No hidden fees for QR downloads, timelapse videos, or custom layout design—every core feature ships standard."
               theme="light"
             />
           </Reveal>
 
-          <div className="mt-12 grid gap-8 md:grid-cols-3 lg:gap-10">
-            {PRINT_FORMATS.map((format, index) => (
-              <Reveal key={format.id} delay={index * 0.06}>
-                <article className="flex h-full flex-col rounded-xs border border-border-light bg-ivory-alt p-7 sm:p-9">
-                  <div className="flex min-h-[240px] items-center justify-center rounded-xs border border-border-light bg-ivory py-8">
-                    <PrintStripDiagram format={format.diagram} theme="light" />
-                  </div>
-
-                  <div className="mt-7 flex flex-1 flex-col">
-                    <p className="editorial-nums font-sans text-[11px] font-medium uppercase tracking-[0.2em] text-gold-ink">
-                      {format.dimensions}
-                    </p>
-                    <h3 className="mt-2 font-serif text-h3 font-normal text-ink">
-                      {format.label}
-                    </h3>
-                    <p className="mt-3 font-sans text-sm leading-relaxed text-ink-secondary">
-                      {format.description}
-                    </p>
-                    {format.notes ? (
-                      <p className="mt-3 font-sans text-xs text-ink-muted">
-                        {format.notes}
-                      </p>
-                    ) : null}
-
-                    <div className="mt-6 flex items-center justify-between border-t border-border-light pt-4">
-                      <span className="font-sans text-xs uppercase tracking-[0.14em] text-ink-muted">
-                        Rate
-                      </span>
-                      <span className="font-serif text-base italic text-ink">
-                        Available upon inquiry
-                      </span>
-                    </div>
-                  </div>
-                </article>
-              </Reveal>
-            ))}
-          </div>
-        </Container>
-      </section>
-
-      {/* Hairline-divided Core Offerings (Linen Tint) */}
-      <section className="section-py-md border-b border-border-light bg-ivory-alt text-ink">
-        <Container size="default">
-          <Reveal>
-            <SectionHeading
-              eyebrow="Core Services"
-              title={
-                <>
-                  Every detail, <em className="italic">considered.</em>
-                </>
-              }
-              theme="light"
-            />
-          </Reveal>
-
-          <div className="mt-12 border-t border-border-light-strong">
-            {VERIFIED_OFFERINGS.map((offering, index) => (
-              <Reveal key={offering.id} delay={index * 0.05}>
-                <div className="grid gap-6 border-b border-border-light py-9 md:grid-cols-12 md:gap-10 md:py-11">
-                  <div className="md:col-span-5">
-                    <span className="editorial-nums font-sans text-xs font-medium tracking-[0.2em] text-gold-ink">
-                      {String(index + 1).padStart(2, '0')}
-                    </span>
-                    <h3 className="mt-2 font-serif text-h3 font-normal text-ink">
-                      {offering.title}
-                    </h3>
-                    <p className="mt-3 font-serif text-base italic text-gold-ink">
-                      {offering.rateLabel}
-                    </p>
-                  </div>
-
-                  <div className="md:col-span-7">
-                    <p className="max-w-[56ch] font-sans text-base leading-relaxed text-ink-secondary">
-                      {offering.summary}
-                    </p>
-                    <ul className="mt-5 flex flex-col gap-2.5">
-                      {offering.details.map((detail) => (
-                        <li
-                          key={detail}
-                          className="flex items-start gap-2.5 font-sans text-sm text-ink-secondary"
-                        >
-                          <Check
-                            className="mt-0.5 h-4 w-4 shrink-0 text-gold-ink"
-                            strokeWidth={1.75}
-                            aria-hidden="true"
-                          />
-                          <span>{detail}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
+          <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8">
+            {INCLUDED_FEATURES.map((feature, index) => (
+              <Reveal key={feature.title} delay={Math.min(index * 0.04, 0.16)}>
+                <div className="flex h-full flex-col rounded-xs border border-border-light bg-ivory-alt p-6">
+                  <Check
+                    className="h-5 w-5 shrink-0 text-gold-ink"
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                  />
+                  <h3 className="mt-4 font-serif text-2xl font-normal text-ink">
+                    {feature.title}
+                  </h3>
+                  <p className="mt-2 font-sans text-sm leading-relaxed text-ink-secondary">
+                    {feature.description}
+                  </p>
                 </div>
               </Reveal>
             ))}
           </div>
+
+          <div className="mt-10 flex flex-col items-start justify-between gap-4 rounded-xs border border-border-light-strong bg-ivory-alt px-6 py-5 sm:flex-row sm:items-center sm:px-8">
+            <div>
+              <p className="font-serif text-xl font-normal text-ink">
+                Custom-quoted by guest count &amp; Cebu venue.
+              </p>
+              <p className="mt-1 font-sans text-xs text-ink-secondary">
+                No online payment required &middot; Personal reply within 24 hours.
+              </p>
+            </div>
+            <Button to="/book" variant="primary" size="md">
+              Check Availability
+              <ArrowRight className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+            </Button>
+          </div>
         </Container>
       </section>
 
-      {/* Add-ons band (Midnight Navy) */}
+      {/* Section 2: Real Print Format Specimens (Linen Tint) */}
+      <section className="section-py-md border-b border-border-light bg-ivory-alt text-ink">
+        <Container size="default">
+          <Reveal>
+            <SectionHeading
+              eyebrow="Print Formats"
+              title="Real keepsake specimens."
+              description="Our default formats—plus borderless strips and custom sizes available upon request."
+              theme="light"
+            />
+          </Reveal>
+
+          <div className="mt-12 grid gap-8 md:grid-cols-2 lg:gap-10">
+            {/* 2×8 Twin Sheet -> Two 1×4 Cut Strips */}
+            <Reveal>
+              <article className="flex h-full flex-col rounded-xs border border-border-light bg-ivory p-6 sm:p-8">
+                <div className="flex min-h-[280px] items-center justify-center gap-5 rounded-xs border border-border-light bg-ivory-alt p-6">
+                  <div className="h-[240px] overflow-hidden rounded-xs border border-border-light-strong bg-ivory p-1 shadow-[0_12px_28px_-10px_rgba(3,29,62,0.22)]">
+                    <div className="aspect-[1/3] h-full overflow-hidden">
+                      <GalleryImage
+                        src="/gallery/soft-copies/uc-tourism-navy-gala-solo-hero.webp"
+                        alt="Single cut 1×4 photobooth strip from College of Tourism Masquerade Ball."
+                        width={933}
+                        height={1400}
+                        loading="lazy"
+                        decoding="async"
+                        className="h-full w-[200%] max-w-none object-cover object-left"
+                        fallbackAspectClassName="aspect-[1/3]"
+                        fallbackLabel="1×4 Cut Strip"
+                      />
+                    </div>
+                  </div>
+                  <div className="h-[240px] overflow-hidden rounded-xs border border-border-light bg-ivory p-1 shadow-[0_10px_24px_-10px_rgba(3,29,62,0.18)]">
+                    <GalleryImage
+                      src="/gallery/soft-copies/uc-tourism-navy-gala-solo-hero.webp"
+                      alt="Full 2×8 twin sheet containing two identical 1×4 strips before cutting."
+                      width={933}
+                      height={1400}
+                      loading="lazy"
+                      decoding="async"
+                      className="h-full w-auto object-contain"
+                      fallbackAspectClassName="aspect-[2/3]"
+                      fallbackLabel="2×8 Twin Sheet"
+                    />
+                  </div>
+                </div>
+
+                <div className="mt-6 flex flex-1 flex-col">
+                  <p className="editorial-nums font-sans text-xs font-medium uppercase tracking-[0.16em] text-gold-ink">
+                    Default Format &middot; 2&times;8 Cut to Two 1&times;4 Strips
+                  </p>
+                  <h3 className="mt-2 font-serif text-h3 font-normal text-ink">
+                    2&times;8 Twin Sheet (1&times;4 Cut)
+                  </h3>
+                  <p className="mt-3 font-sans text-sm leading-relaxed text-ink-secondary">
+                    Every session prints a crisp 2&times;8 twin sheet, neatly
+                    cut down the center into two matching 1&times;4 keepsake
+                    strips—ideal for sharing with friends or slipping into a
+                    protective sleeve.
+                  </p>
+                  <p className="mt-3 font-sans text-xs text-ink-muted">
+                    Borderless styles and custom event typography available.
+                  </p>
+                </div>
+              </article>
+            </Reveal>
+
+            {/* 4×6 Landscape Card */}
+            <Reveal delay={0.06}>
+              <article className="flex h-full flex-col rounded-xs border border-border-light bg-ivory p-6 sm:p-8">
+                <div className="flex min-h-[280px] items-center justify-center rounded-xs border border-border-light bg-ivory-alt p-6">
+                  <div className="aspect-[3/2] w-full max-w-[340px] overflow-hidden rounded-xs border border-border-light-strong bg-ivory p-1.5 shadow-[0_14px_30px_-10px_rgba(3,29,62,0.22)]">
+                    <GalleryImage
+                      src="/gallery/soft-copies/debut-shanen-fairy-feature-card.webp"
+                      alt="Horizontal 4×6 landscape keepsake card featuring custom debut layout and four portraits."
+                      width={1400}
+                      height={933}
+                      loading="lazy"
+                      decoding="async"
+                      className="h-full w-full object-cover"
+                      fallbackAspectClassName="aspect-[3/2]"
+                      fallbackLabel="4×6 Landscape Card"
+                    />
+                  </div>
+                </div>
+
+                <div className="mt-6 flex flex-1 flex-col">
+                  <p className="editorial-nums font-sans text-xs font-medium uppercase tracking-[0.16em] text-gold-ink">
+                    Horizontal Format &middot; 4&times;6 Card
+                  </p>
+                  <h3 className="mt-2 font-serif text-h3 font-normal text-ink">
+                    4&times;6 Landscape Keepsake Card
+                  </h3>
+                  <p className="mt-3 font-sans text-sm leading-relaxed text-ink-secondary">
+                    A generous horizontal print designed for group portraits,
+                    18th debuts, and custom collage frames that showcase event
+                    artwork alongside studio shots.
+                  </p>
+                  <p className="mt-3 font-sans text-xs text-ink-muted">
+                    Need another custom size or layout? Mention it in your inquiry.
+                  </p>
+                </div>
+              </article>
+            </Reveal>
+          </div>
+        </Container>
+      </section>
+
+      {/* Section 3: Event Scenarios & Optional Props (Midnight Navy) */}
       <section
         data-surface="dark"
         className="section-py-md border-b border-border-dark-gold bg-navy text-ink-on-dark"
@@ -250,54 +279,102 @@ export function ServicesPage() {
         <Container size="default">
           <Reveal>
             <SectionHeading
-              eyebrow="Customizations"
-              title={
-                <>
-                  Tailored to your <em className="italic">occasion.</em>
-                </>
-              }
+              eyebrow="Tailored by Occasion"
+              title="Built around your event."
+              description="Curated props are also available in limited selection—just request them when booking your appointment."
               theme="dark"
             />
           </Reveal>
 
-          <div className="mt-12 grid gap-8 md:grid-cols-2 md:gap-12">
-            {ADDONS.map((addon, index) => (
-              <Reveal key={addon.id} delay={index * 0.06}>
-                <div className="border-t border-border-dark-gold pt-6">
-                  <h3 className="font-serif text-h3 font-normal text-ink-on-dark">
-                    {addon.title}
-                  </h3>
-                  <p className="mt-3 font-sans text-sm leading-relaxed text-ink-on-dark-muted">
-                    {addon.description}
-                  </p>
-                  <p className="mt-4 font-sans text-[11px] font-medium uppercase tracking-[0.18em] text-gold-muted">
-                    {addon.availabilityNote}
-                  </p>
+          <div className="mt-12 grid gap-8 md:grid-cols-3 md:gap-10">
+            {EVENT_SCENARIOS.map((scenario, index) => (
+              <Reveal key={scenario.title} delay={index * 0.05}>
+                <div className="flex h-full flex-col justify-between border-t border-border-dark-gold pt-6">
+                  <div>
+                    <h3 className="font-serif text-h3 font-normal text-ink-on-dark">
+                      {scenario.title}
+                    </h3>
+                    <p className="mt-3 font-sans text-sm leading-relaxed text-ink-on-dark-muted">
+                      {scenario.description}
+                    </p>
+                  </div>
+                  <Button
+                    to={`/book?type=${encodeURIComponent(scenario.typeParam)}`}
+                    variant="outline-light"
+                    size="sm"
+                    className="mt-6 self-start"
+                  >
+                    Check Availability
+                  </Button>
                 </div>
               </Reveal>
             ))}
           </div>
+
+          <div className="mt-10 border-t border-border-dark pt-6">
+            <p className="font-sans text-sm text-ink-on-dark-muted">
+              <strong className="font-medium text-gold">Curated Props (Limited Selection):</strong>{' '}
+              Novelty glasses, wigs, and themed accents can be prepared upon request when you book your appointment.
+            </p>
+          </div>
         </Container>
       </section>
 
-      {/* Inquiry-first booking note + CTA */}
-      <section className="section-py-md bg-ivory text-ink">
+      {/* Section 4: Venue & Setup Requirements (Soft White) */}
+      <section className="section-py-md border-b border-border-light bg-ivory text-ink">
+        <Container size="default">
+          <Reveal>
+            <SectionHeading
+              eyebrow="Logistics"
+              title="Venue & setup requirements."
+              description="Quick checklist so your venue coordinator can prepare a smooth booth area."
+              theme="light"
+            />
+          </Reveal>
+
+          <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            {SETUP_REQUIREMENTS.map((req) => {
+              const Icon = req.icon;
+              return (
+                <div
+                  key={req.label}
+                  className="rounded-xs border border-border-light bg-ivory-alt p-5"
+                >
+                  <Icon
+                    className="h-5 w-5 text-gold-ink"
+                    strokeWidth={1.5}
+                    aria-hidden="true"
+                  />
+                  <p className="mt-3 font-sans text-xs font-medium uppercase tracking-[0.14em] text-ink">
+                    {req.label}
+                  </p>
+                  <p className="mt-1.5 font-sans text-sm leading-relaxed text-ink-secondary">
+                    {req.value}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+        </Container>
+      </section>
+
+      {/* Closing CTA band (Linen Tint contrasting cleanly against dark Footer) */}
+      <section className="section-py-md bg-ivory-alt text-ink">
         <Container size="narrow" className="text-center">
           <Reveal>
             <p className="font-sans text-eyebrow font-medium uppercase text-gold-ink">
-              Inquiry-First Bookings
+              Ready to Reserve?
             </p>
             <h2 className="mt-4 font-serif text-h2 font-normal text-ink">
-              Custom proposals, <em className="italic">no instant checkout.</em>
+              Let&rsquo;s quote your gathering in Cebu.
             </h2>
             <p className="mx-auto mt-4 max-w-[54ch] font-sans text-base leading-relaxed text-ink-secondary">
-              Because every gathering has a different guest count, venue, and
-              print preference, package rates are shared personally after you
-              send an inquiry.
+              Share your event date, venue, and preferred format. We confirm
+              availability and rates personally within 24 hours.
             </p>
             <div className="mt-8">
-              <Button to="/book" variant="secondary" size="lg">
-                Request Custom Proposal
+              <Button to="/book" variant="primary" size="lg">
+                Check Availability
                 <ArrowRight className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
               </Button>
             </div>
