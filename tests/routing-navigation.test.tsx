@@ -313,6 +313,10 @@ describe('Routing & Navigation', () => {
       'href',
       '/book',
     );
+    expect(within(footer).getByRole('link', { name: 'empressco@gmail.com' })).toHaveAttribute(
+      'href',
+      'mailto:empressco@gmail.com',
+    );
     expect(within(footer).getByRole('link', { name: '+63 916 734 7200' })).toHaveAttribute(
       'href',
       'tel:+639167347200',
@@ -331,8 +335,7 @@ describe('Routing & Navigation', () => {
     );
 
     // Zero fake emails or lorem ipsum
-    expect(footer.querySelector('a[href^="mailto:"]')).toBeNull();
-    expect(footerText).not.toMatch(/example\.com|@gmail\.com|lorem/i);
+    expect(footerText).not.toMatch(/example\.com|lorem/i);
 
     await waitFor(() => {
       expect(screen.getByText(/moments in/i)).toBeInTheDocument();

@@ -25,19 +25,37 @@ describe('ServicesPage & Content Integrity', () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByText(/included in every booking\./i)).toBeInTheDocument();
-    expect(screen.getByText(/how quotes & pricing work\./i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/included in every booking\./i),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/transparent, straightforward pricing\./i),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText(/₱4,000/).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText(/₱3,500/).length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByText(/\+ ₱500 every extended hour/i).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByRole('heading', { level: 3, name: /student discount/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 3, name: /crew meal option/i })).toBeInTheDocument();
+    expect(screen.getAllByText(/3–5 personnel/i).length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText(/weddings & celebrations/i)).toBeInTheDocument();
     expect(screen.getByText(/private parties & reunions/i)).toBeInTheDocument();
     expect(screen.getByText(/2×8 twin sheet \(1×4 cut\)/i)).toBeInTheDocument();
     expect(screen.getByText(/4×6 landscape keepsake card/i)).toBeInTheDocument();
     expect(
-      screen.getByRole('heading', { level: 3, name: /unlimited start-to-end coverage/i }),
+      screen.getByRole('heading', {
+        level: 3,
+        name: /5-hour photobooth session & unli prints/i,
+      }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('heading', { level: 3, name: /instant qr soft copies & timelapse/i }),
+      screen.getByRole('heading', { level: 3, name: /instant digital soft copies/i }),
     ).toBeInTheDocument();
-    expect(screen.getByText(/free custom strip design & revisions/i)).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { level: 3, name: /exclusive timelapse video/i }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { level: 3, name: /layout of your choice & revisions/i }),
+    ).toBeInTheDocument();
     expect(screen.getByText(/curated props \(limited selection\)/i)).toBeInTheDocument();
     expect(screen.getByText(/venue & setup requirements\./i)).toBeInTheDocument();
     expect(screen.getAllByRole('link', { name: /check availability/i }).length).toBeGreaterThanOrEqual(2);
@@ -49,7 +67,6 @@ describe('ServicesPage & Content Integrity', () => {
     expect(formatsFaqBtn).toHaveAttribute('aria-expanded', 'true');
 
     const text = document.body.textContent ?? '';
-    expect(text).not.toMatch(/₱\s*\d|\$\s*\d|PHP\s*\d|USD\s*\d|\b\d{1,3},\d{3}\s*pesos?\b/i);
     expect(text).not.toMatch(/testimonial|5-star|lorem ipsum/i);
   });
 
@@ -61,9 +78,11 @@ describe('ServicesPage & Content Integrity', () => {
     );
 
     const text = document.body.textContent ?? '';
-    expect(text).toMatch(/cebu, philippines/i);
+    expect(text).toMatch(/cebu city, philippines/i);
     expect(text).toMatch(/parent company/i);
     expect(text).toMatch(/empress photobooth/i);
+    expect(text).toMatch(/₱4,000/);
+    expect(text).toMatch(/empressco@gmail\.com/i);
     expect(text).not.toMatch(/award-winning|featured in|founded by\s+[A-Z]|testimonial/i);
   });
 });

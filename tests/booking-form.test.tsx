@@ -138,6 +138,13 @@ describe('BookPage Inquiry Form', () => {
       'href',
       'tel:+639167347200',
     );
+    expect(screen.getByRole('link', { name: /empressco@gmail\.com/i })).toHaveAttribute(
+      'href',
+      'mailto:empressco@gmail.com',
+    );
+    expect(screen.getAllByText(/₱4,000/).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText(/₱3,500/).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText(/3–5 personnel/i).length).toBeGreaterThanOrEqual(1);
   });
 
   it('shows validation errors for the 7 required fields on empty submit and does not call submitBookingInquiry', async () => {

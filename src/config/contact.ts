@@ -1,7 +1,8 @@
 export const OFFICIAL_CONTACT = {
   brandName: 'EMPress and Co.',
   photoboothBrand: 'EMPress Photobooth',
-  location: 'Cebu, Philippines',
+  location: 'Cebu City, Philippines',
+  email: 'empressco@gmail.com',
   phoneDisplay: '+63 916 734 7200',
   facebookName: 'Empress & co.',
   facebookHandle: '@empressnco',
@@ -10,6 +11,15 @@ export const OFFICIAL_CONTACT = {
   instagramUrl: 'https://www.instagram.com/_empressco',
   tiktokHandle: '@_empressco',
   tiktokUrl: 'https://www.tiktok.com/@_empressco',
+} as const;
+
+export const OFFICIAL_PRICING = {
+  basePackage: '₱4,000',
+  sessionHours: '5 hours',
+  extensionRate: '+₱500 / extended hour',
+  studentDiscount: '₱500 off',
+  discountedPackage: '₱3,500',
+  crewCount: '3–5 personnel',
 } as const;
 
 export interface ContactInfo {
@@ -22,7 +32,7 @@ export interface ContactInfo {
 
 export function getContactInfo(): ContactInfo {
   return {
-    email: import.meta.env.VITE_CONTACT_EMAIL?.trim() || '',
+    email: import.meta.env.VITE_CONTACT_EMAIL?.trim() || OFFICIAL_CONTACT.email,
     phone:
       import.meta.env.VITE_CONTACT_PHONE?.trim() || OFFICIAL_CONTACT.phoneDisplay,
     facebookUrl:

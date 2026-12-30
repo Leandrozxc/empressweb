@@ -258,7 +258,7 @@ function PinnedExperienceAct() {
               <SectionHeading
                 eyebrow="The Booth Experience"
                 title="From setup to sleeved keepsakes."
-                description="DSLR optics, draped fabric backdrops, unlimited start-to-end shots, and instant QR soft copies—with limited props available upon request."
+                description="DSLR optics, draped fabric backdrops, 5-hour sessions with unlimited prints, full on-site technical support, and instant QR soft copies & timelapse—with limited props available upon request."
                 theme="light"
               />
 
@@ -350,9 +350,10 @@ function StackedExperienceAct() {
           >
             <p className="max-w-[58ch] font-sans text-lead text-ink-secondary">
               DSLR optics, studio LED lighting, and draped fabric backdrops
-              paired with unlimited start-to-end event coverage, custom strip
-              designs, and instant QR soft copies and timelapses in every
-              booking. Limited props are available upon request.
+              paired with 5-hour sessions with unlimited prints, full on-site
+              technical support (3&ndash;5 personnel), custom strip designs, and
+              instant QR soft copies and timelapses in every booking. Limited
+              props are available upon request.
             </p>
             <div>
               <Link

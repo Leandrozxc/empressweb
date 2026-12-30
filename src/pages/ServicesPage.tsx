@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ArrowRight, Check, ChevronDown, Clock, MapPin, PlugZap, Sun } from 'lucide-react';
+import { OFFICIAL_PRICING } from '@/config/contact';
 import { Button } from '@/components/ui/Button';
 import { Container } from '@/components/ui/Container';
 import { Reveal } from '@/components/ui/Reveal';
@@ -8,55 +9,53 @@ import { GalleryImage } from '@/components/portfolio/GalleryImage';
 
 const INCLUDED_FEATURES = [
   {
-    title: 'Unlimited Start-to-End Coverage',
+    title: '5-Hour Photobooth Session & Unli Prints',
     description:
-      'Service runs from the start to the end of your event with unlimited photos—no rigid 2-hour cutoff.',
+      '5 hours of unlimited physical prints during your event—extendable at +₱500 per extended hour.',
   },
   {
-    title: 'Canon DSLR & Studio LED Lighting',
+    title: 'Full Equipment & On-Site Support',
     description:
-      'Crisp optical detail and flattering diffused lighting rather than dim webcam booths.',
+      'Canon DSLR optics, studio LED lighting, draped backdrops, and 3–5 technical on-site personnel depending on availability.',
   },
   {
-    title: 'Draped Fabric & Sequin Backdrops',
+    title: 'Physical Printed Keepsakes',
     description:
-      'Composed neutral cream, navy, or sequin backdrops that blend cleanly into formal venues.',
+      'Default 2×8 twin sheets cut into two 1×4 strips, 4×6 landscape cards, borderless strips, or custom sizes tucked into clear sleeves.',
   },
   {
-    title: 'Free Custom Strip Design & Revisions',
+    title: 'Layout of Your Choice & Revisions',
     description:
-      'Send your required design elements; we send your draft ahead of event day with complimentary layout revisions.',
+      'Send your required design elements; we send your custom draft ahead of event day with complimentary layout revisions.',
   },
   {
-    title: 'Guided Shot Selection & Sleeves',
+    title: 'Instant Digital Soft Copies',
     description:
-      'Guests pick their favorite shots right beside the booth, printed and tucked into clear protective sleeves.',
+      'Included in every package so guests scan once via QR and immediately save their digital photos.',
   },
   {
-    title: 'Instant QR Soft Copies & Timelapse',
+    title: 'Exclusive Timelapse Video',
     description:
-      'Included in every booking so guests scan once to save digital photos and their session timelapse video.',
+      'Every session captures an exclusive timelapse video delivered alongside guests’ digital soft copies via QR.',
   },
 ] as const;
 
-const QUOTE_PILLARS = [
+const PREFERENTIAL_DISCOUNTS = [
   {
-    number: '01',
-    title: 'What Shapes Your Quote',
+    badge: 'Student & School Events',
+    rate: OFFICIAL_PRICING.discountedPackage,
+    savings: `${OFFICIAL_PRICING.studentDiscount}`,
+    title: 'Student Discount',
     description:
-      'Event type, estimated guest count, Cebu venue location, preferred print format (2×8 → 1×4, 4×6, borderless, or custom), and optional prop requests.',
+      '₱500 off our standard ₱4,000 package for student, campus, and university organization celebrations.',
   },
   {
-    number: '02',
-    title: 'Included at No Extra Charge',
+    badge: 'Event Meals Included',
+    rate: OFFICIAL_PRICING.discountedPackage,
+    savings: `${OFFICIAL_PRICING.studentDiscount}`,
+    title: 'Crew Meal Option',
     description:
-      'Unlimited start-to-end coverage, custom strip layout design with complimentary revisions before event day, protective print sleeves, and instant QR soft copies & timelapse.',
-  },
-  {
-    number: '03',
-    title: 'Inquiry-First Rate Card',
-    description:
-      'No online payment is collected. Send an inquiry and we confirm date availability and share the applicable rate card or custom quote personally within 24 hours.',
+      'We can also do ₱3,500 if our on-site team is included in event meals (when meals are served). Please note: our on-site crew consists of 3–5 personnel depending on availability.',
   },
 ] as const;
 
@@ -95,6 +94,12 @@ const EVENT_SCENARIOS = [
 
 const FAQ_ITEMS = [
   {
+    id: 'faq-pricing',
+    question: 'How much is the package, and do you offer discounts or extensions?',
+    answer:
+      'Our standard package is ₱4,000 for a 5-hour photobooth session with unlimited physical prints, instant digital soft copies, exclusive timelapse video, full equipment & technical on-site support, and a custom layout of your choice. Extended hours are +₱500 per hour. We also offer a ₱500 student discount (₱3,500), and we can do ₱3,500 if our on-site crew is included in event meals (when meals are served). Please note that our on-site personnel consists of 3–5 staff members depending on availability.',
+  },
+  {
     id: 'faq-reservation',
     question: 'Does submitting an inquiry automatically reserve my event date?',
     answer:
@@ -116,13 +121,13 @@ const FAQ_ITEMS = [
     id: 'faq-digital-props',
     question: 'Are digital soft copies, timelapse videos, and props included?',
     answer:
-      'Yes—QR access for digital soft copies and session timelapses is included in every booking at no extra fee. A limited selection of curated props is also available upon request when you book.',
+      'Yes—QR access for instant digital soft copies and the exclusive timelapse video is included in every booking at no extra fee. A limited selection of curated props is also available upon request when you book.',
   },
   {
     id: 'faq-venue',
     question: 'What does our venue need to prepare?',
     answer:
-      'Please reserve an approximately 2.5m × 2.5m level area near your guest flow with one dedicated 220V outlet. Outdoor setups require a covered tent or shaded shelter to protect lighting and printing equipment.',
+      'Please reserve an approximately 2.5m × 2.5m level area near your guest flow with one dedicated 220V outlet. Outdoor setups require a covered tent or shaded shelter to protect lighting and printing equipment. For venue gate passes or meal planning, note that our crew consists of 3–5 personnel depending on availability.',
   },
 ] as const;
 
@@ -174,11 +179,13 @@ export function ServicesPage() {
           <h1 className="mt-4 font-serif text-h1 font-normal text-ink-on-dark">
             Everything included, zero guesswork.
           </h1>
-          <p className="mt-4 max-w-[58ch] font-sans text-lead text-ink-on-dark-muted">
+          <p className="mt-4 max-w-[60ch] font-sans text-lead text-ink-on-dark-muted">
             EMPress Photobooth&mdash;the flagship studio of EMPress and Co. in
-            Cebu&mdash;delivers unlimited start-to-end coverage, custom-designed
-            print strips, and instant QR soft copies and timelapses, custom-quoted
-            for your venue and guest count.
+            Cebu City&mdash;offers a {OFFICIAL_PRICING.basePackage} 5-hour
+            photobooth package (+₱500 per extended hour) with unlimited physical
+            prints, instant digital soft copies, exclusive timelapse video, full
+            equipment &amp; technical on-site support (3&ndash;5 personnel), and
+            a layout of your choice.
           </p>
         </Container>
       </section>
@@ -218,52 +225,91 @@ export function ServicesPage() {
         </Container>
       </section>
 
-      {/* Section 2: How Quotes & Pricing Work (Linen Tint — zero fabricated prices) */}
+      {/* Section 2: Package Rate & Preferential Discounts (Linen Tint) */}
       <section className="section-py-md border-b border-border-light bg-ivory-alt text-ink">
         <Container size="default">
           <Reveal>
             <SectionHeading
-              eyebrow="Pricing & Quotation"
-              title="How quotes & pricing work."
-              description="Every celebration is custom-quoted rather than locked into a one-size-fits-all tier—so you know what shapes your rate card before inquiring."
+              eyebrow="Official Package & Rates"
+              title="Transparent, straightforward pricing."
+              description="One complete 5-hour package with every inclusion built in, plus preferential rates for student events and bookings that include crew meals."
               theme="light"
             />
           </Reveal>
 
-          <div className="mt-10 grid border-t border-border-light-strong md:grid-cols-3">
-            {QUOTE_PILLARS.map((pillar, index) => (
-              <Reveal
-                key={pillar.number}
-                delay={index * 0.05}
-                className={`py-8 ${
-                  index > 0
-                    ? 'border-t border-border-light md:border-l md:border-t-0 md:pl-8 lg:pl-10'
-                    : ''
-                } ${index < QUOTE_PILLARS.length - 1 ? 'md:pr-8 lg:pr-10' : ''}`}
+          <div className="mt-10 grid gap-6 lg:grid-cols-12 lg:gap-8">
+            {/* Standard ₱4,000 Package Plate */}
+            <Reveal className="lg:col-span-5">
+              <div
+                data-surface="dark"
+                className="flex h-full flex-col justify-between rounded-xs border border-border-dark-gold bg-navy p-7 text-ink-on-dark sm:p-8"
               >
-                <span className="editorial-nums font-sans text-xs font-medium tracking-[0.18em] text-gold-ink">
-                  {pillar.number}
-                </span>
-                <h3 className="mt-4 font-serif text-h3 font-normal text-ink">
-                  {pillar.title}
-                </h3>
-                <p className="mt-3 font-sans text-sm leading-relaxed text-ink-secondary">
-                  {pillar.description}
-                </p>
-              </Reveal>
-            ))}
+                <div>
+                  <p className="font-sans text-eyebrow font-medium uppercase text-gold">
+                    Standard Package
+                  </p>
+                  <p className="editorial-nums mt-4 font-serif text-display font-normal text-ink-on-dark">
+                    {OFFICIAL_PRICING.basePackage}
+                  </p>
+                  <p className="editorial-nums mt-2 font-sans text-sm font-medium text-gold-muted">
+                    {OFFICIAL_PRICING.sessionHours} Photobooth Session &middot; Unli Prints
+                  </p>
+                  <p className="mt-4 border-t border-border-dark pt-4 font-sans text-sm leading-relaxed text-ink-on-dark-muted">
+                    Includes physical printed photos, instant digital soft copies,
+                    exclusive timelapse video, full equipment &amp; technical
+                    on-site support (3&ndash;5 personnel), and custom layout of
+                    your choice.
+                  </p>
+                </div>
+
+                <div className="mt-6 border-t border-border-dark-gold pt-4">
+                  <p className="editorial-nums font-sans text-sm font-medium text-gold">
+                    + ₱500 every extended hour
+                  </p>
+                </div>
+              </div>
+            </Reveal>
+
+            {/* Preferential Discounts */}
+            <div className="grid gap-6 sm:grid-cols-2 lg:col-span-7">
+              {PREFERENTIAL_DISCOUNTS.map((option, index) => (
+                <Reveal key={option.title} delay={0.05 + index * 0.05}>
+                  <div className="flex h-full flex-col justify-between rounded-xs border border-border-light-strong bg-ivory p-6 sm:p-7">
+                    <div>
+                      <p className="font-sans text-xs font-medium uppercase tracking-[0.14em] text-gold-ink">
+                        {option.badge}
+                      </p>
+                      <div className="mt-3 flex items-baseline gap-2.5">
+                        <span className="editorial-nums font-serif text-4xl font-normal text-ink">
+                          {option.rate}
+                        </span>
+                        <span className="editorial-nums font-sans text-xs font-medium uppercase tracking-[0.12em] text-gold-ink">
+                          {option.savings}
+                        </span>
+                      </div>
+                      <h3 className="mt-3 font-serif text-h3 font-normal text-ink">
+                        {option.title}
+                      </h3>
+                      <p className="mt-2 font-sans text-sm leading-relaxed text-ink-secondary">
+                        {option.description}
+                      </p>
+                    </div>
+                  </div>
+                </Reveal>
+              ))}
+            </div>
           </div>
 
-          <div className="mt-4 flex flex-col items-start justify-between gap-4 rounded-xs border border-border-light-strong bg-ivory px-6 py-5 sm:flex-row sm:items-center sm:px-8">
+          <div className="mt-6 flex flex-col items-start justify-between gap-4 rounded-xs border border-border-light-strong bg-ivory px-6 py-5 sm:flex-row sm:items-center sm:px-8">
             <div>
               <p className="font-serif text-xl font-normal text-ink">
-                Request your tailored Cebu rate card.
+                Confirm your date &amp; applicable rate.
               </p>
               <p className="mt-1 font-sans text-xs text-ink-secondary">
-                No online payment required &middot; Inquiries do not automatically lock a date &middot; Reply within 24 hours.
+                Final rate (including any applicable discount, extended hours, or venue logistics) is confirmed personally upon inquiry. No online payment required; submitting an inquiry does not automatically lock your date.
               </p>
             </div>
-            <Button to="/book" variant="primary" size="md">
+            <Button to="/book" variant="primary" size="md" className="shrink-0">
               Check Availability
               <ArrowRight className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
             </Button>
@@ -462,6 +508,14 @@ export function ServicesPage() {
                 </div>
               );
             })}
+          </div>
+          <div className="mt-6 rounded-xs border border-border-light bg-ivory-alt px-5 py-4 font-sans text-xs leading-relaxed text-ink-secondary">
+            <strong className="font-medium text-ink">
+              On-Site Crew (Gate Pass &amp; Meal Planning):
+            </strong>{' '}
+            Our technical support team consists of 3&ndash;5 personnel depending
+            on availability. If our crew is included in event meals (when
+            served), we can offer the ₱3,500 crew-meal rate.
           </div>
         </Container>
       </section>

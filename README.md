@@ -40,7 +40,7 @@ See [`.env.example`](./.env.example).
 | :--- | :--- |
 | `VITE_SUPABASE_URL` | Supabase project URL |
 | `VITE_SUPABASE_ANON_KEY` | Supabase **publishable / anon** key (never a `service_role` or secret key) |
-| `VITE_CONTACT_EMAIL` | Optional public studio email shown in Footer, About, & confirmation screen |
+| `VITE_CONTACT_EMAIL` | Optional public studio email override (defaults to `empressco@gmail.com`) |
 | `VITE_CONTACT_PHONE` | Optional public phone/Viber override (defaults to `+63 916 734 7200`) |
 | `VITE_INSTAGRAM_URL` | Optional Instagram profile URL override (defaults to `@_empressco`) |
 | `VITE_FACEBOOK_URL` | Optional Facebook page URL override (defaults to `@empressnco`) |

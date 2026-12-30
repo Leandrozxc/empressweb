@@ -7,11 +7,12 @@ import {
   CheckCircle2,
   ChevronDown,
   Info,
+  Mail,
   Phone,
   RotateCw,
 } from 'lucide-react';
 import { getTodayManilaIsoDate, useBookingForm } from '@/hooks/useBookingForm';
-import { getContactInfo, OFFICIAL_CONTACT } from '@/config/contact';
+import { getContactInfo, OFFICIAL_CONTACT, OFFICIAL_PRICING } from '@/config/contact';
 import {
   BOOKING_EVENT_TYPES,
   PREFERRED_SERVICE_OPTIONS,
@@ -212,6 +213,31 @@ export function BookPage() {
                   ))}
                 </ol>
 
+                <div className="mt-8 rounded-xs border border-border-light-strong bg-ivory-alt p-5">
+                  <p className="font-sans text-eyebrow font-medium uppercase text-gold-ink">
+                    Package Rate Reference
+                  </p>
+                  <div className="mt-3 flex items-baseline justify-between gap-2 border-b border-border-light pb-3">
+                    <span className="editorial-nums font-serif text-3xl font-normal text-ink">
+                      {OFFICIAL_PRICING.basePackage}
+                    </span>
+                    <span className="editorial-nums font-sans text-xs text-ink-muted">
+                      {OFFICIAL_PRICING.sessionHours} &middot; Unli prints
+                    </span>
+                  </div>
+                  <ul className="mt-3 space-y-2 font-sans text-xs leading-relaxed text-ink-secondary">
+                    <li className="editorial-nums">
+                      <strong className="font-medium text-ink">Extended hours:</strong> +₱500 / hour
+                    </li>
+                    <li className="editorial-nums">
+                      <strong className="font-medium text-ink">Student discount:</strong> ₱500 off (₱3,500)
+                    </li>
+                    <li className="editorial-nums">
+                      <strong className="font-medium text-ink">Crew meal option:</strong> ₱3,500 if our team is included in event meals (when served). Please note: 3&ndash;5 personnel depending on availability.
+                    </li>
+                  </ul>
+                </div>
+
                 <div className="mt-8 border-t border-border-light-strong pt-6">
                   <p className="font-sans text-eyebrow font-medium uppercase text-gold-ink">
                     Direct Channels
@@ -259,6 +285,17 @@ export function BookPage() {
                         {contactPhone}
                       </a>
                     </li>
+                    {contactEmail ? (
+                      <li>
+                        <a
+                          href={`mailto:${contactEmail}`}
+                          className="inline-flex min-h-11 items-center gap-1.5 break-all text-navy no-underline underline-offset-4 transition-colors duration-200 hover:text-gold-ink hover:underline sm:min-h-0 sm:py-1"
+                        >
+                          <Mail className="h-3.5 w-3.5 shrink-0 text-gold-ink" strokeWidth={1.5} aria-hidden="true" />
+                          {contactEmail}
+                        </a>
+                      </li>
+                    ) : null}
                   </ul>
                 </div>
 
@@ -285,7 +322,10 @@ export function BookPage() {
                     </li>
                   ))}
                 </ol>
-                <p className="mt-3 border-t border-border-light pt-3 font-sans text-xs text-ink-muted">
+                <p className="editorial-nums mt-3 border-t border-border-light pt-3 font-sans text-xs text-ink-secondary">
+                  <strong className="font-medium text-ink">Rate:</strong> ₱4,000 for 5 hrs (+₱500/hr ext.) &middot; ₱500 off for students or ₱3,500 with crew meals (3&ndash;5 personnel).
+                </p>
+                <p className="mt-1.5 font-sans text-xs text-ink-muted">
                   Submitting an inquiry does not automatically confirm or hold your event date.
                 </p>
               </div>
@@ -954,7 +994,7 @@ export function BookPage() {
                           id="additionalRequirements"
                           rows={4}
                           maxLength={1500}
-                          placeholder="Strip design elements, prop requests (limited availability), custom format ideas, or event hours..."
+                          placeholder="Student discount, crew meals (3–5 personnel), extended hours (+₱500/hr), strip design elements, or prop requests..."
                           aria-invalid={Boolean(errors.additionalRequirements)}
                           aria-describedby={
                             errors.additionalRequirements

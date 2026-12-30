@@ -11,7 +11,7 @@ export interface OpeningHeroActProps {
 
 const HERO_INCLUSIONS = [
   'Canon DSLR & Studio Lighting',
-  'Unlimited Start-to-End Coverage',
+  '5-Hour Session · Unli Prints',
   'Free Custom Strip Design',
   'Instant QR & Timelapse',
 ] as const;
@@ -66,10 +66,11 @@ export function OpeningHeroAct({ heroPhotoSrc }: OpeningHeroActProps) {
               <em className="italic text-ink-on-dark">worth keeping.</em>
             </h1>
 
-            <p className="mt-5 max-w-[52ch] font-sans text-lead text-ink-on-dark-muted">
-              Studio-lit DSLR portraits, draped fabric backdrops, and unlimited
-              start-to-end event coverage&mdash;guests pick their favorite
-              frames on-screen and take home custom-designed print keepsakes.
+            <p className="mt-5 max-w-[54ch] font-sans text-lead text-ink-on-dark-muted">
+              Studio-lit DSLR portraits, draped fabric backdrops, and a 5-hour
+              session with unlimited prints&mdash;packages start at ₱4,000
+              (₱3,500 for student events or with crew meals), with custom
+              layouts and QR keepsakes included.
             </p>
 
             <ul className="mt-6 grid grid-cols-1 gap-x-6 gap-y-2.5 sm:grid-cols-2">

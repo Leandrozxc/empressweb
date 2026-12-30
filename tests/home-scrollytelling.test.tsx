@@ -142,7 +142,8 @@ describe('HomePage 6-Act Editorial Showcase', () => {
     ).toBeInTheDocument();
 
     expect(within(act1).getByText(/canon dslr & studio lighting/i)).toBeInTheDocument();
-    expect(within(act1).getByText(/unlimited start-to-end coverage/i)).toBeInTheDocument();
+    expect(within(act1).getByText(/5-hour session · unli prints/i)).toBeInTheDocument();
+    expect(within(act1).getByText(/₱4,000/)).toBeInTheDocument();
     expect(within(act1).getByText(/10 curated cebu celebrations/i)).toBeInTheDocument();
     expect(within(act1).getByRole('link', { name: /check availability/i })).toHaveAttribute(
       'href',
@@ -249,6 +250,7 @@ describe('HomePage 6-Act Editorial Showcase', () => {
     expect(within(act3).getByText('2×8 (1×4 Cut) & 4×6 Formats')).toBeInTheDocument();
     expect(within(act3).getByText('QR Timelapse & Soft Copies')).toBeInTheDocument();
     expect(within(act3).getByText('Custom Strip Designs & Revisions')).toBeInTheDocument();
+    expect(within(act3).getByText(/₱4,000 for 5 hours/i)).toBeInTheDocument();
     expect(within(act3).getByRole('img')).toHaveAttribute(
       'src',
       '/gallery/documentations/doc-shanen-03.webp',

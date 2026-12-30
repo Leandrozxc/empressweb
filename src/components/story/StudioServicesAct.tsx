@@ -12,7 +12,7 @@ const CORE_PILLARS = [
     icon: Camera,
     title: '2×8 (1×4 Cut) & 4×6 Formats',
     description:
-      'Default 2×8 twin sheets cut into two 1×4 strips, 4×6 landscape cards, borderless strips, or custom requests—with unlimited photos from start to end of your event.',
+      '5-hour sessions with unlimited physical prints (+₱500 per extended hour). Default 2×8 twin sheets cut into two 1×4 strips, 4×6 landscape cards, borderless strips, or custom requests.',
   },
   {
     number: '02',
@@ -120,8 +120,8 @@ export function StudioServicesAct() {
             </div>
 
             <div className="mt-6 flex flex-col items-start justify-between gap-4 border-t border-border-dark pt-6 sm:flex-row sm:items-center">
-              <p className="font-sans text-xs text-ink-on-dark-muted">
-                Custom-quoted for your Cebu venue &amp; guest count &middot; No online payment required.
+              <p className="editorial-nums font-sans text-xs text-ink-on-dark-muted">
+                ₱4,000 for 5 hours (+₱500/hr extension) &middot; ₱500 off for students or ₱3,500 with crew meals (3&ndash;5 personnel) &middot; No online payment required.
               </p>
               <Button to="/book" variant="primary" size="sm">
                 Check Availability

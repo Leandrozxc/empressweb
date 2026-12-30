@@ -16,9 +16,9 @@ const COMMITMENTS = [
   },
   {
     number: '02',
-    title: 'Unlimited Start-to-End Coverage',
+    title: '5-Hour Sessions & Unli Prints',
     description:
-      'Service runs from the start to the end of your event with unlimited photos taken throughout—paired with studio lighting, draped backdrops, and optional limited props upon request.',
+      'Our ₱4,000 package includes 5 hours of unlimited physical prints (+₱500 per extended hour), studio lighting, draped backdrops, and full technical on-site support (3–5 personnel depending on availability).',
   },
   {
     number: '03',
@@ -71,10 +71,14 @@ export function AboutPage() {
               </p>
               <p>
                 Through EMPress Photobooth, we pair Canon DSLR optics, studio
-                LED lighting, and draped fabric backdrops with unlimited
-                start-to-end coverage. Default prints are 2×8 twin sheets (cut
-                into two 1×4 strips), alongside 4×6 landscape cards, borderless
-                strips, and custom-requested formats.
+                LED lighting, and draped fabric backdrops with 5-hour sessions,
+                unlimited physical prints, and full equipment &amp; technical
+                on-site support (3&ndash;5 personnel depending on availability).
+                Our standard package is ₱4,000 (+₱500 per extended hour), with
+                ₱500 off for student events and a ₱3,500 option when our crew
+                is included in event meals. Default prints are 2×8 twin sheets
+                (cut into two 1×4 strips), alongside 4×6 landscape cards,
+                borderless strips, and custom-requested formats.
               </p>
               <p>
                 Every booking begins with a direct conversation—through our
