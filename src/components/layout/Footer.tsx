@@ -9,7 +9,7 @@ const FOOTER_LINKS = [
   { to: '/portfolio', label: 'Portfolio' },
   { to: '/services', label: 'Services' },
   { to: '/about', label: 'About' },
-  { to: '/book', label: 'Book Us' },
+  { to: '/book', label: 'Check Availability' },
 ] as const;
 
 export function Footer() {
@@ -35,14 +35,15 @@ export function Footer() {
             <Link
               to="/"
               className="inline-flex no-underline"
-              aria-label="EMPress and Co. — Home"
+              aria-label="Empress and Co. — Home"
             >
               <BrandLogo variant="light" showSubtext />
             </Link>
             <p className="mt-5 max-w-sm font-sans text-sm leading-relaxed text-ink-on-dark-muted">
-              Studio-lit DSLR photobooth experiences, custom print strips, and
-              instant QR keepsakes for celebrations, campus galas, and corporate
-              gatherings across Cebu.
+              Empress and Co. &mdash; home of Empress Photobooth in Cebu,
+              Philippines. Studio-lit DSLR photobooth experiences, custom print
+              strips, and instant QR keepsakes for celebrations, campus galas,
+              and corporate gatherings.
             </p>
           </div>
 
@@ -175,10 +176,10 @@ export function Footer() {
         {/* Bottom legal bar */}
         <div className="mt-14 flex flex-col items-start justify-between gap-3 border-t border-border-dark pt-6 sm:flex-row sm:items-center">
           <p className="editorial-nums font-sans text-xs text-ink-on-dark-subtle">
-            &copy; {year} EMPress and Co. All rights reserved.
+            &copy; {year} Empress and Co. All rights reserved.
           </p>
           <p className="font-sans text-xs text-ink-on-dark-subtle">
-            Rates and availability confirmed upon inquiry.
+            Manual availability check &amp; custom quotation &middot; Inquiries do not automatically reserve a date.
           </p>
         </div>
       </Container>

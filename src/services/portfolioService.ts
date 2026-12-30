@@ -1,10 +1,24 @@
-import { isSupabaseConfigured, supabase } from '@/lib/supabase';
+import * as supabaseModule from '@/lib/supabase';
 import type {
   PortfolioCategory,
   PortfolioEvent,
   PortfolioFilter,
   PortfolioPhoto,
 } from '@/types';
+
+async function resolveSupabaseClient() {
+  if (!supabaseModule.isSupabaseConfigured) return null;
+  if (supabaseModule.supabase) return supabaseModule.supabase;
+  const getter = (
+    supabaseModule as {
+      getSupabaseClient?: () => Promise<typeof supabaseModule.supabase>;
+    }
+  ).getSupabaseClient;
+  if (typeof getter === 'function') {
+    return getter();
+  }
+  return null;
+}
 
 export interface PortfolioQueryResult {
   events: PortfolioEvent[];
@@ -151,7 +165,8 @@ export async function fetchPublishedPortfolioEvents(
   filter?: PortfolioFilter,
   signal?: AbortSignal,
 ): Promise<PortfolioQueryResult> {
-  if (!isSupabaseConfigured || !supabase) {
+  const client = await resolveSupabaseClient();
+  if (!supabaseModule.isSupabaseConfigured || !client) {
     return { events: [], source: 'unconfigured' };
   }
   if (signal?.aborted) {
@@ -159,7 +174,7 @@ export async function fetchPublishedPortfolioEvents(
   }
 
   try {
-    let query = supabase
+    let query = client
       .from('portfolio_events')
       .select(PORTFOLIO_SELECT)
       .eq('is_published', true)
@@ -206,7 +221,8 @@ export async function fetchFeaturedPortfolioEvents(
   limit = 6,
   signal?: AbortSignal,
 ): Promise<PortfolioQueryResult> {
-  if (!isSupabaseConfigured || !supabase) {
+  const client = await resolveSupabaseClient();
+  if (!supabaseModule.isSupabaseConfigured || !client) {
     return { events: [], source: 'unconfigured' };
   }
   if (signal?.aborted) {
@@ -219,7 +235,7 @@ export async function fetchFeaturedPortfolioEvents(
       : 6;
 
   try {
-    let query = supabase
+    let query = client
       .from('portfolio_events')
       .select(PORTFOLIO_SELECT)
       .eq('is_published', true)
@@ -264,7 +280,8 @@ export async function fetchPortfolioEventBySlug(
   slug: string,
   signal?: AbortSignal,
 ): Promise<PortfolioEventQueryResult> {
-  if (!isSupabaseConfigured || !supabase) {
+  const client = await resolveSupabaseClient();
+  if (!supabaseModule.isSupabaseConfigured || !client) {
     return { event: null, source: 'unconfigured' };
   }
 
@@ -274,7 +291,7 @@ export async function fetchPortfolioEventBySlug(
   }
 
   try {
-    let query = supabase
+    let query = client
       .from('portfolio_events')
       .select(PORTFOLIO_SELECT)
       .eq('is_published', true)

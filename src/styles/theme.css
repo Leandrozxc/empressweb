@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /*
- * EMPress and Co. — Design System Tokens (Tailwind CSS v4)
+ * Empress and Co. — Design System Tokens (Tailwind CSS v4)
  * Minimalist premium photobooth studio — Cebu, Philippines.
  *
  * Strictly governed by docs/DESIGN_SYSTEM.md.
@@ -42,6 +42,8 @@
   --color-border-dark: rgba(248, 252, 247, 0.14);
   --color-border-dark-gold: rgba(183, 161, 86, 0.34);
   --color-border-gold: rgba(216, 171, 49, 0.65);
+  --color-border-outline-light: rgba(248, 252, 247, 0.34);
+  --color-border-outline-dark: rgba(3, 29, 62, 0.28);
 
   /* -------------------------------------------------------------------------
    * Semantic Feedback Tokens (Light & Dark Pairs, WCAG AA+)
@@ -111,6 +113,7 @@
    * ---------------------------------------------------------------------- */
   --shadow-none: 0 0 #0000;
   --shadow-hairline: 0 1px 0 0 rgba(3, 29, 62, 0.08);
+  --shadow-print: 0 12px 28px -10px rgba(3, 29, 62, 0.22);
   --shadow-lightbox: 0 24px 64px -16px rgba(3, 29, 62, 0.55);
 }
 
@@ -127,7 +130,7 @@
   --duration-press: 140ms;
   --duration-ui: 200ms;
   --duration-panel: 280ms;
-  --duration-reveal: 520ms;
+  --duration-reveal: 450ms;
 
   /* Surface-adaptive focus ring (overrides to Signature Gold on dark surfaces) */
   --focus-ring-color: var(--color-gold-ink);

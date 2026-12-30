@@ -4,6 +4,7 @@ import { Container } from './Container';
 export interface ErrorBoundaryProps {
   children: ReactNode;
   fallback?: ReactNode;
+  resetKey?: string;
 }
 
 interface ErrorBoundaryState {
@@ -24,6 +25,12 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   componentDidCatch(error: Error, info: ErrorInfo) {
     if (import.meta.env.DEV) {
       console.error('ErrorBoundary caught an error:', error, info.componentStack);
+    }
+  }
+
+  componentDidUpdate(prevProps: ErrorBoundaryProps) {
+    if (this.state.hasError && prevProps.resetKey !== this.props.resetKey) {
+      this.setState({ hasError: false });
     }
   }
 
@@ -63,7 +70,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
               <button
                 type="button"
                 onClick={this.handleReload}
-                className="empress-press inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xs border border-navy bg-navy px-6 font-sans text-xs font-medium uppercase tracking-[0.14em] text-ivory hover:border-navy-royal hover:bg-navy-royal"
+                className="empress-press inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xs border border-navy bg-navy px-6 font-sans text-xs font-medium uppercase tracking-[0.14em] text-ivory hover:border-navy-elevated hover:bg-navy-elevated"
               >
                 Reload Page
               </button>

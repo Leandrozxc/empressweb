@@ -10,7 +10,7 @@ export interface ArchivePlaceholderFrameProps {
 }
 
 /**
- * Honest architectural frame placeholder shown where curated EMPress event
+ * Honest architectural frame placeholder shown where curated Empress event
  * photography has not yet been uploaded. Never fabricates fake clients or dates.
  */
 export function ArchivePlaceholderFrame({
@@ -46,7 +46,7 @@ export function ArchivePlaceholderFrame({
         {indexLabel ? (
           <span
             className={cn(
-              'editorial-nums font-sans text-[10px] font-medium uppercase tracking-[0.24em]',
+              'editorial-nums font-sans text-xs font-medium uppercase tracking-[0.2em]',
               isDark ? 'text-gold-muted' : 'text-gold-ink',
             )}
           >
@@ -64,7 +64,7 @@ export function ArchivePlaceholderFrame({
       >
         <span
           className={cn(
-            'font-sans text-[10px] font-medium uppercase tracking-[0.26em]',
+            'font-sans text-xs font-medium uppercase tracking-[0.2em]',
             isDark ? 'text-gold-muted' : 'text-gold-ink',
           )}
         >
@@ -94,7 +94,7 @@ export function ArchivePlaceholderFrame({
       <div className="flex items-center justify-between gap-2">
         <span
           className={cn(
-            'font-sans text-[10px] uppercase tracking-[0.2em]',
+            'font-sans text-xs uppercase tracking-[0.16em]',
             isDark ? 'text-ink-on-dark-subtle' : 'text-ink-muted',
           )}
         >

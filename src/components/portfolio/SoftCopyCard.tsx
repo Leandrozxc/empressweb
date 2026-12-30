@@ -16,7 +16,7 @@ export function SoftCopyCard({ item, onOpen, className }: SoftCopyCardProps) {
     <article className={cn('group empress-card-press relative flex flex-col', className)}>
       <div
         className={cn(
-          'relative w-full overflow-hidden rounded-xs border border-border-light bg-ivory p-2 shadow-[0_6px_18px_-10px_rgba(3,29,62,0.18)]',
+          'relative w-full overflow-hidden rounded-xs border border-border-light bg-ivory p-2 shadow-[var(--shadow-print)]',
           isLandscape ? 'aspect-[3/2]' : 'aspect-[2/3]',
         )}
       >

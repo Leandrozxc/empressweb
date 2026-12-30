@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { MotionConfig } from 'motion/react';
 import { PageShell } from '@/components/layout/PageShell';
 import { ScrollToTop } from '@/components/layout/ScrollToTop';
@@ -31,10 +31,29 @@ function RouteFallback() {
       role="status"
       aria-live="polite"
     >
-      <span className="font-sans text-[11px] uppercase tracking-[0.22em]">
+      <span className="font-sans text-eyebrow uppercase">
         Loading
       </span>
     </div>
+  );
+}
+
+function AppRoutes() {
+  const { pathname } = useLocation();
+  return (
+    <ErrorBoundary resetKey={pathname}>
+      <Suspense fallback={<RouteFallback />}>
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/portfolio" element={<PortfolioPage />} />
+          <Route path="/portfolio/:slug" element={<EventDocumentationPage />} />
+          <Route path="/services" element={<ServicesPage />} />
+          <Route path="/about" element={<AboutPage />} />
+          <Route path="/book" element={<BookPage />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </Suspense>
+    </ErrorBoundary>
   );
 }
 
@@ -44,19 +63,7 @@ export function App() {
       <BrowserRouter>
         <ScrollToTop />
         <PageShell>
-          <ErrorBoundary>
-            <Suspense fallback={<RouteFallback />}>
-              <Routes>
-                <Route path="/" element={<HomePage />} />
-                <Route path="/portfolio" element={<PortfolioPage />} />
-                <Route path="/portfolio/:slug" element={<EventDocumentationPage />} />
-                <Route path="/services" element={<ServicesPage />} />
-                <Route path="/about" element={<AboutPage />} />
-                <Route path="/book" element={<BookPage />} />
-                <Route path="*" element={<Navigate to="/" replace />} />
-              </Routes>
-            </Suspense>
-          </ErrorBoundary>
+          <AppRoutes />
         </PageShell>
       </BrowserRouter>
     </MotionConfig>

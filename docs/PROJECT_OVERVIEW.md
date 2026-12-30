@@ -1,10 +1,10 @@
-# EMPress and Co. — Project Overview
+# Empress and Co. — Project Overview
 
 ## Summary
-Official website for **EMPress and Co.**, a minimalist, premium photobooth studio based in **Cebu, Philippines**.
+Official website for **Empress and Co.**, a minimalist, premium photobooth studio based in **Cebu, Philippines**.
 
 ## Goals (v1 Public Website)
-- Establish a refined, editorial digital presence aligned strictly with the official EMPress and Co. brand identity.
+- Establish a refined, editorial digital presence aligned strictly with the official Empress and Co. brand identity.
 - Showcase curated event photography across five categories (Birthdays, University Events, Corporate Events, Weddings & Celebrations, Private Events).
 - Clearly present verified photobooth offerings without fabricating prices, clients, events, or testimonials.
 - Capture client inquiries through an inquiry-first booking workflow (no automatic confirmation or payment collection in v1).
@@ -24,7 +24,7 @@ Official website for **EMPress and Co.**, a minimalist, premium photobooth studi
 ## Content Integrity Rules
 - Never fabricate client names, past events, dates, venues, reviews, or testimonials.
 - Never publish unconfirmed package prices (use `"Available upon inquiry"` until confirmed).
-- Use honest, architectural empty/placeholder gallery frames when real EMPress photography has not yet been dropped in.
+- Use honest, architectural empty/placeholder gallery frames when real Empress photography has not yet been dropped in.
 - Keep the official logo untouched when supplied (current wordmark lockup serves as a clean drop-in container).
 
 ## Scope Boundaries

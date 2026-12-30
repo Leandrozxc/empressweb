@@ -16,13 +16,6 @@ import {
   StudioServicesAct,
 } from '@/components/story';
 
-const heroPhotoModules = import.meta.glob<{ default: string }>(
-  '../assets/hero-featured.{jpg,jpeg,png,webp}',
-  { eager: true },
-);
-
-const HERO_PHOTO_SRC = Object.values(heroPhotoModules)[0]?.default ?? null;
-
 const CURATED_DOC_HIGHLIGHTS = CURATED_DOCUMENTATION_EVENTS.filter(
   (item) => item.isFeatured,
 ).slice(0, 3);
@@ -36,7 +29,7 @@ export function HomePage() {
 
   useEffect(() => {
     const previousTitle = document.title;
-    document.title = 'EMPress and Co. — Minimalist Photobooth Studio in Cebu';
+    document.title = 'Empress and Co. — Minimalist Photobooth Studio in Cebu';
     return () => {
       document.title = previousTitle;
     };
@@ -81,7 +74,7 @@ export function HomePage() {
       <StoryProgress />
 
       {/* Act 01 — The Opening (Midnight Navy) */}
-      <OpeningHeroAct heroPhotoSrc={HERO_PHOTO_SRC} />
+      <OpeningHeroAct heroPhotoSrc={null} />
 
       {/* Act 02 — The Experience (Soft White) */}
       <ExperienceAct />

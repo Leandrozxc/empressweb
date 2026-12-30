@@ -36,7 +36,7 @@ export function PortfolioPage() {
 
   useEffect(() => {
     const previousTitle = document.title;
-    document.title = 'Portfolio — EMPress and Co.';
+    document.title = 'Portfolio — Empress and Co.';
     hasMountedRef.current = true;
     return () => {
       document.title = previousTitle;
@@ -146,7 +146,7 @@ export function PortfolioPage() {
           </h1>
           <p className="mt-4 max-w-[58ch] font-sans text-lead text-ink-on-dark-muted">
             Selected celebrations, campus milestones, and corporate gatherings
-            captured with EMPress Photobooth across Cebu.
+            captured with Empress Photobooth across Cebu.
           </p>
         </Container>
       </section>
@@ -319,7 +319,10 @@ export function PortfolioPage() {
       </section>
 
       {/* Section 2: Custom Print Archive (Linen Tint) */}
-      <section className="section-py-md bg-ivory-alt text-ink">
+      <section
+        id="custom-print-archive"
+        className="section-py-md bg-ivory-alt text-ink"
+      >
         <Container size="wide">
           <div className="mb-12 flex flex-col items-start justify-between gap-4 border-b border-border-light pb-6 sm:flex-row sm:items-end">
             <SectionHeading

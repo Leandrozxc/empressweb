@@ -1,4 +1,4 @@
-# EMPress and Co. — Component & Service Contracts
+# Empress and Co. — Component & Service Contracts
 
 This document is the shared contract between **Agent 2 (Design)**, **Agent 3 (Frontend)**, and **Agent 4 (Backend)**. All parallel work MUST adhere to these exact exports and signatures.
 
@@ -70,7 +70,7 @@ export interface BrandLogoProps {
   showSubtext?: boolean;
 }
 ```
-Renders the official logo image from `src/assets/` when present, otherwise a clean editorial wordmark lockup preserving EMPress and Co. typography.
+Renders the official logo image from `src/assets/` when present, otherwise a clean editorial wordmark lockup preserving Empress and Co. typography.
 
 ### `src/components/ui/Button.tsx`
 ```ts

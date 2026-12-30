@@ -1,4 +1,4 @@
-# EMPress and Co. — Backend & API Documentation
+# Empress and Co. — Backend & API Documentation
 
 ## 1. Provisioning Status
 - **Project Name:** `empress-web`
@@ -11,7 +11,8 @@
   - `202612260001_initial_schema.sql`
   - `202612260002_rls_policies.sql`
   - `202612280003_private_is_admin_and_rls_date_check.sql` *(applied & verified; `get_advisors(type="security")` reports `0` lints)*
-- **Edge Function Deployed:** `submit-booking-inquiry` (`ACTIVE`, **v3**, `verify_jwt: false`)
+  - `202612280004_update_organization_frames_print_format.sql` *(applied & verified; updates `print_format` CHECK to `1x4|2x8|4x6|custom`)*
+- **Edge Function Deployed:** `submit-booking-inquiry` (`ACTIVE`, **v3** live; local source updated with honeypot, per-isolate IP rate limiting, and idempotent `23505` handling ready for v4 deploy)
 - **Seed Data:** None. No fabricated client events, testimonials, or bookings were inserted.
 
 Existing unrelated projects (`onewallet`, `EVE`, `on time`) were not modified.
@@ -80,7 +81,7 @@ All timestamp triggers use `public.handle_updated_at()` (`SECURITY INVOKER`, `se
 ### Future-Ready Tables (Schema Only — Admin-Only RLS in v1)
 - `admin_profiles` (`id uuid PK → auth.users ON DELETE CASCADE`, `email`, `full_name`, `role` CHECK `owner|manager|staff`, `created_at`, `updated_at`)
 - `client_galleries` (`id`, `portfolio_event_id → portfolio_events ON DELETE SET NULL`, `slug`, `title`, `event_date`, `password_hash`, `is_protected`, `expires_at`, `download_enabled`, `is_active`, `created_at`, `updated_at`)
-- `organization_frames` (`id`, `organization_name`, `frame_title`, `print_format` CHECK `1x4|2x6|custom`, `asset_path`, `is_active`, `created_at`)
+- `organization_frames` (`id`, `organization_name`, `frame_title`, `print_format` CHECK `1x4|2x8|4x6|custom`, `asset_path`, `is_active`, `created_at`)
 
 ### Indexes
 - `idx_portfolio_events_published_featured_order` on `portfolio_events (is_published, is_featured, display_order asc, event_date desc nulls last, created_at desc)`
@@ -154,7 +155,7 @@ Explicit table grants match the RLS matrix (`anon` has only `SELECT` on portfoli
   {
     "success": true,
     "referenceId": "EMP-261228-A1B2C3",
-    "message": "Thank you for inquiring with EMPress and Co. Your request has been received and our team will reach out shortly.",
+    "message": "Thank you for inquiring with Empress and Co. Your request has been received and our team will reach out shortly.",
     "mode": "edge-function"
   }
   ```

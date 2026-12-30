@@ -11,7 +11,7 @@ export interface OpeningHeroActProps {
 
 const HERO_INCLUSIONS = [
   'Canon DSLR & Studio Lighting',
-  'Unlimited Full-Event Prints',
+  '5-Hour Session · Unli Prints',
   'Free Custom Strip Design',
   'Instant QR & Timelapse',
 ] as const;
@@ -57,7 +57,7 @@ export function OpeningHeroAct({ heroPhotoSrc }: OpeningHeroActProps) {
           {/* Editorial left copy — instant LCP (never starts at opacity: 0) */}
           <div className="lg:col-span-6">
             <p className="eyebrow-rule font-sans text-eyebrow font-medium uppercase text-gold">
-              Cebu, Philippines &middot; Photobooth Studio
+              Empress Photobooth &middot; By Empress and Co. &middot; Cebu
             </p>
 
             <h1 className="mt-5 font-serif text-display font-normal text-ink-on-dark">
@@ -66,10 +66,11 @@ export function OpeningHeroAct({ heroPhotoSrc }: OpeningHeroActProps) {
               <em className="italic text-ink-on-dark">worth keeping.</em>
             </h1>
 
-            <p className="mt-5 max-w-[52ch] font-sans text-lead text-ink-on-dark-muted">
-              Studio-lit DSLR portraits, draped fabric backdrops, and unlimited
-              start-to-end prints—crafted so guests select their favorite shots
-              on-screen and take home custom keepsakes.
+            <p className="mt-5 max-w-[54ch] font-sans text-lead text-ink-on-dark-muted">
+              Studio-lit DSLR portraits, draped fabric backdrops, and a 5-hour
+              session with unlimited prints&mdash;packages start at ₱4,000
+              (₱3,500 for student events or with crew meals), with custom
+              layouts and QR keepsakes included.
             </p>
 
             <ul className="mt-6 grid grid-cols-1 gap-x-6 gap-y-2.5 sm:grid-cols-2">
@@ -99,7 +100,7 @@ export function OpeningHeroAct({ heroPhotoSrc }: OpeningHeroActProps) {
             </div>
 
             <p className="mt-6 border-t border-border-dark pt-4 font-sans text-xs text-ink-on-dark-subtle">
-              Trusted across 10+ Cebu university galas, debuts, and corporate celebrations.
+              10 curated Cebu celebrations across university galas, debuts, alumni homecomings, and private gatherings.
             </p>
           </div>
 

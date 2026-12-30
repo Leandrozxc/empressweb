@@ -172,7 +172,7 @@ describe('Routing & Navigation', () => {
     expect(
       await screen.findByRole(
         'heading',
-        { level: 1, name: /reserve your\s*date/i },
+        { level: 1, name: /check date availability/i },
         { timeout: 5000 },
       ),
     ).toBeInTheDocument();
@@ -203,7 +203,7 @@ describe('Routing & Navigation', () => {
       '/services',
     );
     expect(within(nav).getByRole('link', { name: 'About' })).toHaveAttribute('href', '/about');
-    expect(within(nav).getByRole('link', { name: 'Book Us' })).toHaveAttribute('href', '/book');
+    expect(within(nav).getByRole('link', { name: 'Check Availability' })).toHaveAttribute('href', '/book');
 
     fireEvent.click(within(nav).getByRole('link', { name: 'Services' }));
     await waitFor(() => {
@@ -262,7 +262,7 @@ describe('Routing & Navigation', () => {
       'href',
       '/about',
     );
-    expect(within(mobileNav).getByRole('link', { name: 'Book Us' })).toHaveAttribute(
+    expect(within(mobileNav).getByRole('link', { name: 'Check Availability' })).toHaveAttribute(
       'href',
       '/book',
     );
@@ -313,6 +313,10 @@ describe('Routing & Navigation', () => {
       'href',
       '/book',
     );
+    expect(within(footer).getByRole('link', { name: 'empressco@gmail.com' })).toHaveAttribute(
+      'href',
+      'mailto:empressco@gmail.com',
+    );
     expect(within(footer).getByRole('link', { name: '+63 916 734 7200' })).toHaveAttribute(
       'href',
       'tel:+639167347200',
@@ -331,8 +335,7 @@ describe('Routing & Navigation', () => {
     );
 
     // Zero fake emails or lorem ipsum
-    expect(footer.querySelector('a[href^="mailto:"]')).toBeNull();
-    expect(footerText).not.toMatch(/example\.com|@gmail\.com|lorem/i);
+    expect(footerText).not.toMatch(/example\.com|lorem/i);
 
     await waitFor(() => {
       expect(screen.getByText(/moments in/i)).toBeInTheDocument();
@@ -372,13 +375,13 @@ describe('Routing & Navigation', () => {
     expect(
       await screen.findByRole(
         'heading',
-        { level: 1, name: /reserve your\s*date/i },
+        { level: 1, name: /check date availability/i },
         { timeout: 5000 },
       ),
     ).toBeInTheDocument();
 
     const desktopNav = screen.getByRole('navigation', { name: /primary navigation/i });
-    expect(within(desktopNav).getByRole('link', { name: 'Book Us' })).toHaveAttribute(
+    expect(within(desktopNav).getByRole('link', { name: 'Check Availability' })).toHaveAttribute(
       'aria-current',
       'page',
     );
@@ -458,5 +461,30 @@ describe('Routing & Navigation', () => {
     expect(fbLink).toHaveAttribute('href', 'https://facebook.com/empressandco');
     expect(fbLink).toHaveAttribute('target', '_blank');
     expect(fbLink).toHaveAttribute('rel', 'noopener noreferrer');
+  });
+
+  it('ErrorBoundary resets automatically when resetKey changes', () => {
+    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    function MaybeBoom({ boom }: { boom: boolean }) {
+      if (boom) throw new Error('Route boom');
+      return <p>Recovered content</p>;
+    }
+
+    const { rerender } = render(
+      <ErrorBoundary resetKey="/bad">
+        <MaybeBoom boom />
+      </ErrorBoundary>,
+    );
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+
+    rerender(
+      <ErrorBoundary resetKey="/good">
+        <MaybeBoom boom={false} />
+      </ErrorBoundary>,
+    );
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByText('Recovered content')).toBeInTheDocument();
+
+    consoleErrorSpy.mockRestore();
   });
 });

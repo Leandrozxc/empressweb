@@ -42,7 +42,7 @@
    - Inactive `StageTextItem` labels in `src/components/story/ExperienceAct.tsx:85-106` drop `text-gold-ink` to `0.74` opacity (~`3.3:1`, below WCAG AA `4.5:1`).
    - `10px`/`11px` micro-text breaks the `12px` floor (`src/components/portfolio/ArchivePlaceholderFrame.tsx:49, 67, 97`, `src/App.tsx:34`, `index.html:103`).
    - `PrintStripDiagram` (`src/components/services/PrintStripDiagram.tsx:100-131`) inside `PrintsAct.tsx:122-135` overflows narrow `320–375px` phones; `HeroShowcase.tsx:483-496` slide pills are only `16px` wide; `Navbar.tsx:121` `gap-6` is tight on `320px` screens.
-   - Brand naming drift: `src/components/ui/BrandLogo.tsx:99` fallback renders `EMPress & Co.` instead of `EMPress and Co.`; `src/config/contact.ts:6` renders `Empress & co.` on `BookPage.tsx:197`; `src/assets/empress_primary_logo.png` includes an embedded 5-swatch palette bar that reads faintly at `32px` mobile height.
+   - Brand naming drift: `src/components/ui/BrandLogo.tsx:99` fallback renders `Empress & Co.` instead of `Empress and Co.`; `src/config/contact.ts:6` renders `Empress & co.` on `BookPage.tsx:197`; `src/assets/empress_primary_logo.png` includes an embedded 5-swatch palette bar that reads faintly at `32px` mobile height.
    - Un-gated hover transforms on touch devices (`HeroShowcase.tsx:397-400`, `PortfolioCard.tsx:58, 76`, `EventDocumentationPage.tsx:237`) and `.animate-pulse` still animating under `prefers-reduced-motion: reduce` (`src/styles/globals.css:109-115`).
 
 ---
@@ -51,7 +51,7 @@
 
 | Customer Question | Honest Verdict | Current Gaps & Key Files |
 |---|---|---|
-| **1. What is EMPress and Co.?** | Partial (`5/10`) | Parent brand (`EMPress and Co.`) vs. flagship service (`EMPress Photobooth`) distinction is buried in `AboutPage.tsx:62-72` instead of clear in `OpeningHeroAct.tsx`, `ServicesPage.tsx`, and `Footer.tsx`. |
+| **1. What is Empress and Co.?** | Partial (`5/10`) | Parent brand (`Empress and Co.`) vs. flagship service (`Empress Photobooth`) distinction is buried in `AboutPage.tsx:62-72` instead of clear in `OpeningHeroAct.tsx`, `ServicesPage.tsx`, and `Footer.tsx`. |
 | **2. What makes them worth hiring?** | Visually strong, commercially under-argued (`7.5/10`) | Hero bullet `"Unlimited Full-Event Prints"` (`OpeningHeroAct.tsx:14`) underplays **start-to-end event coverage** (no 2-hour cutoff). Homepage lacks mid-page conversion CTAs across Acts 02–05 and dumps all 10 events on `/` (`MemoriesAct.tsx:130-221`). |
 | **3. What exactly do I get when I book?** | Good baseline, missing boundaries (`6.5/10`) | Missing prints per session, operator count/throughput, design draft lead time, QR album lifespan, and max hours/overtime rules. `PrintsAct.tsx:107-136` omits the `4×6` diagram and any `4×6` featured specimen. `ServicesPage.tsx:41-56` omits Weddings & Private Events despite listing them on `/about` and `/book`. |
 | **4. Can I trust them with my event?** | Weak beyond visuals (`5/10`) | Zero real client/organizer testimonials, zero team/founder presence on `/about`, `null` date/venue/description metadata on all 10 events (`curatedGallery.ts`), blank default email (`src/config/contact.ts:24`), sparse corporate proof (2 strips for `KFF`), and `"10+"` phrasing (`OpeningHeroAct.tsx:100`) next to `10 Total Events`. |
@@ -98,7 +98,7 @@ Do **not** invent prices, testimonials, partnerships, statistics, emails, dates,
 
 ## 6. Proposed Phases 2–7 Roadmap
 
-- **Phase 2 — Trust & Brand Positioning:** Clarify `EMPress and Co.` vs. `EMPress Photobooth` across hero, services, and footer; standardize `BrandLogo` (`and Co.`) and CTA labels (`Check Availability`); refine hero differentiator (`Unlimited Start-to-End Coverage`) and honest event count phrasing; add verified team/testimonial/contact slots once confirmed.  
+- **Phase 2 — Trust & Brand Positioning:** Clarify `Empress and Co.` vs. `Empress Photobooth` across hero, services, and footer; standardize `BrandLogo` (`and Co.`) and CTA labels (`Check Availability`); refine hero differentiator (`Unlimited Start-to-End Coverage`) and honest event count phrasing; add verified team/testimonial/contact slots once confirmed.  
   *Likely files:* `OpeningHeroAct.tsx`, `AboutPage.tsx`, `Navbar.tsx`, `Footer.tsx`, `BrandLogo.tsx`, `src/config/contact.ts`.
 - **Phase 3 — Service & Pricing Clarity:** Add an editorial *"How Quotes & Pricing Work"* section (owner-confirmed terms only), surface `4×6` visually in `PrintsAct.tsx`, add a Buyer FAQ accordion and all 5 occasion types on `ServicesPage.tsx`, and add a mid-page conversion bridge in `StudioServicesAct.tsx`.  
   *Likely files:* `ServicesPage.tsx`, `StudioServicesAct.tsx`, `PrintsAct.tsx`, `PrintStripDiagram.tsx`.

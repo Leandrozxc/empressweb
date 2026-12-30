@@ -16,9 +16,9 @@ const variantClasses: Record<NonNullable<ButtonProps['variant']>, string> = {
   secondary:
     'border border-navy bg-navy text-ivory hover:border-navy-elevated hover:bg-navy-elevated active:bg-navy-royal',
   'outline-light':
-    'border border-[rgba(248,252,247,0.34)] bg-transparent text-ivory hover:border-gold hover:text-gold',
+    'border border-border-outline-light bg-transparent text-ivory hover:border-gold hover:text-gold',
   'outline-dark':
-    'border border-[rgba(3,29,62,0.28)] bg-transparent text-navy hover:border-navy hover:bg-navy hover:text-ivory',
+    'border border-border-outline-dark bg-transparent text-navy hover:border-navy hover:bg-navy hover:text-ivory',
   ghost:
     'border border-transparent bg-transparent text-current underline-offset-4 hover:underline',
 };

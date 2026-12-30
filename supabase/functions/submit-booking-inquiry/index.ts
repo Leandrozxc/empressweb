@@ -4,6 +4,50 @@ import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
 const MAX_BODY_BYTES = 32768;
 const REFERENCE_CODE_REGEX = /^EMP-\d{6}-[A-F0-9]{6}$/;
 const RESEND_TIMEOUT_MS = 5000;
+const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
+const RATE_LIMIT_MAX_REQUESTS = 8;
+const MAX_RATE_LIMIT_KEYS = 1000;
+
+const rateLimitBuckets = new Map<string, number[]>();
+
+function getClientIp(req: Request): string {
+  const cfIp = req.headers.get('cf-connecting-ip')?.trim();
+  if (cfIp) return cfIp;
+  const forwarded = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim();
+  if (forwarded) return forwarded;
+  return 'unknown';
+}
+
+function checkRateLimit(clientIp: string): { allowed: boolean; retryAfterSeconds: number } {
+  if (clientIp === 'unknown') {
+    return { allowed: true, retryAfterSeconds: 0 };
+  }
+  const now = Date.now();
+  const cutoff = now - RATE_LIMIT_WINDOW_MS;
+
+  if (rateLimitBuckets.size >= MAX_RATE_LIMIT_KEYS) {
+    for (const [key, timestamps] of rateLimitBuckets.entries()) {
+      const fresh = timestamps.filter((ts) => ts > cutoff);
+      if (fresh.length === 0) {
+        rateLimitBuckets.delete(key);
+      } else {
+        rateLimitBuckets.set(key, fresh);
+      }
+    }
+  }
+
+  const existing = (rateLimitBuckets.get(clientIp) ?? []).filter((ts) => ts > cutoff);
+  if (existing.length >= RATE_LIMIT_MAX_REQUESTS) {
+    const oldest = existing[0] ?? now;
+    const retryAfterSeconds = Math.max(1, Math.ceil((oldest + RATE_LIMIT_WINDOW_MS - now) / 1000));
+    rateLimitBuckets.set(clientIp, existing);
+    return { allowed: false, retryAfterSeconds };
+  }
+
+  existing.push(now);
+  rateLimitBuckets.set(clientIp, existing);
+  return { allowed: true, retryAfterSeconds: 0 };
+}
 
 const VALID_EVENT_TYPES = new Set([
   'Birthdays',
@@ -290,12 +334,12 @@ async function sendAdminNotificationEmail(
 
   const fromAddress =
     Deno.env.get('RESEND_FROM_EMAIL')?.trim() ||
-    'EMPress and Co. Inquiries <onboarding@resend.dev>';
+    'Empress and Co. Inquiries <onboarding@resend.dev>';
 
   const html = `
     <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; color: #0B192C; max-width: 600px; margin: 0 auto;">
       <h2 style="margin-bottom: 4px;">New Booking Inquiry — ${escapeHtml(referenceCode)}</h2>
-      <p style="color: #5a6577; margin-top: 0;">Submitted via EMPress and Co. website</p>
+      <p style="color: #5a6577; margin-top: 0;">Submitted via Empress and Co. website</p>
       <table style="width: 100%; border-collapse: collapse; margin-top: 16px;">
         <tr><td style="padding: 8px 0; font-weight: 600;">Client</td><td style="padding: 8px 0;">${escapeHtml(inquiry.clientName)}</td></tr>
         <tr><td style="padding: 8px 0; font-weight: 600;">Contact</td><td style="padding: 8px 0;">${escapeHtml(inquiry.contactInfo)}</td></tr>
@@ -323,7 +367,7 @@ async function sendAdminNotificationEmail(
       body: JSON.stringify({
         from: fromAddress,
         to: [notificationEmail],
-        subject: `[EMPress Inquiry ${referenceCode}] ${inquiry.eventName} — ${inquiry.eventDate}`,
+        subject: `[Empress Inquiry ${referenceCode}] ${inquiry.eventName} — ${inquiry.eventDate}`,
         html,
       }),
       signal: AbortSignal.timeout(RESEND_TIMEOUT_MS),
@@ -374,10 +418,27 @@ Deno.serve(async (req: Request) => {
     );
   }
 
-  // Anti-abuse / rate-limiting hook (custom-domain launch readiness):
-  // Plug in Cloudflare Turnstile token verification and/or IP-based throttling
-  // (e.g., Upstash Redis / Cloudflare WAF / Supabase DB bucket keyed by client IP
-  // from cf-connecting-ip or x-forwarded-for) here before parsing request payloads.
+  // Per-isolate IP rate limiting (supplement with Cloudflare Turnstile/WAF at domain launch).
+  const rateLimit = checkRateLimit(getClientIp(req));
+  if (!rateLimit.allowed) {
+    return new Response(
+      JSON.stringify({
+        success: false,
+        message: 'Too many requests. Please wait a moment and try again.',
+        mode: 'edge-function',
+      }),
+      {
+        status: 429,
+        headers: {
+          ...corsHeaders,
+          'Content-Type': 'application/json',
+          'Retry-After': String(rateLimit.retryAfterSeconds),
+          'Connection': 'keep-alive',
+        },
+      },
+    );
+  }
+
   const contentLengthHeader = req.headers.get('content-length');
   if (contentLengthHeader) {
     const contentLength = Number(contentLengthHeader);
@@ -436,6 +497,27 @@ Deno.serve(async (req: Request) => {
     );
   }
 
+  // Honeypot sinkhole: silently accept bot submissions without writing to DB or sending email.
+  if (
+    body &&
+    typeof body === 'object' &&
+    !Array.isArray(body) &&
+    typeof (body as Record<string, unknown>).website === 'string' &&
+    ((body as Record<string, unknown>).website as string).trim().length > 0
+  ) {
+    return jsonResponse(
+      {
+        success: true,
+        referenceId: generateReferenceCode(),
+        message:
+          'Thank you for inquiring with Empress and Co. Your request has been received and our team will reach out shortly.',
+        mode: 'edge-function',
+      },
+      201,
+      corsHeaders,
+    );
+  }
+
   const { data, fieldErrors } = validateInput(body);
   if (!data) {
     return jsonResponse(
@@ -478,6 +560,32 @@ Deno.serve(async (req: Request) => {
   );
 
   if (insertError?.code === '23505') {
+    if (data.referenceCode) {
+      const { data: existingRow } = await supabaseAdmin
+        .from('booking_inquiries')
+        .select('contact_info, event_date')
+        .eq('reference_code', referenceCode)
+        .maybeSingle();
+
+      if (
+        existingRow &&
+        existingRow.contact_info === data.contactInfo &&
+        existingRow.event_date === data.eventDate
+      ) {
+        return jsonResponse(
+          {
+            success: true,
+            referenceId: referenceCode,
+            message:
+              'Thank you for inquiring with Empress and Co. Your request has been received and our team will reach out shortly.',
+            mode: 'edge-function',
+          },
+          200,
+          corsHeaders,
+        );
+      }
+    }
+
     referenceCode = generateReferenceCode();
     ({ error: insertError } = await insertBookingInquiry(
       supabaseAdmin,
@@ -507,7 +615,7 @@ Deno.serve(async (req: Request) => {
       success: true,
       referenceId: referenceCode,
       message:
-        'Thank you for inquiring with EMPress and Co. Your request has been received and our team will reach out shortly.',
+        'Thank you for inquiring with Empress and Co. Your request has been received and our team will reach out shortly.',
       mode: 'edge-function',
     },
     201,

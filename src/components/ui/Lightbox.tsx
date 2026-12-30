@@ -41,8 +41,10 @@ export function Lightbox({
   const touchStartRef = useRef<{ x: number; y: number; time: number } | null>(null);
   const navSourceRef = useRef<'keyboard' | 'button' | 'swipe' | 'thumb'>('button');
   const directionRef = useRef<1 | -1>(1);
+  const thumbRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const [failedUrls, setFailedUrls] = useState<Record<string, boolean>>({});
+  const [failedThumbUrls, setFailedThumbUrls] = useState<Record<string, boolean>>({});
   const [dragOffsetX, setDragOffsetX] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
   const [isZoomed, setIsZoomed] = useState(false);
@@ -78,6 +80,19 @@ export function Lightbox({
     setDragOffsetX(0);
     setIsDragging(false);
   }, [currentIndex, isOpen]);
+
+  // Keep active desktop filmstrip thumbnail scrolled into view
+  useEffect(() => {
+    if (!isOpen || currentIndex === null) return;
+    const activeThumb = thumbRefs.current[currentIndex];
+    if (activeThumb && typeof activeThumb.scrollIntoView === 'function') {
+      activeThumb.scrollIntoView({
+        behavior: prefersReducedMotion ? 'instant' : 'smooth',
+        inline: 'center',
+        block: 'nearest',
+      });
+    }
+  }, [isOpen, currentIndex, prefersReducedMotion]);
 
   // Preload adjacent slides for snappy navigation
   useEffect(() => {
@@ -320,10 +335,17 @@ export function Lightbox({
           {/* Center photograph stage — stable height eliminates caption jumps */}
           <div
             className={cn(
-              'relative flex min-h-0 flex-1 items-center justify-center px-4 py-4 sm:px-20 sm:py-6',
-              isZoomed ? 'overflow-auto' : 'overflow-hidden',
+              'relative flex min-h-0 flex-1 px-4 py-4 sm:px-20 sm:py-6',
+              isZoomed
+                ? 'items-start justify-start overflow-auto'
+                : 'items-center justify-center overflow-hidden',
             )}
             style={{ touchAction: isZoomed ? 'auto' : 'pan-y pinch-zoom' }}
+            onClick={(event) => {
+              if (event.target === event.currentTarget && !isZoomed) {
+                onClose();
+              }
+            }}
             onTouchStart={handleTouchStart}
             onTouchMove={handleTouchMove}
             onTouchEnd={handleTouchEnd}
@@ -347,19 +369,34 @@ export function Lightbox({
             ) : null}
 
             <div
-              className="flex h-full w-full items-center justify-center"
+              className={cn(
+                'flex',
+                isZoomed
+                  ? 'm-auto min-h-full min-w-full items-center justify-center'
+                  : 'h-full w-full items-center justify-center',
+              )}
               style={{
                 transform: dragOffsetX !== 0 ? `translate3d(${dragOffsetX}px, 0px, 0px)` : undefined,
-                transition: isDragging ? 'none' : 'transform 220ms var(--ease-out)',
+                transition:
+                  isDragging || prefersReducedMotion
+                    ? 'none'
+                    : 'transform 220ms var(--ease-out)',
+              }}
+              onClick={(event) => {
+                if (event.target === event.currentTarget && !isZoomed) {
+                  onClose();
+                }
               }}
             >
               <motion.figure
                 key={currentItem.id}
                 initial={slideInitial}
                 animate={{ opacity: 1, transform: 'translate3d(0px, 0px, 0px) scale(1)' }}
-                exit={{ opacity: 0, transform: 'scale(0.96)' }}
                 transition={{ duration: prefersReducedMotion || isKeyboardNav ? 0 : 0.22, ease: EASE_OUT }}
-                className="flex max-h-full max-w-full flex-col items-center justify-center"
+                className={cn(
+                  'flex flex-col items-center justify-center',
+                  isZoomed ? 'm-auto max-w-none p-2' : 'max-h-full max-w-full',
+                )}
               >
                 {hasImageError ? (
                   <div
@@ -392,9 +429,9 @@ export function Lightbox({
                       setFailedUrls((prev) => ({ ...prev, [currentItem.url]: true }))
                     }
                     className={cn(
-                      'rounded-xs object-contain shadow-[var(--shadow-lightbox)] transition-transform duration-200',
+                      'rounded-xs object-contain shadow-[var(--shadow-lightbox)]',
                       isZoomed
-                        ? 'max-h-none max-w-none scale-[1.85] cursor-zoom-out sm:scale-[2]'
+                        ? 'h-auto w-[170vw] max-w-none cursor-zoom-out sm:w-[135vw]'
                         : hasMultiple
                           ? 'max-h-[60dvh] max-w-[90vw] cursor-zoom-in sm:max-h-[64dvh] sm:max-w-[78vw]'
                           : 'max-h-[68dvh] max-w-[90vw] cursor-zoom-in sm:max-h-[72dvh] sm:max-w-[78vw]',
@@ -438,9 +475,13 @@ export function Lightbox({
                 >
                   {items.map((item, idx) => {
                     const isActive = idx === currentIndex;
+                    const thumbFailed = Boolean(failedThumbUrls[item.url]);
                     return (
                       <button
                         key={item.id}
+                        ref={(el) => {
+                          thumbRefs.current[idx] = el;
+                        }}
                         type="button"
                         onClick={() =>
                           navigateWithMeta(idx, 'thumb', idx >= currentIndex ? 1 : -1)
@@ -448,19 +489,32 @@ export function Lightbox({
                         aria-label={`Jump to photo ${idx + 1} of ${items.length}`}
                         aria-current={isActive ? 'true' : undefined}
                         className={cn(
-                          'empress-press relative h-11 w-12 shrink-0 cursor-pointer overflow-hidden rounded-xs border bg-navy-royal transition-opacity duration-150',
+                          'empress-press relative inline-flex h-11 w-12 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-xs border bg-navy-royal transition-opacity duration-150',
                           isActive
                             ? 'border-gold opacity-100'
                             : 'border-border-dark opacity-55 hover:border-border-dark-gold hover:opacity-90',
                         )}
                       >
-                        <img
-                          src={item.url}
-                          alt=""
-                          loading="lazy"
-                          decoding="async"
-                          className="h-full w-full object-cover"
-                        />
+                        {thumbFailed ? (
+                          <ImageOff
+                            className="h-4 w-4 text-ink-on-dark-subtle"
+                            strokeWidth={1.5}
+                            aria-hidden="true"
+                          />
+                        ) : (
+                          <img
+                            src={item.url}
+                            alt=""
+                            width={48}
+                            height={44}
+                            loading="lazy"
+                            decoding="async"
+                            onError={() =>
+                              setFailedThumbUrls((prev) => ({ ...prev, [item.url]: true }))
+                            }
+                            className="h-full w-full object-cover"
+                          />
+                        )}
                       </button>
                     );
                   })}

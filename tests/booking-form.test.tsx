@@ -7,6 +7,7 @@ import { submitBookingInquiry } from '@/services/bookingService';
 
 vi.mock('@/services/bookingService', () => ({
   submitBookingInquiry: vi.fn(),
+  generateReferenceCode: vi.fn(() => 'EMP-261230-IDEMP1'),
 }));
 
 const mockedSubmit = vi.mocked(submitBookingInquiry);
@@ -121,7 +122,7 @@ describe('BookPage Inquiry Form', () => {
     });
     expect(screen.getAllByText(/no payment is collected online/i).length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText(/prefer instant chat\?/i)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /facebook: empress & co\. \(@empressnco\)/i })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /facebook \(@empressnco\)/i })).toHaveAttribute(
       'href',
       'https://www.facebook.com/empressnco',
     );
@@ -137,6 +138,13 @@ describe('BookPage Inquiry Form', () => {
       'href',
       'tel:+639167347200',
     );
+    expect(screen.getByRole('link', { name: /empressco@gmail\.com/i })).toHaveAttribute(
+      'href',
+      'mailto:empressco@gmail.com',
+    );
+    expect(screen.getAllByText(/₱4,000/).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText(/₱3,500/).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText(/3–5 personnel/i).length).toBeGreaterThanOrEqual(1);
   });
 
   it('shows validation errors for the 7 required fields on empty submit and does not call submitBookingInquiry', async () => {
@@ -148,14 +156,14 @@ describe('BookPage Inquiry Form', () => {
       expect(screen.getByText(/please enter your full name\./i)).toBeInTheDocument();
     });
     expect(
-      screen.getByText(/please enter an email address, phone number, or messaging handle\./i),
+      screen.getByText(/please enter a valid email address, mobile number, or social handle\./i),
     ).toBeInTheDocument();
     expect(screen.queryByText(/please enter the event name or occasion\./i)).not.toBeInTheDocument();
     expect(screen.getByText(/please select an event type\./i)).toBeInTheDocument();
     expect(screen.getByText(/please select a valid event date\./i)).toBeInTheDocument();
     expect(screen.getByText(/please enter the venue or city in cebu\./i)).toBeInTheDocument();
     expect(screen.getByText(/please enter an estimated guest count\./i)).toBeInTheDocument();
-    expect(screen.getByText(/please select a preferred service option\./i)).toBeInTheDocument();
+    expect(screen.getByText(/please select a preferred print format\./i)).toBeInTheDocument();
 
     expect(mockedSubmit).not.toHaveBeenCalled();
   });
@@ -176,6 +184,7 @@ describe('BookPage Inquiry Form', () => {
         expect.objectContaining({
           eventName: 'University Events Inquiry',
         }),
+        expect.objectContaining({ referenceCode: 'EMP-261230-IDEMP1' }),
       );
     });
   });
@@ -234,7 +243,7 @@ describe('BookPage Inquiry Form', () => {
 
     await waitFor(() => {
       expect(
-        screen.getByText(/please choose a valid future event date \(or today\)\./i),
+        screen.getByText(/please choose today or a future event date \(philippine time\)\./i),
       ).toBeInTheDocument();
     });
     expect(mockedSubmit).not.toHaveBeenCalled();
@@ -252,7 +261,7 @@ describe('BookPage Inquiry Form', () => {
     expect(rolloverCheck.success).toBe(false);
     if (!rolloverCheck.success) {
       expect(rolloverCheck.error.flatten().fieldErrors.eventDate).toContain(
-        'Please choose a valid future event date (or today).',
+        'Please choose today or a future event date (Philippine Time).',
       );
     }
   });
@@ -271,17 +280,20 @@ describe('BookPage Inquiry Form', () => {
     fireEvent.click(screen.getByRole('button', { name: /check availability/i }));
 
     await waitFor(() => {
-      expect(mockedSubmit).toHaveBeenCalledWith({
-        clientName: values.clientName,
-        contactInfo: values.contactInfo,
-        eventName: values.eventName,
-        eventType: values.eventType,
-        eventDate: values.eventDate,
-        eventLocation: values.eventLocation,
-        expectedGuests: 120,
-        preferredService: values.preferredService,
-        additionalRequirements: values.additionalRequirements,
-      });
+      expect(mockedSubmit).toHaveBeenCalledWith(
+        {
+          clientName: values.clientName,
+          contactInfo: values.contactInfo,
+          eventName: values.eventName,
+          eventType: values.eventType,
+          eventDate: values.eventDate,
+          eventLocation: values.eventLocation,
+          expectedGuests: 120,
+          preferredService: values.preferredService,
+          additionalRequirements: values.additionalRequirements,
+        },
+        expect.objectContaining({ referenceCode: 'EMP-261230-IDEMP1' }),
+      );
     });
 
     const status = await screen.findByRole('status');
@@ -304,7 +316,7 @@ describe('BookPage Inquiry Form', () => {
       success: true,
       mode: 'edge-function',
       referenceId: 'EMP-261226-99AA11',
-      message: 'Thank you for inquiring with EMPress and Co. Your request has been received.',
+      message: 'Thank you for inquiring with Empress and Co. Your request has been received.',
     });
 
     renderBookPage();
@@ -441,5 +453,115 @@ describe('BookPage Inquiry Form', () => {
     await waitFor(() => {
       expect(status).toHaveFocus();
     });
+  });
+
+  it('rejects 1-character eventName and trivially unreachable contactInfo values', async () => {
+    renderBookPage();
+    fillValidForm({ eventName: 'A', contactInfo: 'abc' });
+
+    fireEvent.click(screen.getByRole('button', { name: /check availability/i }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(/event title must be at least 2 characters, or leave it blank\./i),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(/please enter a valid email address, mobile number, or social handle\./i),
+      ).toBeInTheDocument();
+    });
+    expect(mockedSubmit).not.toHaveBeenCalled();
+
+    // Also test 5-char non-email/non-phone/non-@handle string
+    fireEvent.change(screen.getByLabelText(/email, phone, or handle/i), {
+      target: { value: 'hello' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /check availability/i }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(/please enter a valid email, mobile number \(7\+ digits\), or @handle/i),
+      ).toBeInTheDocument();
+    });
+    expect(mockedSubmit).not.toHaveBeenCalled();
+  });
+
+  it('shows mobile 5-step process above form, non-confirmation notice, submitted summary, and error fallbacks', async () => {
+    mockedSubmit
+      .mockResolvedValueOnce({
+        success: false,
+        mode: 'edge-function',
+        message: 'Network interrupted.',
+      })
+      .mockResolvedValueOnce({
+        success: true,
+        mode: 'edge-function',
+        referenceId: 'EMP-261230-IDEMP1',
+        message: 'Your inquiry has been received.',
+      });
+
+    renderBookPage();
+    expect(screen.getByText(/5-step inquiry process/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/submitting this form checks availability and starts your quotation/i),
+    ).toBeInTheDocument();
+
+    const values = fillValidForm();
+    fireEvent.click(screen.getByRole('button', { name: /check availability/i }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(/or reach us directly/i);
+    expect(alert.querySelector('a[href="tel:+639167347200"]')).not.toBeNull();
+    expect(alert.querySelector('a[href="https://www.facebook.com/empressnco"]')).not.toBeNull();
+
+    // Retry reuses the same referenceCode
+    fireEvent.click(screen.getByRole('button', { name: /retry/i }));
+
+    const status = await screen.findByRole('status');
+    expect(status).toHaveTextContent(/does not automatically reserve or confirm your date/i);
+    expect(status).toHaveTextContent(values.eventDate);
+    expect(status).toHaveTextContent(values.eventLocation);
+    expect(status).toHaveTextContent(values.contactInfo);
+    expect(mockedSubmit.mock.calls[0]?.[1]?.referenceCode).toBe(
+      mockedSubmit.mock.calls[1]?.[1]?.referenceCode,
+    );
+  });
+
+  it('ignores a second submit fired while aria-busy="true" is active mid-flight', async () => {
+    let resolveSubmit!: (value: {
+      success: boolean;
+      mode: 'edge-function';
+      referenceId: string;
+      message: string;
+    }) => void;
+    mockedSubmit.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveSubmit = resolve;
+        }),
+    );
+
+    renderBookPage();
+    fillValidForm();
+
+    const submitBtn = screen.getByRole('button', { name: /check availability/i });
+    const form = submitBtn.closest('form')!;
+    fireEvent.submit(form);
+
+    await waitFor(() => {
+      expect(form).toHaveAttribute('aria-busy', 'true');
+    });
+
+    // Fire 2nd submit while request is actively pending
+    fireEvent.submit(form);
+    expect(mockedSubmit).toHaveBeenCalledTimes(1);
+
+    resolveSubmit({
+      success: true,
+      mode: 'edge-function',
+      referenceId: 'EMP-261230-MIDFLT',
+      message: 'Received once.',
+    });
+    expect(await screen.findByRole('status')).toHaveTextContent('EMP-261230-MIDFLT');
+    expect(mockedSubmit).toHaveBeenCalledTimes(1);
   });
 });

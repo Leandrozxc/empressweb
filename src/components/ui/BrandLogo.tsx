@@ -27,7 +27,7 @@ function resolveFirstAsset(modules: Record<string, { default: string }>): string
 const DARK_LOGO_SRC = resolveFirstAsset(darkLogoModules);
 
 /**
- * Official brand logo & editorial lockup for EMPress and Co.
+ * Official brand logo & editorial lockup for Empress and Co.
  * Uses the installed official assets on dark surfaces (`empress_primary_logo.png`)
  * and the standalone symbol mark (`empress_e_watermark_symbol.png`) when `symbolOnly` is set.
  * For light surfaces (`variant="dark"`), uses `empress-logo-dark.*` if supplied,
@@ -46,7 +46,7 @@ export function BrandLogo({
       <span className={cn('inline-flex items-center', className)}>
         <img
           src={symbolMark}
-          alt="EMPress and Co."
+          alt="Empress and Co."
           className="h-9 w-auto object-contain"
           decoding="async"
         />
@@ -59,7 +59,7 @@ export function BrandLogo({
       <span className={cn('inline-flex items-center gap-3', className)}>
         <img
           src={primaryLogoLight}
-          alt="EMPress and Co."
+          alt="Empress and Co."
           className="h-8 w-auto max-w-[144px] object-contain sm:h-10 sm:max-w-[200px]"
           decoding="async"
         />
@@ -77,7 +77,7 @@ export function BrandLogo({
       <span className={cn('inline-flex items-center gap-3', className)}>
         <img
           src={DARK_LOGO_SRC}
-          alt="EMPress and Co."
+          alt="Empress and Co."
           className="h-9 w-auto max-w-[200px] object-contain sm:h-10"
           decoding="async"
         />
@@ -94,10 +94,10 @@ export function BrandLogo({
     <span className={cn('inline-flex flex-col leading-none select-none', className)}>
       <span className="inline-flex items-baseline gap-1.5 whitespace-nowrap">
         <span className="font-serif text-[1.45rem] font-medium tracking-[0.06em] text-ink sm:text-[1.6rem]">
-          EMPress
+          Empress
         </span>
         <span className="font-serif text-[1.1rem] italic font-normal tracking-[0.02em] text-gold-ink sm:text-[1.2rem]">
-          &amp; Co.
+          and Co.
         </span>
       </span>
       {showSubtext ? (

@@ -1,4 +1,4 @@
-# EMPress and Co. — Future Cinematic Scrollytelling Proposal
+# Empress and Co. — Future Cinematic Scrollytelling Proposal
 
 > **Status:** IMPLEMENTED on `HomePage.tsx` via `src/components/story/*` (using `motion/react` `useScroll` + `useTransform` + CSS `position: sticky`, zero new dependencies).  
 > Prepared after the multi-agent functional audit to guide a future milestone once all production readiness items are live and verified with real customer traffic.
@@ -7,10 +7,10 @@
 
 ## 1. Objective & Aesthetic Direction
 
-Introduce a restrained, cinematic, scroll-driven editorial story on the **Home page** that makes visitors feel the craft of EMPress and Co. (minimalist, premium, Cebu-based photobooth studio) while preserving:
+Introduce a restrained, cinematic, scroll-driven editorial story on the **Home page** that makes visitors feel the craft of Empress and Co. (minimalist, premium, Cebu-based photobooth studio) while preserving:
 - Native scrolling responsiveness and instant usability on mobile devices.
 - Strict `prefers-reduced-motion` parity (every act readable as a clean static editorial section).
-- Real EMPress photography only (zero stock substitutes, zero decorative bloat).
+- Real Empress photography only (zero stock substitutes, zero decorative bloat).
 - Core Web Vitals budget (`LCP <= 2.5s`, `CLS <= 0.1`, `INP <= 200ms`).
 
 ---
@@ -33,9 +33,9 @@ Introduce a restrained, cinematic, scroll-driven editorial story on the **Home p
 | :--- | :--- | :--- | :--- | :--- |
 | **Act 1** | **Opening** | Full-bleed Midnight Navy (`#031D3E`) with `src/assets/hero-featured.webp` (or future landscape editorial shot) & restrained headline (*"Every moment, worth keeping."*) | Gentle vertical parallax drift (`translateY: 0 → -28px`) and subtle headline opacity dissolve as visitor scrolls past `100svh`. | Static full-bleed hero, no scroll parallax. |
 | **Act 2** | **The Experience** | Curated live-event / BTS documentation shots (`doc-shs-01`, `doc-shanen-01`, `doc-uc-tourism-01`) showing real guests, camera rig, and warm studio lighting | Cross-fade sequence across 2–3 frames inside a `sticky` frame (`min-h-[180svh]` desktop only) illustrating arrival → pose → instant selection. | Clean 2–3 card vertical stack with normal scroll. |
-| **Act 3** | **The Prints** | Verified `1×4` and `2×6` strip proportions paired with physical print proof (`doc-em-carnivale-01`, `doc-epsilon-eridani-01`) & Soft Copy strip showcase | Split-screen reveal: crisp strip slides subtly into alignment alongside quiet typographic specs (*Print Format · Custom Frame · QR Timelapse*). | Side-by-side / stacked static print showcase. |
+| **Act 3** | **The Prints** | Verified `1×4`, `2×8` (cut to `1×4`), and `4×6` strip proportions paired with physical print proof (`doc-em-carnivale-01`, `doc-epsilon-eridani-01`) & Soft Copy strip showcase | Split-screen reveal: crisp strip slides subtly into alignment alongside quiet typographic specs (*Print Format · Custom Frame · QR Timelapse*). | Side-by-side / stacked static print showcase. |
 | **Act 4** | **The Memories** | Curated Event Documentations (`PortfolioCard` uniform `5:4` covers) leading into `/portfolio/:slug` | Staggered editorial entrance (`translateY(16px) → 0`, `opacity: 0 → 1`) with zero scroll hijacking; click opens dedicated event documentation. | Immediately visible grid, no stagger wait. |
-| **Act 5** | **The Brand** | EMPress and Co. official gold logo/monogram + restrained brand statement grounded in Cebu craft | Quiet hairline rule draw (`scaleX: 0 → 1`) and centered serif typography breathing room on Soft White / Midnight Navy contrast shift. | Fully rendered static rule & headline. |
+| **Act 5** | **The Brand** | Empress and Co. official gold logo/monogram + restrained brand statement grounded in Cebu craft | Quiet hairline rule draw (`scaleX: 0 → 1`) and centered serif typography breathing room on Soft White / Midnight Navy contrast shift. | Fully rendered static rule & headline. |
 | **Act 6** | **The Invitation (CTA)** | Clean, centered invitation (*"Planning an upcoming celebration?"*) → `Inquire Now` (`/book`) | Zero distracting motion; full focus on the clear primary action button and response expectations. | Identical static CTA band. |
 
 ---

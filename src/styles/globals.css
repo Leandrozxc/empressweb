@@ -1,7 +1,7 @@
 @import "./theme.css";
 
 /*
- * EMPress and Co. — Global Editorial Base Styles
+ * Empress and Co. — Global Editorial Base Styles
  * Imports Tailwind CSS v4 + brand @theme tokens from ./theme.css.
  */
 
@@ -101,10 +101,26 @@
     .empress-media-zoom,
     .group:hover .empress-media-zoom,
     .empress-arrow-nudge,
-    .group:hover .empress-arrow-nudge {
+    .group:hover .empress-arrow-nudge,
+    .empress-arrow-nudge-left,
+    .group:hover .empress-arrow-nudge-left,
+    .empress-specimen-lift,
+    .empress-specimen-lift:hover {
       transform: none !important;
       transition-property: background-color, border-color, color, opacity !important;
       transition-duration: 180ms !important;
+    }
+
+    .empress-fan-left,
+    .group:hover .empress-fan-left {
+      transform: rotate(-4deg) !important;
+      transition: none !important;
+    }
+
+    .empress-fan-right,
+    .group:hover .empress-fan-right {
+      transform: rotate(3deg) !important;
+      transition: none !important;
     }
 
     .animate-spin {
@@ -112,7 +128,7 @@
     }
 
     .animate-pulse {
-      animation-duration: 2.5s !important;
+      animation: none !important;
     }
   }
 }
@@ -182,6 +198,46 @@
   @media (hover: hover) and (pointer: fine) {
     .group:hover .empress-arrow-nudge {
       transform: translateX(3px);
+    }
+  }
+
+  /* Directional left arrow nudge — only on true fine-pointer devices */
+  .empress-arrow-nudge-left {
+    transition: transform 180ms var(--ease-out);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .group:hover .empress-arrow-nudge-left {
+      transform: translateX(-3px);
+    }
+  }
+
+  /* Tactile flatlay print-strip fan on fine-pointer hover only */
+  .empress-fan-left,
+  .empress-fan-right {
+    transition: transform 220ms var(--ease-out);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .group:hover .empress-fan-left {
+      transform: rotate(-6deg) translateX(-4px);
+    }
+
+    .group:hover .empress-fan-right {
+      transform: rotate(4.5deg) translateX(4px);
+    }
+  }
+
+  /* Subtle print-specimen lift on fine-pointer hover only */
+  .empress-specimen-lift {
+    transition:
+      transform 200ms var(--ease-out),
+      border-color var(--duration-ui) var(--ease-out);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .empress-specimen-lift:hover {
+      transform: scale(1.03);
     }
   }
 

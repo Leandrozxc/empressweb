@@ -7,11 +7,12 @@ import {
   CheckCircle2,
   ChevronDown,
   Info,
+  Mail,
   Phone,
   RotateCw,
 } from 'lucide-react';
 import { getTodayManilaIsoDate, useBookingForm } from '@/hooks/useBookingForm';
-import { getContactInfo, OFFICIAL_CONTACT } from '@/config/contact';
+import { getContactInfo, OFFICIAL_CONTACT, OFFICIAL_PRICING } from '@/config/contact';
 import {
   BOOKING_EVENT_TYPES,
   PREFERRED_SERVICE_OPTIONS,
@@ -31,17 +32,22 @@ const WORKFLOW_STEPS = [
   {
     step: '02',
     title: 'Availability Check',
-    description: 'We confirm whether our studio team is open on your date in Cebu.',
+    description: 'We check whether our studio team is open on your date in Cebu.',
   },
   {
     step: '03',
     title: 'Rate Card & Review',
-    description: 'We send your custom quote and discuss strip design elements personally.',
+    description: 'We send your applicable rate card or custom quote within 24 hours.',
   },
   {
     step: '04',
-    title: 'Manual Confirmation',
-    description: 'Final reservation details and draft timelines are confirmed directly with you.',
+    title: 'Review Details',
+    description: 'Confirm your inclusions, print format, and custom strip design elements.',
+  },
+  {
+    step: '05',
+    title: 'Direct Confirmation',
+    description: 'Booking is finalized manually with our team—never automatically online.',
   },
 ] as const;
 
@@ -58,7 +64,16 @@ const errorTextClassName = 'mt-1.5 font-sans text-xs text-error-light';
 export function BookPage() {
   const prefersReducedMotion = useReducedMotion();
   const [searchParams] = useSearchParams();
-  const { form, isSubmitting, result, onSubmit, resetInquiry } = useBookingForm();
+  const {
+    form,
+    isSubmitting,
+    result,
+    submittedInquiry,
+    honeypot,
+    setHoneypot,
+    onSubmit,
+    resetInquiry,
+  } = useBookingForm();
   const {
     register,
     setValue,
@@ -67,9 +82,11 @@ export function BookPage() {
   } = form;
 
   const confirmationRef = useRef<HTMLDivElement>(null);
+  const errorAlertRef = useRef<HTMLDivElement>(null);
   const needsConfirmationFocusRef = useRef(false);
 
   const isSuccess = Boolean(result?.success);
+  const isFailure = Boolean(result && !result.success);
   const isLocalPreview = result?.mode === 'local-preview';
   const contact = getContactInfo();
   const contactEmail = contact.email;
@@ -81,7 +98,7 @@ export function BookPage() {
 
   useEffect(() => {
     const previousTitle = document.title;
-    document.title = 'Check Availability — EMPress and Co.';
+    document.title = 'Check Availability — Empress and Co.';
     return () => {
       document.title = previousTitle;
     };
@@ -107,6 +124,19 @@ export function BookPage() {
       needsConfirmationFocusRef.current = false;
     }
   }, [isSuccess]);
+
+  useEffect(() => {
+    if (!isFailure || !errorAlertRef.current) return;
+    if (!result?.fieldErrors) {
+      errorAlertRef.current.focus({ preventScroll: true });
+    }
+    if (typeof errorAlertRef.current.scrollIntoView === 'function') {
+      errorAlertRef.current.scrollIntoView({
+        behavior: prefersReducedMotion ? 'instant' : 'smooth',
+        block: 'nearest',
+      });
+    }
+  }, [isFailure, result, prefersReducedMotion]);
 
   const setConfirmationNode = (node: HTMLDivElement | null) => {
     confirmationRef.current = node;
@@ -134,11 +164,12 @@ export function BookPage() {
             Event Inquiry
           </p>
           <h1 className="mt-4 font-serif text-h1 font-normal text-ink-on-dark">
-            Reserve Your Date
+            Check Date Availability
           </h1>
           <p className="mt-4 max-w-[58ch] font-sans text-lead text-ink-on-dark-muted">
             Check date availability online or message our studio directly. No
-            payment is collected online, and we reply personally within 24 hours.
+            payment is collected online, submitting an inquiry does not
+            automatically reserve your date, and we reply personally within 24 hours.
           </p>
         </Container>
       </section>
@@ -182,6 +213,31 @@ export function BookPage() {
                   ))}
                 </ol>
 
+                <div className="mt-8 rounded-xs border border-border-light-strong bg-ivory-alt p-5">
+                  <p className="font-sans text-eyebrow font-medium uppercase text-gold-ink">
+                    Package Rate Reference
+                  </p>
+                  <div className="mt-3 flex items-baseline justify-between gap-2 border-b border-border-light pb-3">
+                    <span className="editorial-nums font-serif text-3xl font-normal text-ink">
+                      {OFFICIAL_PRICING.basePackage}
+                    </span>
+                    <span className="editorial-nums font-sans text-xs text-ink-muted">
+                      {OFFICIAL_PRICING.sessionHours} &middot; Unli prints
+                    </span>
+                  </div>
+                  <ul className="mt-3 space-y-2 font-sans text-xs leading-relaxed text-ink-secondary">
+                    <li className="editorial-nums">
+                      <strong className="font-medium text-ink">Extended hours:</strong> +₱500 / hour
+                    </li>
+                    <li className="editorial-nums">
+                      <strong className="font-medium text-ink">Student discount:</strong> ₱500 off (₱3,500)
+                    </li>
+                    <li className="editorial-nums">
+                      <strong className="font-medium text-ink">Crew meal option:</strong> ₱3,500 if our team is included in event meals (when served). Please note: 3&ndash;5 personnel depending on availability.
+                    </li>
+                  </ul>
+                </div>
+
                 <div className="mt-8 border-t border-border-light-strong pt-6">
                   <p className="font-sans text-eyebrow font-medium uppercase text-gold-ink">
                     Direct Channels
@@ -194,7 +250,7 @@ export function BookPage() {
                         rel="noopener noreferrer"
                         className="inline-flex min-h-11 items-center gap-1.5 text-navy no-underline underline-offset-4 transition-colors duration-200 hover:text-gold-ink hover:underline sm:min-h-0 sm:py-1"
                       >
-                        Facebook: {OFFICIAL_CONTACT.facebookName} ({OFFICIAL_CONTACT.facebookHandle})
+                        Facebook ({OFFICIAL_CONTACT.facebookHandle})
                         <ArrowUpRight className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} aria-hidden="true" />
                       </a>
                     </li>
@@ -229,6 +285,17 @@ export function BookPage() {
                         {contactPhone}
                       </a>
                     </li>
+                    {contactEmail ? (
+                      <li>
+                        <a
+                          href={`mailto:${contactEmail}`}
+                          className="inline-flex min-h-11 items-center gap-1.5 break-all text-navy no-underline underline-offset-4 transition-colors duration-200 hover:text-gold-ink hover:underline sm:min-h-0 sm:py-1"
+                        >
+                          <Mail className="h-3.5 w-3.5 shrink-0 text-gold-ink" strokeWidth={1.5} aria-hidden="true" />
+                          {contactEmail}
+                        </a>
+                      </li>
+                    ) : null}
                   </ul>
                 </div>
 
@@ -240,6 +307,29 @@ export function BookPage() {
 
             {/* Primary column: 1-tap social fast-lane + form / confirmation card */}
             <div className="order-1 lg:order-2 lg:col-span-8">
+              {/* Mobile 5-step process overview (visible BEFORE the form on mobile) */}
+              <div className="mb-6 rounded-xs border border-border-light bg-ivory-alt p-5 lg:hidden">
+                <p className="font-sans text-eyebrow font-medium uppercase text-gold-ink">
+                  5-Step Inquiry Process
+                </p>
+                <ol className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  {WORKFLOW_STEPS.map((item) => (
+                    <li key={item.step} className="flex items-baseline gap-2.5 font-sans text-xs">
+                      <span className="editorial-nums shrink-0 font-medium text-gold-ink">
+                        {item.step}
+                      </span>
+                      <span className="text-ink-secondary">{item.title}</span>
+                    </li>
+                  ))}
+                </ol>
+                <p className="editorial-nums mt-3 border-t border-border-light pt-3 font-sans text-xs text-ink-secondary">
+                  <strong className="font-medium text-ink">Rate:</strong> ₱4,000 for 5 hrs (+₱500/hr ext.) &middot; ₱500 off for students or ₱3,500 with crew meals (3&ndash;5 personnel).
+                </p>
+                <p className="mt-1.5 font-sans text-xs text-ink-muted">
+                  Submitting an inquiry does not automatically confirm or hold your event date.
+                </p>
+              </div>
+
               {/* Top 1-tap Social DM Fast-Lane */}
               <div className="mb-6 rounded-xs border border-border-light-strong bg-ivory-alt p-5 sm:p-6">
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -248,7 +338,7 @@ export function BookPage() {
                       Prefer Instant Chat?
                     </p>
                     <p className="mt-1 font-sans text-sm text-ink-secondary">
-                      Message us directly to check your date — or use the form below.
+                      Message us directly to check your date — include your event date, venue, event type, and estimated guests for the fastest quote.
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-2.5">
@@ -344,6 +434,45 @@ export function BookPage() {
                               {result.referenceId}
                             </span>
                           </div>
+                        ) : null}
+
+                        <div className="mt-5 rounded-xs border border-border-light-strong border-l-2 border-l-gold-ink bg-ivory px-4 py-3 font-sans text-xs leading-relaxed text-ink-secondary">
+                          <strong className="font-medium text-ink">
+                            Important:
+                          </strong>{' '}
+                          Submitting an inquiry does not automatically reserve or
+                          confirm your date. Your booking is only finalized after
+                          our team verifies availability and confirms directly
+                          with you.
+                        </div>
+
+                        {submittedInquiry ? (
+                          <dl className="mt-5 grid grid-cols-1 gap-3 rounded-xs border border-border-light bg-ivory p-4 font-sans text-xs sm:grid-cols-2">
+                            <div>
+                              <dt className="uppercase tracking-[0.12em] text-ink-muted">Date</dt>
+                              <dd className="editorial-nums mt-0.5 text-sm text-ink">{submittedInquiry.eventDate}</dd>
+                            </div>
+                            <div>
+                              <dt className="uppercase tracking-[0.12em] text-ink-muted">Event Type</dt>
+                              <dd className="mt-0.5 text-sm text-ink">{submittedInquiry.eventType}</dd>
+                            </div>
+                            <div>
+                              <dt className="uppercase tracking-[0.12em] text-ink-muted">Venue / City</dt>
+                              <dd className="mt-0.5 text-sm text-ink">{submittedInquiry.eventLocation}</dd>
+                            </div>
+                            <div>
+                              <dt className="uppercase tracking-[0.12em] text-ink-muted">Estimated Guests</dt>
+                              <dd className="editorial-nums mt-0.5 text-sm text-ink">{submittedInquiry.expectedGuests}</dd>
+                            </div>
+                            <div className="sm:col-span-2">
+                              <dt className="uppercase tracking-[0.12em] text-ink-muted">Preferred Format</dt>
+                              <dd className="mt-0.5 text-sm text-ink">{submittedInquiry.preferredService}</dd>
+                            </div>
+                            <div className="sm:col-span-2">
+                              <dt className="uppercase tracking-[0.12em] text-ink-muted">Your Contact</dt>
+                              <dd className="mt-0.5 break-all text-sm text-ink">{submittedInquiry.contactInfo}</dd>
+                            </div>
+                          </dl>
                         ) : null}
 
                         {isLocalPreview ? (
@@ -449,8 +578,10 @@ export function BookPage() {
                     {/* Non-success submission error banner */}
                     {result && !result.success ? (
                       <div
+                        ref={errorAlertRef}
+                        tabIndex={-1}
                         role="alert"
-                        className="mb-8 flex items-start gap-3 rounded-xs border border-border-light border-l-2 border-l-error-light bg-ivory p-4"
+                        className="mb-8 flex flex-col gap-3 rounded-xs border border-border-light border-l-2 border-l-error-light bg-ivory p-4 focus:outline-none sm:flex-row sm:items-start"
                       >
                         <AlertCircle
                           className="mt-0.5 h-5 w-5 shrink-0 text-error-light"
@@ -464,11 +595,36 @@ export function BookPage() {
                           <p className="mt-1 font-sans text-xs leading-relaxed text-ink-secondary">
                             {result.message}
                           </p>
+                          <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 font-sans text-xs text-ink-muted">
+                            <span>Or reach us directly:</span>
+                            <a
+                              href={contact.facebookUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex min-h-11 items-center text-navy underline underline-offset-4 hover:text-gold-ink sm:min-h-0"
+                            >
+                              Facebook ({OFFICIAL_CONTACT.facebookHandle})
+                            </a>
+                            <a
+                              href={contact.instagramUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex min-h-11 items-center text-navy underline underline-offset-4 hover:text-gold-ink sm:min-h-0"
+                            >
+                              Instagram ({OFFICIAL_CONTACT.instagramHandle})
+                            </a>
+                            <a
+                              href={`tel:${contactPhone.replace(/[^\d+]/g, '')}`}
+                              className="editorial-nums inline-flex min-h-11 items-center text-navy underline underline-offset-4 hover:text-gold-ink sm:min-h-0"
+                            >
+                              {contactPhone}
+                            </a>
+                          </p>
                         </div>
                         <button
                           type="submit"
                           disabled={isSubmitting}
-                          className="empress-press inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1 rounded-xs px-3 py-2 font-sans text-xs font-medium uppercase tracking-[0.12em] text-navy hover:underline sm:min-h-0 sm:px-2 sm:py-1"
+                          className="empress-press inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1 self-start rounded-xs px-3 py-2 font-sans text-xs font-medium uppercase tracking-[0.12em] text-navy hover:underline sm:min-h-0 sm:px-2 sm:py-1"
                         >
                           <RotateCw className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
                           Retry
@@ -476,6 +632,26 @@ export function BookPage() {
                       </div>
                     ) : null}
 
+                    {/* Hidden honeypot field to deter automated spam */}
+                    <div aria-hidden="true" className="sr-only">
+                      <label htmlFor="empress-website">Leave this field empty</label>
+                      <input
+                        id="empress-website"
+                        name="website"
+                        type="text"
+                        tabIndex={-1}
+                        autoComplete="off"
+                        value={honeypot}
+                        onChange={(event) => setHoneypot(event.target.value)}
+                      />
+                    </div>
+
+                    <fieldset disabled={isSubmitting} className="min-w-0 border-0 p-0">
+                    <div className="mb-5 border-b border-border-light pb-2.5">
+                      <p className="editorial-nums font-sans text-xs font-medium uppercase tracking-[0.16em] text-gold-ink">
+                        01 &middot; Contact Details
+                      </p>
+                    </div>
                     <div className="grid gap-6 sm:grid-cols-2">
                       {/* 1. Client Name */}
                       <div>
@@ -519,10 +695,11 @@ export function BookPage() {
                         <input
                           id="contactInfo"
                           type="text"
+                          autoComplete="email"
                           maxLength={200}
                           autoCapitalize="none"
                           spellCheck={false}
-                          placeholder="Email, mobile, or Messenger/IG"
+                          placeholder="Email, mobile, or @handle"
                           aria-required="true"
                           aria-invalid={Boolean(errors.contactInfo)}
                           aria-describedby={errors.contactInfo ? 'contactInfo-error' : undefined}
@@ -538,6 +715,12 @@ export function BookPage() {
                             {errors.contactInfo.message}
                           </p>
                         ) : null}
+                      </div>
+
+                      <div className="border-b border-border-light pb-2.5 pt-2 sm:col-span-2">
+                        <p className="editorial-nums font-sans text-xs font-medium uppercase tracking-[0.16em] text-gold-ink">
+                          02 &middot; Event Details
+                        </p>
                       </div>
 
                       {/* 3. Event Date */}
@@ -673,13 +856,18 @@ export function BookPage() {
                           )}
                           {...register('expectedGuests', { valueAsNumber: true })}
                         />
-                        <div className="mt-2 flex flex-wrap gap-1.5">
+                        <div
+                          role="group"
+                          aria-label="Quick estimated guest counts"
+                          className="mt-2 flex flex-wrap gap-1.5"
+                        >
                           {GUEST_PRESETS.map((count) => {
                             const active = Number(expectedGuestsValue) === count;
                             return (
                               <button
                                 key={count}
                                 type="button"
+                                aria-pressed={active}
                                 onClick={() =>
                                   setValue('expectedGuests', count, {
                                     shouldValidate: true,
@@ -705,6 +893,12 @@ export function BookPage() {
                         ) : null}
                       </div>
 
+                      <div className="border-b border-border-light pb-2.5 pt-2 sm:col-span-2">
+                        <p className="editorial-nums font-sans text-xs font-medium uppercase tracking-[0.16em] text-gold-ink">
+                          03 &middot; Print Preferences &amp; Notes
+                        </p>
+                      </div>
+
                       {/* 7. Preferred Print Format */}
                       <div className="sm:col-span-2">
                         <label htmlFor="preferredService" className={labelClassName}>
@@ -720,7 +914,9 @@ export function BookPage() {
                             aria-required="true"
                             aria-invalid={Boolean(errors.preferredService)}
                             aria-describedby={
-                              errors.preferredService ? 'preferredService-error' : undefined
+                              errors.preferredService
+                                ? 'preferredService-error preferredService-hint'
+                                : 'preferredService-hint'
                             }
                             className={cn(
                               fieldBaseClassName,
@@ -744,7 +940,10 @@ export function BookPage() {
                             aria-hidden="true"
                           />
                         </div>
-                        <p className="mt-1.5 font-sans text-xs text-ink-muted">
+                        <p
+                          id="preferredService-hint"
+                          className="mt-1.5 font-sans text-xs text-ink-muted"
+                        >
                           Custom strip design, layout revisions, and QR timelapse &amp; soft copies are included in every booking.
                         </p>
                         {errors.preferredService ? (
@@ -795,7 +994,7 @@ export function BookPage() {
                           id="additionalRequirements"
                           rows={4}
                           maxLength={1500}
-                          placeholder="Strip design elements, prop requests (limited availability), custom format ideas, or event hours..."
+                          placeholder="Student discount, crew meals (3–5 personnel), extended hours (+₱500/hr), strip design elements, or prop requests..."
                           aria-invalid={Boolean(errors.additionalRequirements)}
                           aria-describedby={
                             errors.additionalRequirements
@@ -834,24 +1033,36 @@ export function BookPage() {
                         </div>
                       </div>
                     </div>
+                    </fieldset>
 
-                    <div className="mt-8 flex flex-col items-start justify-between gap-4 border-t border-border-light pt-6 sm:flex-row sm:items-center">
-                      <p className="font-sans text-xs text-ink-muted">
-                        Fields marked{' '}
-                        <span aria-hidden="true" className="text-error-light">
-                          *
-                        </span>{' '}
-                        are required &middot; Reply within 24 hours.
+                    <div className="mt-8 space-y-4 border-t border-border-light pt-6">
+                      <p className="rounded-xs border border-border-light bg-ivory px-4 py-3 font-sans text-xs leading-relaxed text-ink-secondary">
+                        <strong className="font-medium text-ink">
+                          Inquiry only &mdash; no automatic booking:
+                        </strong>{' '}
+                        Submitting this form checks availability and starts your
+                        quotation. It does not hold or confirm your date until
+                        our team confirms directly with you.
                       </p>
-                      <Button
-                        type="submit"
-                        variant="primary"
-                        size="lg"
-                        isLoading={isSubmitting}
-                        className="w-full sm:w-auto"
-                      >
-                        {isSubmitting ? 'Submitting...' : 'Check Availability'}
-                      </Button>
+
+                      <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
+                        <p className="font-sans text-xs text-ink-muted">
+                          Fields marked{' '}
+                          <span aria-hidden="true" className="text-error-light">
+                            *
+                          </span>{' '}
+                          are required &middot; Reply within 24 hours. Your details are used solely to check availability and prepare your quotation.
+                        </p>
+                        <Button
+                          type="submit"
+                          variant="primary"
+                          size="lg"
+                          isLoading={isSubmitting}
+                          className="w-full shrink-0 sm:w-auto"
+                        >
+                          {isSubmitting ? 'Submitting...' : 'Check Availability'}
+                        </Button>
+                      </div>
                     </div>
                   </motion.form>
                 )}

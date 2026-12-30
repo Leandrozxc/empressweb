@@ -6,7 +6,7 @@ import { EventDocumentationPage } from '@/pages/EventDocumentationPage';
 import { CURATED_DOCUMENTATION_EVENTS } from '@/data/curatedGallery';
 import { Lightbox, type LightboxItem } from '@/components/ui/Lightbox';
 import { GalleryImage } from '@/components/portfolio/GalleryImage';
-import { PORTFOLIO_CATEGORIES, type PortfolioEvent } from '@/types';
+import { type PortfolioEvent } from '@/types';
 import {
   fetchPortfolioEventBySlug,
   fetchPublishedPortfolioEvents,
@@ -704,6 +704,51 @@ describe('PortfolioPage & Lightbox', () => {
     expect(within(dialog).getByText(/image unavailable/i)).toBeInTheDocument();
     expect(
       within(dialog).getByText(/this photograph could not be loaded right now\./i),
+    ).toBeInTheDocument();
+  });
+
+  it('Lightbox zooms in/out cleanly, Escape unzooms before closing, and EventDocumentationPage renders Prev/Next navigation', async () => {
+    const items: LightboxItem[] = [
+      {
+        id: 'zoom-1',
+        url: 'https://example.invalid/zoom-1.jpg',
+        altText: 'Zoom Frame',
+        eventTitle: 'Zoom Event',
+        category: 'Birthdays',
+      },
+    ];
+    const onClose = vi.fn();
+    render(
+      <Lightbox items={items} currentIndex={0} onClose={onClose} onNavigate={vi.fn()} />,
+    );
+
+    const zoomBtn = screen.getByRole('button', { name: /zoom in photo/i });
+    fireEvent.click(zoomBtn);
+    expect(screen.getByRole('button', { name: /zoom out photo/i })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+
+    // First Escape unzooms rather than closing
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: /zoom in photo/i })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+
+    // Second Escape closes
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(1);
+
+    // Single-photo EventDocumentationPage renders Previous/Next navigation links
+    mockedFetchPublished.mockResolvedValue({ events: [], source: 'unconfigured' });
+    renderPortfolioPage('/portfolio/talisay-city-lgbt-white-party');
+    expect(
+      await screen.findByRole('heading', { level: 1, name: /talisay city lgbt white party/i }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('navigation', { name: /browse neighboring event galleries/i }),
     ).toBeInTheDocument();
   });
 });

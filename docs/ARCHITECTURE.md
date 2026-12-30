@@ -1,4 +1,4 @@
-# EMPress and Co. — Technical Architecture
+# Empress and Co. — Technical Architecture
 
 ## Stack
 - **Frontend:** React 19, TypeScript (strict), Vite 6, React Router v7
@@ -23,10 +23,11 @@
 ## Routing Architecture
 - `/` — `HomePage`
 - `/portfolio` — `PortfolioPage`
+- `/portfolio/:slug` — `EventDocumentationPage`
 - `/services` — `ServicesPage`
 - `/about` — `AboutPage`
 - `/book` — `BookPage`
-- `*` — Redirect or clean editorial 404 fallback back to `/`
+- `*` — Redirect back to `/`
 
 ## Data & Security Architecture
 - **Public Browser Client (`src/lib/supabase.ts`):** Uses `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` only. Never embeds `service_role` keys or email API keys.
@@ -40,4 +41,4 @@
 - **Storage Bucket:** `portfolio-media` (public read for published portfolio photography; admin-only write).
 
 ## Environment Variables
-See `.env.example`. Only `VITE_*` variables are exposed to client code. `RESEND_API_KEY`, `ADMIN_NOTIFICATION_EMAIL`, and `ALLOWED_ORIGIN` live strictly in Supabase Edge Function secrets.
+See `.env.example`. Only `VITE_*` variables are exposed to client code. `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `ADMIN_NOTIFICATION_EMAIL`, and `ALLOWED_ORIGIN` live strictly in Supabase Edge Function secrets.

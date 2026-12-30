@@ -1,11 +1,11 @@
-# EMPress and Co. — Official Website
+# Empress and Co. — Official Website
 
-Official minimalist photobooth studio website for **EMPress and Co.** (Cebu, Philippines), built with **React 19**, **TypeScript**, **Vite 6**, **Tailwind CSS v4**, **Motion**, and **Supabase**.
+Official minimalist photobooth studio website for **Empress and Co.** (Cebu, Philippines), built with **React 19**, **TypeScript**, **Vite 6**, **Tailwind CSS v4**, **Motion**, and **Supabase**.
 
 ## Features
-- **Editorial Public Pages:** Home, Portfolio (Event Documentations & separate Curated Soft Copies), Dedicated Event Documentation pages (`/portfolio/:slug`), Services (`1×4` & `2×6` print formats, QR timelapse & soft-copy access, custom frames), About Us, and inquiry-first Book Us workflow.
-- **Uniform Event Documentations:** All branded event covers share one identical `5:4` (`1600×1280`) cover component and open into dedicated documentation galleries with keyboard/touch-friendly Lightbox viewing.
-- **Inquiry-First Booking System:** 9-field Zod-validated booking form submitting to the `submit-booking-inquiry` Supabase Edge Function (with strict server-side validation, idempotent reference code, Manila timezone date parity, Resend email notification support, and graceful `local-preview` fallback when unconfigured).
+- **Editorial Public Pages:** Home (`HeroShowcase` dual-proof carousel + 6-act scrollytelling), Portfolio (`Event Galleries` & separate `Custom Print Archive`), Dedicated Event Documentation pages (`/portfolio/:slug`), Services (`2×8 → 1×4` twin strips & `4×6` landscape cards, *"How Quotes & Pricing Work"*, QR timelapse & soft-copy access, FAQ accordion, venue specs), About Us (parent brand + verified studio channels), and inquiry-first Check Availability workflow.
+- **Tactile Event Galleries & Lightbox:** Live `5:4` (`1600×1280`) booth coverage cards plus warm-linen flatlay mats for print-strip archives, adaptive 1–2 photo grids, Prev/Next event navigation, and keyboard/touch-drag/zoom Lightbox viewing.
+- **Inquiry-First Booking System:** 9-field Zod-validated form (optional `eventName`, strict `contactInfo`, `Asia/Manila` date parity, 5-step process visible above the form on mobile, explicit non-confirmation notices, honeypot, retry-safe `referenceCode`) submitting to `submit-booking-inquiry` Supabase Edge Function (server validation, per-isolate IP rate limiting, Resend email notification support, and graceful `local-preview` fallback when unconfigured).
 - **No Unverified Claims:** Zero fabricated clients, event dates, venues, prices, testimonials, or online payment collection in v1.
 
 ## Local Development
@@ -40,10 +40,11 @@ See [`.env.example`](./.env.example).
 | :--- | :--- |
 | `VITE_SUPABASE_URL` | Supabase project URL |
 | `VITE_SUPABASE_ANON_KEY` | Supabase **publishable / anon** key (never a `service_role` or secret key) |
-| `VITE_CONTACT_EMAIL` | Optional public studio email shown in Footer & confirmation screen |
-| `VITE_CONTACT_PHONE` | Optional public phone/Viber number |
-| `VITE_INSTAGRAM_URL` | Optional Instagram profile URL |
-| `VITE_FACEBOOK_URL` | Optional Facebook page URL |
+| `VITE_CONTACT_EMAIL` | Optional public studio email override (defaults to `empressco@gmail.com`) |
+| `VITE_CONTACT_PHONE` | Optional public phone/Viber override (defaults to `+63 916 734 7200`) |
+| `VITE_INSTAGRAM_URL` | Optional Instagram profile URL override (defaults to `@_empressco`) |
+| `VITE_FACEBOOK_URL` | Optional Facebook page URL override (defaults to `@empressnco`) |
+| `VITE_TIKTOK_URL` | Optional TikTok profile URL override (defaults to `@_empressco`) |
 
 ### Server-Only Secrets (Supabase Edge Function Secrets — NEVER prefix with `VITE_`)
 Set via Supabase Dashboard → Edge Functions → Secrets or `supabase secrets set`:

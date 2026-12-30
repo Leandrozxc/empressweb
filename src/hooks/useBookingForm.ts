@@ -2,7 +2,7 @@ import { useCallback, useRef, useState } from 'react';
 import { useForm, type DefaultValues, type UseFormReturn } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { submitBookingInquiry } from '@/services/bookingService';
+import { submitBookingInquiry, generateReferenceCode } from '@/services/bookingService';
 import {
   BOOKING_EVENT_TYPES,
   type BookingEventType,
@@ -33,12 +33,30 @@ export const bookingInquirySchema = z.object({
   contactInfo: z
     .string()
     .trim()
-    .min(3, 'Please enter an email address, phone number, or messaging handle.')
-    .max(200, 'Contact details must be 200 characters or fewer.'),
+    .min(5, 'Please enter a valid email address, mobile number, or social handle.')
+    .max(200, 'Contact details must be 200 characters or fewer.')
+    .refine(
+      (value) => {
+        const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+        const digitCount = (value.match(/\d/g) ?? []).length;
+        const isPhone = digitCount >= 7;
+        const isHandle = /^@[^\s]{2,}$/.test(value);
+        const isDescriptiveChannel =
+          value.length >= 6 && /[a-zA-Z0-9]/.test(value) && /\s|[:./_-]/.test(value);
+        return isEmail || isPhone || isHandle || isDescriptiveChannel;
+      },
+      {
+        message:
+          'Please enter a valid email, mobile number (7+ digits), or @handle so we can reach you.',
+      },
+    ),
   eventName: z
     .string()
     .trim()
-    .max(160, 'Event name must be 160 characters or fewer.'),
+    .max(160, 'Event name must be 160 characters or fewer.')
+    .refine((value) => value.length === 0 || value.length >= 2, {
+      message: 'Event title must be at least 2 characters, or leave it blank.',
+    }),
   eventType: z.enum(EVENT_TYPE_TUPLE, {
     errorMap: () => ({ message: 'Please select an event type.' }),
   }),
@@ -60,7 +78,7 @@ export const bookingInquirySchema = z.object({
           parsed.getUTCDate() === day;
         return isExactCalendarDate && value >= getTodayManilaIsoDate();
       },
-      { message: 'Please choose a valid future event date (or today).' },
+      { message: 'Please choose today or a future event date (Philippine Time).' },
     ),
   eventLocation: z
     .string()
@@ -78,8 +96,8 @@ export const bookingInquirySchema = z.object({
   preferredService: z
     .string()
     .trim()
-    .min(2, 'Please select a preferred service option.')
-    .max(160, 'Preferred service must be 160 characters or fewer.'),
+    .min(2, 'Please select a preferred print format.')
+    .max(160, 'Preferred print format must be 160 characters or fewer.'),
   additionalRequirements: z
     .string()
     .trim()
@@ -101,12 +119,18 @@ export function useBookingForm(): {
   form: UseFormReturn<BookingInquiryInput>;
   isSubmitting: boolean;
   result: BookingSubmissionResult | null;
+  submittedInquiry: BookingInquiryInput | null;
+  honeypot: string;
+  setHoneypot: (value: string) => void;
   onSubmit: (e?: React.BaseSyntheticEvent) => Promise<void>;
   resetInquiry: () => void;
 } {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [result, setResult] = useState<BookingSubmissionResult | null>(null);
+  const [submittedInquiry, setSubmittedInquiry] = useState<BookingInquiryInput | null>(null);
+  const [honeypot, setHoneypot] = useState('');
   const inFlightRef = useRef(false);
+  const pendingAttemptRef = useRef<{ payloadKey: string; referenceCode: string } | null>(null);
 
   const form = useForm<BookingInquiryInput>({
     resolver: zodResolver(bookingInquirySchema),
@@ -126,16 +150,43 @@ export function useBookingForm(): {
           eventName: data.eventName?.trim() || `${data.eventType} Inquiry`,
           additionalRequirements: data.additionalRequirements?.trim() || undefined,
         };
-        const submission = await submitBookingInquiry(sanitized);
+        const payloadKey = JSON.stringify(sanitized);
+        if (pendingAttemptRef.current?.payloadKey !== payloadKey) {
+          pendingAttemptRef.current = {
+            payloadKey,
+            referenceCode:
+              typeof generateReferenceCode === 'function'
+                ? generateReferenceCode('EMP')
+                : '',
+          };
+        }
+        const referenceCode = pendingAttemptRef.current.referenceCode || undefined;
+        const options =
+          referenceCode || honeypot
+            ? {
+                ...(referenceCode ? { referenceCode } : {}),
+                ...(honeypot ? { honeypot } : {}),
+              }
+            : undefined;
+        const submission = options
+          ? await submitBookingInquiry(sanitized, options)
+          : await submitBookingInquiry(sanitized);
 
-        if (!submission.success && submission.fieldErrors) {
-          (
-            Object.entries(submission.fieldErrors) as Array<
-              [keyof BookingInquiryInput, string | undefined]
-            >
-          ).forEach(([field, message]) => {
+        if (submission.success) {
+          pendingAttemptRef.current = null;
+          setSubmittedInquiry(sanitized);
+        } else if (submission.fieldErrors) {
+          const entries = Object.entries(submission.fieldErrors) as Array<
+            [keyof BookingInquiryInput, string | undefined]
+          >;
+          let focused = false;
+          entries.forEach(([field, message]) => {
             if (message) {
               form.setError(field, { type: 'server', message });
+              if (!focused) {
+                focused = true;
+                form.setFocus(field);
+              }
             }
           });
         }
@@ -154,7 +205,7 @@ export function useBookingForm(): {
         setIsSubmitting(false);
       }
     },
-    [form],
+    [form, honeypot],
   );
 
   const onSubmit = useCallback(
@@ -174,6 +225,9 @@ export function useBookingForm(): {
   );
 
   const resetInquiry = useCallback(() => {
+    pendingAttemptRef.current = null;
+    setSubmittedInquiry(null);
+    setHoneypot('');
     form.reset(DEFAULT_VALUES);
     setResult(null);
   }, [form]);
@@ -182,6 +236,9 @@ export function useBookingForm(): {
     form,
     isSubmitting,
     result,
+    submittedInquiry,
+    honeypot,
+    setHoneypot,
     onSubmit,
     resetInquiry,
   };

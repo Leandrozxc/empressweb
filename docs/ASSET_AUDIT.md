@@ -1,4 +1,4 @@
-# Stage 1 Asset Audit — EMPress and Co.
+# Stage 1 Asset Audit — Empress and Co.
 
 > **Read-Only Guarantee:** `src/assets/incoming/` was scanned strictly read-only. No files inside `src/assets/incoming/` were modified, renamed, moved, or deleted. All scripts, structured JSON inventory, and contact sheets live exclusively in `C:\Users\LOQ\.gemini\antigravity\brain\28dafb21-87b8-46ae-8076-32612a8b053e\scratch\`.
 

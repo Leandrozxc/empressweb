@@ -1,7 +1,7 @@
 import type { PortfolioCategory, PortfolioEvent } from '@/types';
 
 /**
- * Curated EMPress and Co. local gallery fallback.
+ * Curated Empress and Co. local gallery fallback.
  *
  * Used automatically when Supabase returns zero published events so the site
  * showcases verified real studio photography from `public/gallery/`.
@@ -884,6 +884,7 @@ export const CURATED_SOFT_COPIES: CuratedSoftCopyItem[] = [
     width: 1400,
     height: 933,
     orientation: 'landscape',
+    featured: true,
   },
   {
     id: 'debut-shanen-pastel-trio-card',

@@ -84,40 +84,46 @@ interface StageTextProps {
 }
 
 function StageTextItem({ stage, index, progress }: StageTextProps) {
-  // Keep inactive opacity >= 0.74 so WCAG text contrast remains comfortably legible.
+  // Keep text at full opacity (WCAG AA >= 4.5:1 for Antique Gold Ink #7C6522 on Soft White)
+  // and signal the active stage with a gold left marker accent + subtle vertical shift.
   const ranges: ReadonlyArray<{
     input: number[];
-    opacity: number[];
+    markerOpacity: number[];
     y: string[];
   }> = [
     {
       input: [0, 0.22, 0.3, 1],
-      opacity: [1, 1, 0.74, 0.74],
-      y: ['translate3d(0px, 0px, 0px)', 'translate3d(0px, 0px, 0px)', 'translate3d(0px, -2px, 0px)', 'translate3d(0px, -2px, 0px)'],
+      markerOpacity: [1, 1, 0, 0],
+      y: ['translate3d(0px, 0px, 0px)', 'translate3d(0px, 0px, 0px)', 'translate3d(0px, -1px, 0px)', 'translate3d(0px, -1px, 0px)'],
     },
     {
       input: [0, 0.2, 0.28, 0.48, 0.56, 1],
-      opacity: [0.74, 0.74, 1, 1, 0.74, 0.74],
-      y: ['translate3d(0px, 3px, 0px)', 'translate3d(0px, 3px, 0px)', 'translate3d(0px, 0px, 0px)', 'translate3d(0px, 0px, 0px)', 'translate3d(0px, -2px, 0px)', 'translate3d(0px, -2px, 0px)'],
+      markerOpacity: [0, 0, 1, 1, 0, 0],
+      y: ['translate3d(0px, 2px, 0px)', 'translate3d(0px, 2px, 0px)', 'translate3d(0px, 0px, 0px)', 'translate3d(0px, 0px, 0px)', 'translate3d(0px, -1px, 0px)', 'translate3d(0px, -1px, 0px)'],
     },
     {
       input: [0, 0.46, 0.54, 0.72, 0.8, 1],
-      opacity: [0.74, 0.74, 1, 1, 0.74, 0.74],
-      y: ['translate3d(0px, 3px, 0px)', 'translate3d(0px, 3px, 0px)', 'translate3d(0px, 0px, 0px)', 'translate3d(0px, 0px, 0px)', 'translate3d(0px, -2px, 0px)', 'translate3d(0px, -2px, 0px)'],
+      markerOpacity: [0, 0, 1, 1, 0, 0],
+      y: ['translate3d(0px, 2px, 0px)', 'translate3d(0px, 2px, 0px)', 'translate3d(0px, 0px, 0px)', 'translate3d(0px, 0px, 0px)', 'translate3d(0px, -1px, 0px)', 'translate3d(0px, -1px, 0px)'],
     },
     {
       input: [0, 0.72, 0.8, 1],
-      opacity: [0.74, 0.74, 1, 1],
-      y: ['translate3d(0px, 3px, 0px)', 'translate3d(0px, 3px, 0px)', 'translate3d(0px, 0px, 0px)', 'translate3d(0px, 0px, 0px)'],
+      markerOpacity: [0, 0, 1, 1],
+      y: ['translate3d(0px, 2px, 0px)', 'translate3d(0px, 2px, 0px)', 'translate3d(0px, 0px, 0px)', 'translate3d(0px, 0px, 0px)'],
     },
   ];
 
   const cfg = ranges[index];
-  const opacity = useTransform(progress, cfg.input, cfg.opacity);
+  const markerOpacity = useTransform(progress, cfg.input, cfg.markerOpacity);
   const transform = useTransform(progress, cfg.input, cfg.y);
 
   return (
-    <motion.li style={{ opacity, transform }} className="pl-5">
+    <motion.li style={{ transform }} className="relative pl-5">
+      <motion.span
+        aria-hidden="true"
+        style={{ opacity: markerOpacity }}
+        className="absolute bottom-0.5 -left-[0.5px] top-0.5 w-[2px] bg-gold-ink"
+      />
       <p className="editorial-nums font-sans text-xs font-medium uppercase tracking-[0.16em] text-gold-ink">
         {stage.number} &middot; {stage.label}
       </p>
@@ -242,7 +248,7 @@ function PinnedExperienceAct() {
   return (
     <section
       ref={trackRef}
-      className="relative border-b border-border-light bg-ivory text-ink lg:min-h-[185svh]"
+      className="relative border-b border-border-light bg-ivory text-ink lg:min-h-[210svh]"
     >
       <div className="sticky top-[var(--navbar-height)] lg:flex lg:h-[calc(100svh-var(--navbar-height))] lg:items-center">
         <Container size="wide" className="py-12 lg:py-10">
@@ -252,7 +258,7 @@ function PinnedExperienceAct() {
               <SectionHeading
                 eyebrow="The Booth Experience"
                 title="From setup to sleeved keepsakes."
-                description="DSLR optics, draped fabric backdrops, unlimited start-to-end shots, and instant QR soft copies—with limited props available upon request."
+                description="DSLR optics, draped fabric backdrops, 5-hour sessions with unlimited prints, full on-site technical support, and instant QR soft copies & timelapse—with limited props available upon request."
                 theme="light"
               />
 
@@ -344,9 +350,10 @@ function StackedExperienceAct() {
           >
             <p className="max-w-[58ch] font-sans text-lead text-ink-secondary">
               DSLR optics, studio LED lighting, and draped fabric backdrops
-              paired with unlimited start-to-end event coverage, custom strip
-              designs, and instant QR soft copies and timelapses in every
-              booking. Limited props are available upon request.
+              paired with 5-hour sessions with unlimited prints, full on-site
+              technical support (3&ndash;5 personnel), custom strip designs, and
+              instant QR soft copies and timelapses in every booking. Limited
+              props are available upon request.
             </p>
             <div>
               <Link
@@ -400,7 +407,7 @@ function StackedExperienceAct() {
 
 /**
  * Act 02 — The Experience.
- * Switches cleanly between the desktop pinned sticky crossfade story (`185svh`)
+ * Switches cleanly between the desktop pinned sticky crossfade story (`210svh`)
  * and natural vertical stack on mobile/tablet, reduced motion, and SSR/jsdom.
  */
 export function ExperienceAct() {

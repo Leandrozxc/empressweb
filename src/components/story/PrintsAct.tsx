@@ -115,23 +115,30 @@ export function PrintsAct({ items, onOpenSoftCopy }: PrintsActProps) {
                     Standard Print Formats
                   </span>
                   <span className="editorial-nums font-sans text-xs uppercase tracking-[0.14em] text-ink-muted">
-                    1&times;4 &middot; 2&times;8
+                    1&times;4 &middot; 2&times;8 &middot; 4&times;6
                   </span>
                 </div>
 
-                <div className="grid grid-cols-2 items-center gap-4 pt-5">
+                <div className="grid grid-cols-2 items-center gap-3 pt-5 sm:gap-4">
                   <div className="flex flex-col items-center gap-2.5">
                     <PrintStripDiagram format="1x4" theme="light" />
-                    <span className="editorial-nums font-sans text-xs uppercase tracking-[0.12em] text-ink-muted">
+                    <span className="editorial-nums text-center font-sans text-xs uppercase tracking-[0.12em] text-ink-muted">
                       Single Strip
                     </span>
                   </div>
-                  <div className="flex flex-col items-center gap-2.5 border-l border-border-light pl-4">
+                  <div className="flex flex-col items-center gap-2.5 border-l border-border-light pl-3 sm:pl-4">
                     <PrintStripDiagram format="2x8" theme="light" />
                     <span className="editorial-nums text-center font-sans text-xs uppercase tracking-[0.12em] text-ink-muted">
                       Twin Sheet (2&times;8 &rarr; 1&times;4)
                     </span>
                   </div>
+                </div>
+
+                <div className="mt-5 flex flex-col items-center gap-2.5 border-t border-border-light pt-5">
+                  <PrintStripDiagram format="4x6" theme="light" />
+                  <span className="editorial-nums text-center font-sans text-xs uppercase tracking-[0.12em] text-ink-muted">
+                    Landscape Card (4&times;6)
+                  </span>
                 </div>
               </div>
 

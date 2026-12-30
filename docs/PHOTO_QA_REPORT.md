@@ -166,7 +166,7 @@ Every event cover WebP was opened directly via `read_file` at `MediaResolution: 
 ---
 
 ## 6. Unresolved Items Requiring Owner Approval
-1. **`PSYCH - Documentations` folder (`0` approved):** Still lacks official EMPress-branded `1800×1440` documentation exports (`44` raw unbranded shots, `1` blur misfire, `1` miscategorized soft-copy strip `IMG_8337.JPG`, `7` `.MOV`, `8` `.HEIC`).
+1. **`PSYCH - Documentations` folder (`0` approved):** Still lacks official Empress-branded `1800×1440` documentation exports (`44` raw unbranded shots, `1` blur misfire, `1` miscategorized soft-copy strip `IMG_8337.JPG`, `7` `.MOV`, `8` `.HEIC`).
 2. **Official CTA confirmation:** All `33` Documentation visuals carry the social/phone contact bar (`@empressnco` / `@_empressco` / `+63 916 734 7200`).
 3. **Portfolio category confirmations:** `EM - Documentations` (`University Events`), `EPSILON ERIDANI` (`Private Events`), `SHANEN Turns 18` (`Birthdays`), `SHS Photobooth Coverage` (`University Events` — confirm official display title).
 4. **Archive tidy-up (owner only):** Relocate `DOCUMENTATIONS/PSYCH - Documentations/IMG_8337.JPG` into `SOFT COPIES/PSYCH` when convenient (untouched per read-only rule).

@@ -34,7 +34,7 @@ export function InvitationAct() {
           <Reveal delay={0.05} className="mt-8 flex flex-col items-center">
             <img
               src={empressSymbol}
-              alt="EMPress and Co. emblem"
+              alt="Empress and Co. emblem"
               width={40}
               height={36}
               className="mb-6 h-9 w-auto object-contain"
@@ -42,9 +42,9 @@ export function InvitationAct() {
             />
 
             <SectionHeading
-              eyebrow="Reserve Your Date"
+              eyebrow="Check Availability"
               title="Planning a gathering in Cebu?"
-              description="Check date availability online or message our studio directly on social media. We reply personally within 24 hours."
+              description="Check date availability online or message our studio directly on social media. We review every inquiry manually and reply personally within 24 hours—no online payment required."
               theme="light"
               align="center"
             />

@@ -131,7 +131,7 @@ function SpecimenPlateFallback() {
         </span>
         <img
           src={empressSymbol}
-          alt="EMPress and Co. emblem"
+          alt="Empress and Co. emblem"
           width={32}
           height={28}
           className="h-7 w-auto shrink-0 object-contain"
@@ -229,12 +229,16 @@ export function HeroShowcase({ heroPhotoSrc = null }: HeroShowcaseProps) {
       },
     ];
     if (!failedStripIds[currentSlide.id]) {
+      const stripLightboxLabel =
+        currentSlide.stripType === 'cut-strip'
+          ? '2×8 Twin Sheet (Cut to 1×4)'
+          : currentSlide.formatLabel;
       items.push({
         id: `${currentSlide.id}-strip`,
         url: currentSlide.stripSrc,
         altText: currentSlide.stripAlt,
         eventTitle: currentSlide.eventTitle,
-        category: `${currentSlide.category} · ${currentSlide.formatLabel}`,
+        category: `${currentSlide.category} · ${stripLightboxLabel}`,
         width: currentSlide.stripType === 'card-4x6' ? 1400 : 933,
         height: currentSlide.stripType === 'card-4x6' ? 933 : 1400,
       });
@@ -296,8 +300,18 @@ export function HeroShowcase({ heroPhotoSrc = null }: HeroShowcaseProps) {
       ref={stageRef}
       role="region"
       aria-roledescription="carousel"
-      aria-label="Featured EMPress Photobooth event and print showcase"
+      aria-label="Featured Empress Photobooth event and print showcase"
       className="mx-auto w-full max-w-[600px]"
+      onKeyDown={(event) => {
+        if (activeSlides.length <= 1) return;
+        if (event.key === 'ArrowLeft') {
+          event.preventDefault();
+          goToSlide(safeIndex - 1, -1, true);
+        } else if (event.key === 'ArrowRight') {
+          event.preventDefault();
+          goToSlide(safeIndex + 1, 1, true);
+        }
+      }}
       onPointerEnter={(event) => {
         if (event.pointerType === 'mouse') setIsHoveredOrFocused(true);
       }}
@@ -311,6 +325,10 @@ export function HeroShowcase({ heroPhotoSrc = null }: HeroShowcaseProps) {
         }
       }}
     >
+      <p className="sr-only" aria-live="polite" aria-atomic="true">
+        Slide {safeIndex + 1} of {activeSlides.length}: {currentSlide.eventTitle} ({currentSlide.formatLabel})
+      </p>
+
       {/* Dual-proof stage: large 5:4 live venue photo + overlapping physical print specimen */}
       <div
         className="relative pb-6 pr-3 sm:pb-8 sm:pr-6"
@@ -389,25 +407,50 @@ export function HeroShowcase({ heroPhotoSrc = null }: HeroShowcaseProps) {
 
               {/* Overlapping physical print specimen (single cut 1×4 strip OR 4×6 landscape card) */}
               {showStripOverlay ? (
-                <button
-                  type="button"
-                  onClick={() => setLightboxIndex(1)}
-                  aria-label={`Inspect ${currentSlide.formatLabel} from ${currentSlide.eventTitle}`}
+                <div
                   className={cn(
-                    'empress-press absolute -bottom-5 right-0 z-10 cursor-pointer overflow-hidden rounded-xs border border-gold/80 bg-ivory p-1 shadow-[0_18px_40px_-10px_rgba(0,0,0,0.65)] transition-transform duration-200 hover:scale-[1.03] sm:-bottom-7 sm:-right-3',
+                    'absolute -bottom-5 right-0 z-10 sm:-bottom-7 sm:-right-3',
                     currentSlide.stripType === 'card-4x6'
-                      ? 'aspect-[3/2] w-[42%] max-w-[205px] rotate-[1.5deg]'
-                      : 'aspect-[1/3] w-[22%] max-w-[116px] rotate-[2deg]',
+                      ? 'w-[42%] max-w-[205px] rotate-[1.5deg]'
+                      : 'w-[22%] max-w-[116px] rotate-[2deg]',
                   )}
                 >
-                  {currentSlide.stripType === 'cut-strip' ? (
-                    <span className="block h-full w-full overflow-hidden rounded-[1px]">
+                  <button
+                    type="button"
+                    onClick={() => setLightboxIndex(1)}
+                    aria-label={`Inspect ${currentSlide.formatLabel} from ${currentSlide.eventTitle}`}
+                    className={cn(
+                      'empress-specimen-lift empress-press block w-full cursor-pointer overflow-hidden rounded-xs border border-gold/80 bg-ivory p-1 shadow-[var(--shadow-print)]',
+                      currentSlide.stripType === 'card-4x6'
+                        ? 'aspect-[3/2]'
+                        : 'aspect-[1/3]',
+                    )}
+                  >
+                    {currentSlide.stripType === 'cut-strip' ? (
+                      <span className="block h-full w-full overflow-hidden rounded-[1px]">
+                        <img
+                          src={currentSlide.stripSrc}
+                          alt={currentSlide.stripAlt}
+                          width={933}
+                          height={1400}
+                          loading={safeIndex === 0 ? 'eager' : 'lazy'}
+                          decoding="async"
+                          onError={() =>
+                            setFailedStripIds((prev) => ({
+                              ...prev,
+                              [currentSlide.id]: true,
+                            }))
+                          }
+                          className="h-full w-[200%] max-w-none object-cover object-left"
+                        />
+                      </span>
+                    ) : (
                       <img
                         src={currentSlide.stripSrc}
                         alt={currentSlide.stripAlt}
-                        width={933}
-                        height={1400}
-                        loading={safeIndex === 0 ? 'eager' : 'lazy'}
+                        width={1400}
+                        height={933}
+                        loading="lazy"
                         decoding="async"
                         onError={() =>
                           setFailedStripIds((prev) => ({
@@ -415,27 +458,11 @@ export function HeroShowcase({ heroPhotoSrc = null }: HeroShowcaseProps) {
                             [currentSlide.id]: true,
                           }))
                         }
-                        className="h-full w-[200%] max-w-none object-cover object-left"
+                        className="h-full w-full rounded-[1px] object-cover"
                       />
-                    </span>
-                  ) : (
-                    <img
-                      src={currentSlide.stripSrc}
-                      alt={currentSlide.stripAlt}
-                      width={1400}
-                      height={933}
-                      loading="lazy"
-                      decoding="async"
-                      onError={() =>
-                        setFailedStripIds((prev) => ({
-                          ...prev,
-                          [currentSlide.id]: true,
-                        }))
-                      }
-                      className="h-full w-full rounded-[1px] object-cover"
-                    />
-                  )}
-                </button>
+                    )}
+                  </button>
+                </div>
               ) : null}
             </motion.div>
           </AnimatePresence>
@@ -476,7 +503,7 @@ export function HeroShowcase({ heroPhotoSrc = null }: HeroShowcaseProps) {
       {/* Explicit Prev / Progress Pills / Next / Pause controls */}
       {activeSlides.length > 1 ? (
         <div className="mt-3 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-0.5">
             {activeSlides.map((slide, idx) => {
               const isActive = idx === safeIndex;
               return (
@@ -486,11 +513,11 @@ export function HeroShowcase({ heroPhotoSrc = null }: HeroShowcaseProps) {
                   onClick={() => goToSlide(idx, idx >= safeIndex ? 1 : -1, true)}
                   aria-label={`Go to slide ${idx + 1}: ${slide.eventTitle}`}
                   aria-current={isActive ? 'true' : undefined}
-                  className="flex min-h-11 cursor-pointer items-center py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+                  className="flex min-h-11 cursor-pointer items-center px-2 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
                 >
                   <span
                     className={cn(
-                      'relative block h-1 overflow-hidden rounded-full bg-border-dark transition-[width] duration-200',
+                      'relative block h-1 overflow-hidden rounded-xs bg-border-dark transition-[width] duration-200',
                       isActive ? 'w-10' : 'w-4 hover:bg-border-dark-gold',
                     )}
                   >
