@@ -31,7 +31,8 @@ export function SectionHeading({
       {eyebrow ? (
         <p
           className={cn(
-            'eyebrow-rule font-sans text-eyebrow font-medium uppercase',
+            !isCenter && 'eyebrow-rule',
+            'font-sans text-eyebrow font-medium uppercase',
             isDark ? 'text-gold' : 'text-gold-ink',
           )}
         >
