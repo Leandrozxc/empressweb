@@ -1,4 +1,4 @@
-# EMPress and Co. — QA Verification Report (Phase 4)
+# Empress and Co. — QA Verification Report (Phase 4)
 
 **Prepared by:** Agent 5 (Independent QA & Verification Specialist)  
 **Date:** December 28, 2026  

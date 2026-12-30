@@ -1,7 +1,7 @@
-# EMPress and Co. — Digital Design System
+# Empress and Co. — Digital Design System
 
 **Version:** 1.0 (Phase 1 Foundation)  
-**Studio:** EMPress and Co. — Minimalist Premium Photobooth Studio, Cebu, Philippines  
+**Studio:** Empress and Co. — Minimalist Premium Photobooth Studio, Cebu, Philippines  
 **Owner:** Agent 2 (UI/UX Designer)  
 **Implementation Files:** [`src/styles/theme.css`](../src/styles/theme.css) · [`src/styles/globals.css`](../src/styles/globals.css)
 
@@ -9,7 +9,7 @@
 
 ## 1. Design Philosophy
 
-EMPress and Co. is a print-first, editorial photobooth studio. The website should feel like **opening a linen-bound wedding monograph or stepping inside a quiet architectural gallery**—not a flashy SaaS landing page or an event-rental marketplace.
+Empress and Co. is a print-first, editorial photobooth studio. The website should feel like **opening a linen-bound wedding monograph or stepping inside a quiet architectural gallery**—not a flashy SaaS landing page or an event-rental marketplace.
 
 Five guiding principles govern every screen:
 1. **Editorial Restraint:** Generous negative space, calm typographic hierarchy, and crisp `1px` hairline rules carry the layout instead of heavy drop shadows or glowing accents.
@@ -186,7 +186,7 @@ All components must follow exact props and exports in [`docs/COMPONENT_CONTRACTS
 ### 5.1 `BrandLogo`
 - **Variants:** `'light'` (Soft White wordmark + Signature/Muted Gold flourish on Navy) · `'dark'` (Midnight Navy wordmark + Antique Gold Ink flourish on Soft White).
 - **Asset Strategy:** Renders official logo image from `src/assets/` untouched when supplied. Until supplied, renders an editorial typographic lockup:
-  - Primary mark: `EMPress` (Cormorant Garamond `500`, tracking `0.06em`) + *`and Co.`* (Cormorant Garamond Italic `400`, gold accent).
+  - Primary mark: `Empress` (Cormorant Garamond `500`, tracking `0.06em`) + *`and Co.`* (Cormorant Garamond Italic `400`, gold accent).
   - Optional subtext (`showSubtext`): `CEBU STUDIO` (`text-[10px] uppercase tracking-[0.28em]` in `DM Sans`).
 - **Clear space:** Maintain padding equal to at least the cap height of `E` on all sides. Minimum height `28px` (header), `36px` (footer).
 
@@ -228,7 +228,7 @@ All buttons share `.empress-press` (`active:scale-[0.97]`), crisp `rounded-xs` (
   1. `BrandLogo variant="light" showSubtext` + single restrained sentence (`Minimalist photobooth experiences, crafted in Cebu.`)
   2. Studio navigation (`Home`, `Portfolio`, `Services`, `About`, `Book Us`)
   3. Direct inquiries & location (`Cebu, Philippines`, verified contact/social links once supplied — no fabricated phone numbers or fake street addresses)
-- Bottom legal bar with `1px` `border-border-dark` top rule, copyright (`© EMPress and Co.`), and subtle metadata in `text-ink-on-dark-subtle`.
+- Bottom legal bar with `1px` `border-border-dark` top rule, copyright (`© Empress and Co.`), and subtle metadata in `text-ink-on-dark-subtle`.
 
 ### 5.7 `Lightbox`
 - Backdrop: Solid high-opacity Midnight Navy (`bg-navy/96`) — **no blurred frosted glass**.
@@ -288,7 +288,7 @@ Distilled for a calm luxury studio (aligned with `emil-design-eng` craft princip
    - Action row: Primary gold CTA (`Book Your Event` → `/book`) + `outline-light` (`View Portfolio` → `/portfolio`).
    - Right visual: Crisp framed `3:4` or `2:6`-strip-inspired architectural print plate (honest studio frame placeholder until real photography is dropped in).
 2. **Studio Introduction (`bg-ivory`, `.section-py-lg`)**
-   - Asymmetric 2-column hairline-divided statement: left eyebrow (`THE STUDIO`) + concise editorial headline; right body paragraph defining EMPress and Co.'s minimalist print philosophy + subtle `text-gold-ink` link to `/about`.
+   - Asymmetric 2-column hairline-divided statement: left eyebrow (`THE STUDIO`) + concise editorial headline; right body paragraph defining Empress and Co.'s minimalist print philosophy + subtle `text-gold-ink` link to `/about`.
 3. **Featured Portfolio Preview (`bg-ivory-alt`, `.section-py-md`)**
    - `SectionHeading`: `Selected` *`moments`* + link `Explore Full Portfolio →`.
    - 3-column curated grid (`aspect-[4/5]` frames) populated from `usePortfolio({ featuredOnly: true, limit: 3 })`.
@@ -340,7 +340,7 @@ Distilled for a calm luxury studio (aligned with `emil-design-eng` craft princip
 1. **Page Header (`bg-navy`, `.section-py-sm`)**
    - Eyebrow `OUR STORY`, `H1`: `Minimalist by design,` *`memorable by print.`*
 2. **Editorial Narrative (`bg-ivory`, `Container size="narrow"`, `.section-py-lg`)**
-   - Single-column print-magazine essay (`max-w-[62ch]`): EMPress and Co.'s purpose in Cebu, why physical print quality and calm aesthetics matter over cluttered novelty booths. Zero invented founder bios or fabricated awards/press mentions.
+   - Single-column print-magazine essay (`max-w-[62ch]`): Empress and Co.'s purpose in Cebu, why physical print quality and calm aesthetics matter over cluttered novelty booths. Zero invented founder bios or fabricated awards/press mentions.
 3. **Studio Principles (`bg-navy`, `.section-py-md`)**
    - 3-column hairline grid (`01 Curated Aesthetic`, `02 Archival Prints`, `03 Effortless Hosting`) — short, grounded copy.
 4. **Event Versatility (`bg-ivory`, `.section-py-md`)**
@@ -376,10 +376,10 @@ Distilled for a calm luxury studio (aligned with `emil-design-eng` craft princip
 
 ## 8. Content Integrity & Honest Placeholder Rules
 
-When real EMPress photography or confirmed copy is not yet provided:
+When real Empress photography or confirmed copy is not yet provided:
 - **Architectural Frames:** Use `#EEF3EC` (Linen Tint) on light sections or `#042856` (Royal Navy) on dark sections with a crisp `1px` inner hairline frame (`border-border-light` or `border-border-dark-gold`) and a subtle centered micro-label (`text-xs uppercase tracking-[0.16em]`, maintaining the `12px` readable floor).
 - **Never** invent client names, venues, dates, testimonials, reviews, star ratings, follower counts, or unconfirmed package prices.
-- **Never** embed random third-party stock event photos that misrepresent EMPress and Co.'s actual output.
+- **Never** embed random third-party stock event photos that misrepresent Empress and Co.'s actual output.
 
 ---
 

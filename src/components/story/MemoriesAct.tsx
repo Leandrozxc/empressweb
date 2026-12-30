@@ -44,7 +44,7 @@ export function MemoriesAct({
                   Moments in <em className="italic">print.</em>
                 </>
               }
-              description="Our major event showcases from real EMPress Photobooth celebrations across Cebu."
+              description="Our major event showcases from real Empress Photobooth celebrations across Cebu."
               theme="light"
             />
           </Reveal>

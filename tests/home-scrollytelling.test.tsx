@@ -126,7 +126,7 @@ describe('HomePage 6-Act Editorial Showcase', () => {
     ).toBeInTheDocument();
 
     expect(document.title).toBe(
-      'EMPress and Co. — Minimalist Photobooth Studio in Cebu',
+      'Empress and Co. — Minimalist Photobooth Studio in Cebu',
     );
   });
 

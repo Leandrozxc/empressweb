@@ -1,7 +1,7 @@
 import type { PortfolioCategory, PortfolioEvent } from '@/types';
 
 /**
- * Curated EMPress and Co. local gallery fallback.
+ * Curated Empress and Co. local gallery fallback.
  *
  * Used automatically when Supabase returns zero published events so the site
  * showcases verified real studio photography from `public/gallery/`.

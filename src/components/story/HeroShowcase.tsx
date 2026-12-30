@@ -131,7 +131,7 @@ function SpecimenPlateFallback() {
         </span>
         <img
           src={empressSymbol}
-          alt="EMPress and Co. emblem"
+          alt="Empress and Co. emblem"
           width={32}
           height={28}
           className="h-7 w-auto shrink-0 object-contain"
@@ -300,7 +300,7 @@ export function HeroShowcase({ heroPhotoSrc = null }: HeroShowcaseProps) {
       ref={stageRef}
       role="region"
       aria-roledescription="carousel"
-      aria-label="Featured EMPress Photobooth event and print showcase"
+      aria-label="Featured Empress Photobooth event and print showcase"
       className="mx-auto w-full max-w-[600px]"
       onKeyDown={(event) => {
         if (activeSlides.length <= 1) return;

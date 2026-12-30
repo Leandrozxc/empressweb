@@ -334,12 +334,12 @@ async function sendAdminNotificationEmail(
 
   const fromAddress =
     Deno.env.get('RESEND_FROM_EMAIL')?.trim() ||
-    'EMPress and Co. Inquiries <onboarding@resend.dev>';
+    'Empress and Co. Inquiries <onboarding@resend.dev>';
 
   const html = `
     <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; color: #0B192C; max-width: 600px; margin: 0 auto;">
       <h2 style="margin-bottom: 4px;">New Booking Inquiry — ${escapeHtml(referenceCode)}</h2>
-      <p style="color: #5a6577; margin-top: 0;">Submitted via EMPress and Co. website</p>
+      <p style="color: #5a6577; margin-top: 0;">Submitted via Empress and Co. website</p>
       <table style="width: 100%; border-collapse: collapse; margin-top: 16px;">
         <tr><td style="padding: 8px 0; font-weight: 600;">Client</td><td style="padding: 8px 0;">${escapeHtml(inquiry.clientName)}</td></tr>
         <tr><td style="padding: 8px 0; font-weight: 600;">Contact</td><td style="padding: 8px 0;">${escapeHtml(inquiry.contactInfo)}</td></tr>
@@ -367,7 +367,7 @@ async function sendAdminNotificationEmail(
       body: JSON.stringify({
         from: fromAddress,
         to: [notificationEmail],
-        subject: `[EMPress Inquiry ${referenceCode}] ${inquiry.eventName} — ${inquiry.eventDate}`,
+        subject: `[Empress Inquiry ${referenceCode}] ${inquiry.eventName} — ${inquiry.eventDate}`,
         html,
       }),
       signal: AbortSignal.timeout(RESEND_TIMEOUT_MS),
@@ -510,7 +510,7 @@ Deno.serve(async (req: Request) => {
         success: true,
         referenceId: generateReferenceCode(),
         message:
-          'Thank you for inquiring with EMPress and Co. Your request has been received and our team will reach out shortly.',
+          'Thank you for inquiring with Empress and Co. Your request has been received and our team will reach out shortly.',
         mode: 'edge-function',
       },
       201,
@@ -577,7 +577,7 @@ Deno.serve(async (req: Request) => {
             success: true,
             referenceId: referenceCode,
             message:
-              'Thank you for inquiring with EMPress and Co. Your request has been received and our team will reach out shortly.',
+              'Thank you for inquiring with Empress and Co. Your request has been received and our team will reach out shortly.',
             mode: 'edge-function',
           },
           200,
@@ -615,7 +615,7 @@ Deno.serve(async (req: Request) => {
       success: true,
       referenceId: referenceCode,
       message:
-        'Thank you for inquiring with EMPress and Co. Your request has been received and our team will reach out shortly.',
+        'Thank you for inquiring with Empress and Co. Your request has been received and our team will reach out shortly.',
       mode: 'edge-function',
     },
     201,

@@ -120,7 +120,7 @@ export async function submitBookingInquiry(
           referenceId: data.referenceId || referenceCode,
           message:
             data.message ||
-            'Thank you for inquiring with EMPress and Co. Your request has been received and our team will reach out shortly.',
+            'Thank you for inquiring with Empress and Co. Your request has been received and our team will reach out shortly.',
           mode: 'edge-function',
         };
       }
@@ -243,7 +243,7 @@ export async function submitBookingInquiry(
           referenceId: referenceCode,
           mode: 'supabase',
           message:
-            'Thank you for inquiring with EMPress and Co. Your inquiry has been received and our team will review it shortly.',
+            'Thank you for inquiring with Empress and Co. Your inquiry has been received and our team will review it shortly.',
         };
       }
       referenceCode = generateReferenceCode('EMP');
@@ -264,7 +264,7 @@ export async function submitBookingInquiry(
       referenceId: referenceCode,
       mode: 'supabase',
       message:
-        'Thank you for inquiring with EMPress and Co. Your inquiry has been saved and our team will review it shortly.',
+        'Thank you for inquiring with Empress and Co. Your inquiry has been saved and our team will review it shortly.',
     };
   } catch {
     return {

@@ -67,8 +67,8 @@ export function EventDocumentationPage() {
 
   useEffect(() => {
     document.title = event
-      ? `${event.title} — EMPress and Co.`
-      : 'Event Gallery — EMPress and Co.';
+      ? `${event.title} — Empress and Co.`
+      : 'Event Gallery — Empress and Co.';
   }, [event]);
 
   const orderedPhotos = useMemo(() => {

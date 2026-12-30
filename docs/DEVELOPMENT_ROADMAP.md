@@ -1,4 +1,4 @@
-# EMPress and Co. — Development Roadmap
+# Empress and Co. — Development Roadmap
 
 - [x] **Phase 0 — Discovery & Planning** *(Agent 1)* — Repo/env audit, architecture, ownership map, Supabase plugin check, user approval.
 - [x] **Phase 0.5 — Scaffolding & Shared Contracts** *(Agent 1)* — Vite/React/TS/Tailwind v4 setup, `src/types/`, initial `/docs/`.

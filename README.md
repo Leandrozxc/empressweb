@@ -1,6 +1,6 @@
-# EMPress and Co. — Official Website
+# Empress and Co. — Official Website
 
-Official minimalist photobooth studio website for **EMPress and Co.** (Cebu, Philippines), built with **React 19**, **TypeScript**, **Vite 6**, **Tailwind CSS v4**, **Motion**, and **Supabase**.
+Official minimalist photobooth studio website for **Empress and Co.** (Cebu, Philippines), built with **React 19**, **TypeScript**, **Vite 6**, **Tailwind CSS v4**, **Motion**, and **Supabase**.
 
 ## Features
 - **Editorial Public Pages:** Home (`HeroShowcase` dual-proof carousel + 6-act scrollytelling), Portfolio (`Event Galleries` & separate `Custom Print Archive`), Dedicated Event Documentation pages (`/portfolio/:slug`), Services (`2×8 → 1×4` twin strips & `4×6` landscape cards, *"How Quotes & Pricing Work"*, QR timelapse & soft-copy access, FAQ accordion, venue specs), About Us (parent brand + verified studio channels), and inquiry-first Check Availability workflow.

@@ -159,7 +159,7 @@ export function ServicesPage() {
 
   useEffect(() => {
     const previousTitle = document.title;
-    document.title = 'Services — EMPress and Co.';
+    document.title = 'Services — Empress and Co.';
     return () => {
       document.title = previousTitle;
     };
@@ -174,13 +174,13 @@ export function ServicesPage() {
       >
         <Container size="wide">
           <p className="eyebrow-rule font-sans text-eyebrow font-medium uppercase text-gold">
-            EMPress Photobooth &middot; Services &amp; Formats
+            Empress Photobooth &middot; Services &amp; Formats
           </p>
           <h1 className="mt-4 font-serif text-h1 font-normal text-ink-on-dark">
             Everything included, zero guesswork.
           </h1>
           <p className="mt-4 max-w-[60ch] font-sans text-lead text-ink-on-dark-muted">
-            EMPress Photobooth&mdash;the flagship studio of EMPress and Co. in
+            Empress Photobooth&mdash;the flagship studio of Empress and Co. in
             Cebu City&mdash;offers a {OFFICIAL_PRICING.basePackage} 5-hour
             photobooth package (+₱500 per extended hour) with unlimited physical
             prints, instant digital soft copies, exclusive timelapse video, full

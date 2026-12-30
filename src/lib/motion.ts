@@ -1,5 +1,5 @@
 /**
- * Shared EMPress motion tokens — aligned with src/styles/theme.css.
+ * Shared Empress motion tokens — aligned with src/styles/theme.css.
  * Single source of truth for easing curves, spring configs, and duration budgets.
  */
 

@@ -10,7 +10,7 @@ export interface ArchivePlaceholderFrameProps {
 }
 
 /**
- * Honest architectural frame placeholder shown where curated EMPress event
+ * Honest architectural frame placeholder shown where curated Empress event
  * photography has not yet been uploaded. Never fabricates fake clients or dates.
  */
 export function ArchivePlaceholderFrame({

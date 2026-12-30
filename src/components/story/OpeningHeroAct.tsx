@@ -57,7 +57,7 @@ export function OpeningHeroAct({ heroPhotoSrc }: OpeningHeroActProps) {
           {/* Editorial left copy — instant LCP (never starts at opacity: 0) */}
           <div className="lg:col-span-6">
             <p className="eyebrow-rule font-sans text-eyebrow font-medium uppercase text-gold">
-              EMPress Photobooth &middot; By EMPress and Co. &middot; Cebu
+              Empress Photobooth &middot; By Empress and Co. &middot; Cebu
             </p>
 
             <h1 className="mt-5 font-serif text-display font-normal text-ink-on-dark">

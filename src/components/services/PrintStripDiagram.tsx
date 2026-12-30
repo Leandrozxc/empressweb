@@ -7,7 +7,7 @@ export interface PrintStripDiagramProps {
 }
 
 /**
- * Minimalist CSS-hairline proportion specimen representing EMPress Photobooth's
+ * Minimalist CSS-hairline proportion specimen representing Empress Photobooth's
  * default print formats: 1×4 cut strip, 2×8 twin sheet (cut to two 1×4 strips),
  * and 4×6 landscape card — obeying a 12px minimum readable label floor.
  */
@@ -52,7 +52,7 @@ export function PrintStripDiagram({
               1&times;4 Strip
             </span>
             <span className={cn('mt-0.5 font-serif text-xs italic', subColor)}>
-              EMPress
+              Empress
             </span>
           </div>
         </div>
@@ -88,7 +88,7 @@ export function PrintStripDiagram({
               4&times;6 Card
             </span>
             <span className={cn('font-serif text-xs italic', subColor)}>
-              EMPress
+              Empress
             </span>
           </div>
         </div>

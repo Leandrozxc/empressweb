@@ -33,7 +33,7 @@ export function AboutPage() {
 
   useEffect(() => {
     const previousTitle = document.title;
-    document.title = 'About — EMPress and Co.';
+    document.title = 'About — Empress and Co.';
     return () => {
       document.title = previousTitle;
     };
@@ -61,16 +61,16 @@ export function AboutPage() {
         <Container size="narrow">
           <Reveal>
             <p className="font-sans text-eyebrow font-medium uppercase text-gold-ink">
-              EMPress and Co. &middot; Cebu
+              Empress and Co. &middot; Cebu
             </p>
             <div className="mt-7 flex flex-col gap-6 font-sans text-lead leading-[1.75] text-ink-secondary">
               <p>
-                EMPress and Co. is the parent company based in Cebu,
-                Philippines, beginning our journey with EMPress Photobooth—with
+                Empress and Co. is the parent company based in Cebu,
+                Philippines, beginning our journey with Empress Photobooth—with
                 plans to expand into additional offerings as we grow.
               </p>
               <p>
-                Through EMPress Photobooth, we pair Canon DSLR optics, studio
+                Through Empress Photobooth, we pair Canon DSLR optics, studio
                 LED lighting, and draped fabric backdrops with 5-hour sessions,
                 unlimited physical prints, and full equipment &amp; technical
                 on-site support (3&ndash;5 personnel depending on availability).

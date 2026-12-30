@@ -1,4 +1,4 @@
-# EMPress and Co. — Performance & SEO Audit
+# Empress and Co. — Performance & SEO Audit
 
 **Updated:** December 28, 2026 (Phase 4 Independent Verification)  
 **Verified by:** Agent 5 (QA & Verification Specialist)  

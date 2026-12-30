@@ -1,4 +1,4 @@
-# EMPress and Co. — Backend & API Documentation
+# Empress and Co. — Backend & API Documentation
 
 ## 1. Provisioning Status
 - **Project Name:** `empress-web`
@@ -155,7 +155,7 @@ Explicit table grants match the RLS matrix (`anon` has only `SELECT` on portfoli
   {
     "success": true,
     "referenceId": "EMP-261228-A1B2C3",
-    "message": "Thank you for inquiring with EMPress and Co. Your request has been received and our team will reach out shortly.",
+    "message": "Thank you for inquiring with Empress and Co. Your request has been received and our team will reach out shortly.",
     "mode": "edge-function"
   }
   ```

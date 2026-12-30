@@ -17,7 +17,7 @@ Because the primary logo includes white *"and co."* lettering designed for Midni
 - `src/assets/empress-logo-dark.png`
 - `src/assets/empress-logo-dark.webp`
 
-Until supplied, `variant="dark"` renders the editorial typographic **EMPress and Co.** lockup in `Cormorant Garamond`.
+Until supplied, `variant="dark"` renders the editorial typographic **Empress and Co.** lockup in `Cormorant Garamond`.
 
 ### Hero Featured Photography
 

@@ -1,4 +1,4 @@
-# EMPress and Co. — Technical Architecture
+# Empress and Co. — Technical Architecture
 
 ## Stack
 - **Frontend:** React 19, TypeScript (strict), Vite 6, React Router v7

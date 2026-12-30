@@ -34,7 +34,7 @@ export function InvitationAct() {
           <Reveal delay={0.05} className="mt-8 flex flex-col items-center">
             <img
               src={empressSymbol}
-              alt="EMPress and Co. emblem"
+              alt="Empress and Co. emblem"
               width={40}
               height={36}
               className="mb-6 h-9 w-auto object-contain"

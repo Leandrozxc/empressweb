@@ -316,7 +316,7 @@ describe('BookPage Inquiry Form', () => {
       success: true,
       mode: 'edge-function',
       referenceId: 'EMP-261226-99AA11',
-      message: 'Thank you for inquiring with EMPress and Co. Your request has been received.',
+      message: 'Thank you for inquiring with Empress and Co. Your request has been received.',
     });
 
     renderBookPage();

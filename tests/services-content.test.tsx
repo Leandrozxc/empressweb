@@ -70,7 +70,7 @@ describe('ServicesPage & Content Integrity', () => {
     expect(text).not.toMatch(/testimonial|5-star|lorem ipsum/i);
   });
 
-  it('AboutPage introduces EMPress and Co. parent company & EMPress Photobooth without fabricated bios or testimonials', () => {
+  it('AboutPage introduces Empress and Co. parent company & Empress Photobooth without fabricated bios or testimonials', () => {
     render(
       <MemoryRouter>
         <AboutPage />

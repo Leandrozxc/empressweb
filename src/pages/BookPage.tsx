@@ -98,7 +98,7 @@ export function BookPage() {
 
   useEffect(() => {
     const previousTitle = document.title;
-    document.title = 'Check Availability — EMPress and Co.';
+    document.title = 'Check Availability — Empress and Co.';
     return () => {
       document.title = previousTitle;
     };

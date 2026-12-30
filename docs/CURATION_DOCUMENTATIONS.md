@@ -1,4 +1,4 @@
-# Stage 2 Re-Curation Report — `DOCUMENTATIONS` Collection (EMPress and Co.)
+# Stage 2 Re-Curation Report — `DOCUMENTATIONS` Collection (Empress and Co.)
 
 > **Read-Only Guarantee:** All files in `src/assets/incoming/` were inspected strictly read-only. No source files were modified, renamed, moved, or deleted. No files from `SOFT COPIES` were reviewed or selected.
 
@@ -8,7 +8,7 @@ To fulfill the owner's visual consistency mandate—**"One cover design, one con
 
 - **Zero mixed layouts or aspect ratios:** All `1080×1080` square `photobooth pics.png` collage cards and all dimmed `1.png` / `2.png` graphic title slides have been **removed** from both covers and galleries.
 - **Identical `5:4` (`1800×1440`) Cover Rule (all 7 events):** Every event cover is a sharp, full-bleed `1800×1440` live-event or print-proof photograph carrying the **exact same overlay placement**:
-  - **Bottom-left:** official EMPress gold film-strip **`e` monogram**
+  - **Bottom-left:** official Empress gold film-strip **`e` monogram**
   - **Bottom-right:** official contact/CTA bar **`[FB] @empressnco  [IG] [TikTok] @_empressco  [Phone] +63 916 734 7200`**
 - **Dedicated Per-Event Galleries (`4–5` approved `1800×1440` photos per event, including the cover):**
   - **33 total approved `1800×1440` visuals** (**7 `COVER` + 26 `GALLERY`**), spanning 5 folders with **5** approved photos and 2 smaller folders (`EM - Documentations`, `SHS- Documentations`) with **4** spotless photos each (stopped at 4 honestly rather than including tongue-out, blurred, or repetitive operator shots).
@@ -66,8 +66,8 @@ To fulfill the owner's visual consistency mandate—**"One cover design, one con
 
 | Role | Suggested Slug | Exact Relative Path (from `src/assets/incoming/`) | Event Display Name | Portfolio Category | Dimensions | Branding/CTA Verified | Verified Alt Text | Why Selected |
 |---|---|---|---|---|---|---|---|---|
-| **COVER** | `doc-epsilon-eridani-01` | `DOCUMENTATIONS/EPSILON ERIDANI - Documentations/11.png` | Epsilon Eridani Fraternity and Sorority | `Private Events`† | `1800×1440` | Yes — gold `e` monogram + `@empressnco` / `@_empressco` / `+63 916 734 7200` | Printed royal-blue and gold custom-framed Epsilon Eridani Fraternity and Sorority keepsake prints fanned out on deep navy fabric. | Tack-sharp (`S:1498`) signature navy-and-gold print proof mirroring EMPress's exact brand palette while displaying the event's crest clearly. |
-| `GALLERY` | `doc-epsilon-eridani-02` | `DOCUMENTATIONS/EPSILON ERIDANI - Documentations/12.png` | Epsilon Eridani Fraternity and Sorority | `Private Events`† | `1800×1440` | Yes — gold `e` monogram + `@empressnco` / `@_empressco` / `+63 916 734 7200` | Two smiling guests in patterned formal attire leaning in as a photobooth operator points to their photos on the selection laptop screen beside the camera and studio flash. | Standout cinematic BTS storytelling shot highlighting EMPress's guided on-site photo-selection experience. |
+| **COVER** | `doc-epsilon-eridani-01` | `DOCUMENTATIONS/EPSILON ERIDANI - Documentations/11.png` | Epsilon Eridani Fraternity and Sorority | `Private Events`† | `1800×1440` | Yes — gold `e` monogram + `@empressnco` / `@_empressco` / `+63 916 734 7200` | Printed royal-blue and gold custom-framed Epsilon Eridani Fraternity and Sorority keepsake prints fanned out on deep navy fabric. | Tack-sharp (`S:1498`) signature navy-and-gold print proof mirroring Empress's exact brand palette while displaying the event's crest clearly. |
+| `GALLERY` | `doc-epsilon-eridani-02` | `DOCUMENTATIONS/EPSILON ERIDANI - Documentations/12.png` | Epsilon Eridani Fraternity and Sorority | `Private Events`† | `1800×1440` | Yes — gold `e` monogram + `@empressnco` / `@_empressco` / `+63 916 734 7200` | Two smiling guests in patterned formal attire leaning in as a photobooth operator points to their photos on the selection laptop screen beside the camera and studio flash. | Standout cinematic BTS storytelling shot highlighting Empress's guided on-site photo-selection experience. |
 | `GALLERY` | `doc-epsilon-eridani-03` | `DOCUMENTATIONS/EPSILON ERIDANI - Documentations/18.png` | Epsilon Eridani Fraternity and Sorority | `Private Events`† | `1800×1440` | Yes — gold `e` monogram + `@empressnco` / `@_empressco` / `+63 916 734 7200` | A photographer adjusting a tripod-mounted camera beneath a venue chandelier while the live booth monitor displays a group portrait counting down at 4. | Dramatic venue-atmosphere shot capturing both the DSLR operation and live countdown monitor (`PHOTO 4 / 5`). |
 | `GALLERY` | `doc-epsilon-eridani-04` | `DOCUMENTATIONS/EPSILON ERIDANI - Documentations/3.png` | Epsilon Eridani Fraternity and Sorority | `Private Events`† | `1800×1440` | Yes — gold `e` monogram + `@empressnco` / `@_empressco` / `+63 916 734 7200` | Six smiling gentlemen gathered in front of a royal-blue draped backdrop during their photobooth session while an operator smiles at the laptop station. | Warm, dignified multi-guest fraternity camaraderie shot showcasing welcoming booth hospitality. |
 | `GALLERY` | `doc-epsilon-eridani-05` | `DOCUMENTATIONS/EPSILON ERIDANI - Documentations/22.png` | Epsilon Eridani Fraternity and Sorority | `Private Events`† | `1800×1440` | Yes — gold `e` monogram + `@empressnco` / `@_empressco` / `+63 916 734 7200` | Two smiling women in coordinating blue and white attire posing together in front of a royal-blue curtain backdrop. | Clean, flattering portrait adding guest diversity across the Epsilon Eridani gallery. |
@@ -124,7 +124,7 @@ To fulfill the owner's visual consistency mandate—**"One cover design, one con
 - **All dimmed landscape title slides (`1.png` / `2.png` — 7 files):** Intentionally excluded `CSS Akwe/2.png`, `EM/2.png`, `EPSILON ERIDANI/1.png`, `PICECUP/2.png`, `SHANEN/2.png`, `SHS-/2.png`, and `UC Tourism/2.png` so all 7 covers share **one identical `1800×1440` live-event/print-proof photograph layout** with gold `e` monogram (bottom-left) + contact/CTA bar (bottom-right).
 
 ### 2. `PSYCH - Documentations` (61 files total — **0 approved**)
-- **Raw unbranded photos (44 files):** `dclassic 2026-11-29 *.jpg` — zero EMPress logo, zero event branding, zero `@empressnco` / `@_empressco` / `+63 916 734 7200` bar.
+- **Raw unbranded photos (44 files):** `dclassic 2026-11-29 *.jpg` — zero Empress logo, zero event branding, zero `@empressnco` / `@_empressco` / `+63 916 734 7200` bar.
 - **Accidental blur misfire (1 file):** `dclassic 2026-11-29 211227716A1439AECD.jpg` (`S:82.2`).
 - **Miscategorized soft-copy photostrip (1 file):** `IMG_8337.JPG` (`1200×1800` portrait — `WHISPERS OF THE ENCHANTED REVERIE`, belongs in `SOFT COPIES/PSYCH`).
 - **Skipped non-image / unsupported files (15 files):** 7 `.MOV` videos + 8 `.HEIC` images (not Pillow-decodable without `pillow_heif`).
@@ -139,7 +139,7 @@ To fulfill the owner's visual consistency mandate—**"One cover design, one con
 
 ## Open Items / Conflicts for Owner Approval
 
-1. **`PSYCH - Documentations` remains at `0` approved:** Still contains zero official EMPress-branded `1800×1440` documentation exports. Owner may either supply the finished branded exports for **Whispers of the Enchanted Reverie**, convert the 8 `.HEIC` files for review, or explicitly authorize an alternative treatment.
+1. **`PSYCH - Documentations` remains at `0` approved:** Still contains zero official Empress-branded `1800×1440` documentation exports. Owner may either supply the finished branded exports for **Whispers of the Enchanted Reverie**, convert the 8 `.HEIC` files for review, or explicitly authorize an alternative treatment.
 2. **CTA Copy Confirmation:** Every approved image carries the recurring contact/CTA bar **`@empressnco` / `@_empressco` / `+63 916 734 7200`**, not an imperative slogan (*"Book us now"*). Confirm whether website UI buttons/captions should carry the explicit booking verb alongside these visuals.
 3. **Portfolio Category Confirmation (`†`):**
    - `EM - Documentations` (*Carnivàle: The Grand Minero's Fiesta*): Confirmed `MINERALS AND ENERGY` lanyard in `12.png` — mapped to **`University Events`**.

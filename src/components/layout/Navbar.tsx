@@ -124,7 +124,7 @@ export function Navbar() {
           <Link
             to="/"
             className="inline-flex shrink-0 items-center py-1 no-underline"
-            aria-label="EMPress and Co. — Home"
+            aria-label="Empress and Co. — Home"
             aria-current={pathname === '/' ? 'page' : undefined}
           >
             <BrandLogo variant="light" />
@@ -309,7 +309,7 @@ export function Navbar() {
                   Cebu, Philippines
                 </p>
                 <p className="mt-1.5 font-sans text-xs text-ink-on-dark-subtle">
-                  EMPress Photobooth &middot; Inquiry-based bookings.
+                  Empress Photobooth &middot; Inquiry-based bookings.
                 </p>
               </div>
             </motion.div>

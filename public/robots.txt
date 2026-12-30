@@ -1,4 +1,4 @@
-# EMPress and Co. — robots.txt
+# Empress and Co. — robots.txt
 # Allow search engines to crawl all public pages.
 
 User-agent: *

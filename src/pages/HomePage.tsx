@@ -29,7 +29,7 @@ export function HomePage() {
 
   useEffect(() => {
     const previousTitle = document.title;
-    document.title = 'EMPress and Co. — Minimalist Photobooth Studio in Cebu';
+    document.title = 'Empress and Co. — Minimalist Photobooth Studio in Cebu';
     return () => {
       document.title = previousTitle;
     };

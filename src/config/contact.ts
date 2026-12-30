@@ -1,6 +1,6 @@
 export const OFFICIAL_CONTACT = {
-  brandName: 'EMPress and Co.',
-  photoboothBrand: 'EMPress Photobooth',
+  brandName: 'Empress and Co.',
+  photoboothBrand: 'Empress Photobooth',
   location: 'Cebu City, Philippines',
   email: 'empressco@gmail.com',
   phoneDisplay: '+63 916 734 7200',
