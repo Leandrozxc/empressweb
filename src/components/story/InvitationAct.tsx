@@ -42,9 +42,9 @@ export function InvitationAct() {
             />
 
             <SectionHeading
-              eyebrow="Reserve Your Date"
+              eyebrow="Check Availability"
               title="Planning a gathering in Cebu?"
-              description="Check date availability online or message our studio directly on social media. We reply personally within 24 hours."
+              description="Check date availability online or message our studio directly on social media. We review every inquiry manually and reply personally within 24 hours—no online payment required."
               theme="light"
               align="center"
             />

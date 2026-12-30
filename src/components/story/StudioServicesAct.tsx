@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { ArrowRight, Camera, Frame, QrCode } from 'lucide-react';
+import { Button } from '@/components/ui/Button';
 import { Container } from '@/components/ui/Container';
 import { Reveal } from '@/components/ui/Reveal';
 import { SectionHeading } from '@/components/ui/SectionHeading';
@@ -116,6 +117,16 @@ export function StudioServicesAct() {
                   </Reveal>
                 );
               })}
+            </div>
+
+            <div className="mt-6 flex flex-col items-start justify-between gap-4 border-t border-border-dark pt-6 sm:flex-row sm:items-center">
+              <p className="font-sans text-xs text-ink-on-dark-muted">
+                Custom-quoted for your Cebu venue &amp; guest count &middot; No online payment required.
+              </p>
+              <Button to="/book" variant="primary" size="sm">
+                Check Availability
+                <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+              </Button>
             </div>
           </div>
         </div>

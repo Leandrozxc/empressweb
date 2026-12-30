@@ -319,7 +319,10 @@ export function PortfolioPage() {
       </section>
 
       {/* Section 2: Custom Print Archive (Linen Tint) */}
-      <section className="section-py-md bg-ivory-alt text-ink">
+      <section
+        id="custom-print-archive"
+        className="section-py-md bg-ivory-alt text-ink"
+      >
         <Container size="wide">
           <div className="mb-12 flex flex-col items-start justify-between gap-4 border-b border-border-light pb-6 sm:flex-row sm:items-end">
             <SectionHeading

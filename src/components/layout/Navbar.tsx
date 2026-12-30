@@ -52,6 +52,7 @@ export function Navbar() {
     document.body.style.overflow = 'hidden';
 
     const backgroundEls = [
+      document.querySelector('header'),
       document.querySelector('main'),
       document.querySelector('footer'),
     ].filter((el): el is HTMLElement => el !== null);
@@ -119,7 +120,7 @@ export function Navbar() {
           isScrolled ? 'border-border-dark-gold' : 'border-border-dark',
         )}
       >
-        <Container size="wide" className="flex h-full items-center justify-between gap-6">
+        <Container size="wide" className="flex h-full items-center justify-between gap-3 sm:gap-6">
           <Link
             to="/"
             className="inline-flex shrink-0 items-center py-1 no-underline"
@@ -168,21 +169,22 @@ export function Navbar() {
               aria-current={pathname === '/book' ? 'page' : undefined}
               className="ml-2"
             >
-              Book Us
+              Check Availability
             </Button>
           </nav>
 
           {/* Mobile sticky booking CTA + menu toggle */}
           <div className="flex items-center gap-2.5 md:hidden">
-            <Button
-              to="/book"
-              variant="primary"
-              size="sm"
-              aria-current={pathname === '/book' ? 'page' : undefined}
-              className="px-3.5"
-            >
-              Book Us
-            </Button>
+            {pathname !== '/book' ? (
+              <Button
+                to="/book"
+                variant="primary"
+                size="sm"
+                className="px-3.5"
+              >
+                Check Availability
+              </Button>
+            ) : null}
             <button
               ref={toggleButtonRef}
               type="button"
@@ -297,7 +299,7 @@ export function Navbar() {
                     aria-current={pathname === '/book' ? 'page' : undefined}
                     className="w-full"
                   >
-                    Book Us
+                    Check Availability
                   </Button>
                 </div>
               </nav>

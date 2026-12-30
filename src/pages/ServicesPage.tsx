@@ -1,5 +1,5 @@
-import { useEffect } from 'react';
-import { ArrowRight, Check, MapPin, PlugZap, Sun, Clock } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { ArrowRight, Check, ChevronDown, Clock, MapPin, PlugZap, Sun } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Container } from '@/components/ui/Container';
 import { Reveal } from '@/components/ui/Reveal';
@@ -39,6 +39,27 @@ const INCLUDED_FEATURES = [
   },
 ] as const;
 
+const QUOTE_PILLARS = [
+  {
+    number: '01',
+    title: 'What Shapes Your Quote',
+    description:
+      'Event type, estimated guest count, Cebu venue location, preferred print format (2×8 → 1×4, 4×6, borderless, or custom), and optional prop requests.',
+  },
+  {
+    number: '02',
+    title: 'Included at No Extra Charge',
+    description:
+      'Unlimited start-to-end coverage, custom strip layout design with complimentary revisions before event day, protective print sleeves, and instant QR soft copies & timelapse.',
+  },
+  {
+    number: '03',
+    title: 'Inquiry-First Rate Card',
+    description:
+      'No online payment is collected. Send an inquiry and we confirm date availability and share the applicable rate card or custom quote personally within 24 hours.',
+  },
+] as const;
+
 const EVENT_SCENARIOS = [
   {
     title: 'Milestones & Birthdays',
@@ -53,10 +74,55 @@ const EVENT_SCENARIOS = [
       'High-volume masquerade balls, acquaintance parties, and campus festivals engineered for smooth group pacing.',
   },
   {
-    title: 'Corporate & Private Gatherings',
+    title: 'Corporate Gatherings',
     typeParam: 'Corporate Events',
     description:
       'Anniversaries, alumni homecomings, and branded company events featuring cohesive organization framing.',
+  },
+  {
+    title: 'Weddings & Celebrations',
+    typeParam: 'Weddings & Celebrations',
+    description:
+      'Available for wedding receptions, cocktails, and formal celebrations across Cebu with restrained editorial framing.',
+  },
+  {
+    title: 'Private Parties & Reunions',
+    typeParam: 'Private Events',
+    description:
+      'Community nights, themed celebrations, and private reunions with tailored layouts and optional curated props.',
+  },
+] as const;
+
+const FAQ_ITEMS = [
+  {
+    id: 'faq-reservation',
+    question: 'Does submitting an inquiry automatically reserve my event date?',
+    answer:
+      'No. Submitting an inquiry starts an availability check and custom quotation. Your date is only confirmed after our Cebu team reviews availability and finalizes booking details with you directly.',
+  },
+  {
+    id: 'faq-formats',
+    question: 'Which print formats are available?',
+    answer:
+      'Our default format is a 2×8 twin sheet cleanly cut into two 1×4 keepsake strips. We also offer 4×6 landscape keepsake cards, borderless strips, and custom-requested formats mentioned in your inquiry.',
+  },
+  {
+    id: 'faq-design',
+    question: 'How does custom strip design and revision work?',
+    answer:
+      'Once your inquiry moves forward, send us your required design elements, names, colors, or logos. Our team creates your layout, shares the draft ahead of event day, and includes complimentary revisions.',
+  },
+  {
+    id: 'faq-digital-props',
+    question: 'Are digital soft copies, timelapse videos, and props included?',
+    answer:
+      'Yes—QR access for digital soft copies and session timelapses is included in every booking at no extra fee. A limited selection of curated props is also available upon request when you book.',
+  },
+  {
+    id: 'faq-venue',
+    question: 'What does our venue need to prepare?',
+    answer:
+      'Please reserve an approximately 2.5m × 2.5m level area near your guest flow with one dedicated 220V outlet. Outdoor setups require a covered tent or shaded shelter to protect lighting and printing equipment.',
   },
 ] as const;
 
@@ -84,6 +150,8 @@ const SETUP_REQUIREMENTS = [
 ] as const;
 
 export function ServicesPage() {
+  const [openFaqId, setOpenFaqId] = useState<string | null>(FAQ_ITEMS[0].id);
+
   useEffect(() => {
     const previousTitle = document.title;
     document.title = 'Services — EMPress and Co.';
@@ -101,15 +169,16 @@ export function ServicesPage() {
       >
         <Container size="wide">
           <p className="eyebrow-rule font-sans text-eyebrow font-medium uppercase text-gold">
-            Services &amp; Print Formats
+            EMPress Photobooth &middot; Services &amp; Formats
           </p>
           <h1 className="mt-4 font-serif text-h1 font-normal text-ink-on-dark">
             Everything included, zero guesswork.
           </h1>
           <p className="mt-4 max-w-[58ch] font-sans text-lead text-ink-on-dark-muted">
-            Unlimited start-to-end photobooth coverage, custom-designed print
-            strips, and instant QR soft copies and timelapses—custom-quoted for
-            your venue and guest count in Cebu.
+            EMPress Photobooth&mdash;the flagship studio of EMPress and Co. in
+            Cebu&mdash;delivers unlimited start-to-end coverage, custom-designed
+            print strips, and instant QR soft copies and timelapses, custom-quoted
+            for your venue and guest count.
           </p>
         </Container>
       </section>
@@ -146,13 +215,52 @@ export function ServicesPage() {
             ))}
           </div>
 
-          <div className="mt-10 flex flex-col items-start justify-between gap-4 rounded-xs border border-border-light-strong bg-ivory-alt px-6 py-5 sm:flex-row sm:items-center sm:px-8">
+        </Container>
+      </section>
+
+      {/* Section 2: How Quotes & Pricing Work (Linen Tint — zero fabricated prices) */}
+      <section className="section-py-md border-b border-border-light bg-ivory-alt text-ink">
+        <Container size="default">
+          <Reveal>
+            <SectionHeading
+              eyebrow="Pricing & Quotation"
+              title="How quotes & pricing work."
+              description="Every celebration is custom-quoted rather than locked into a one-size-fits-all tier—so you know what shapes your rate card before inquiring."
+              theme="light"
+            />
+          </Reveal>
+
+          <div className="mt-10 grid border-t border-border-light-strong md:grid-cols-3">
+            {QUOTE_PILLARS.map((pillar, index) => (
+              <Reveal
+                key={pillar.number}
+                delay={index * 0.05}
+                className={`py-8 ${
+                  index > 0
+                    ? 'border-t border-border-light md:border-l md:border-t-0 md:pl-8 lg:pl-10'
+                    : ''
+                } ${index < QUOTE_PILLARS.length - 1 ? 'md:pr-8 lg:pr-10' : ''}`}
+              >
+                <span className="editorial-nums font-sans text-xs font-medium tracking-[0.18em] text-gold-ink">
+                  {pillar.number}
+                </span>
+                <h3 className="mt-4 font-serif text-h3 font-normal text-ink">
+                  {pillar.title}
+                </h3>
+                <p className="mt-3 font-sans text-sm leading-relaxed text-ink-secondary">
+                  {pillar.description}
+                </p>
+              </Reveal>
+            ))}
+          </div>
+
+          <div className="mt-4 flex flex-col items-start justify-between gap-4 rounded-xs border border-border-light-strong bg-ivory px-6 py-5 sm:flex-row sm:items-center sm:px-8">
             <div>
               <p className="font-serif text-xl font-normal text-ink">
-                Custom-quoted by guest count &amp; Cebu venue.
+                Request your tailored Cebu rate card.
               </p>
               <p className="mt-1 font-sans text-xs text-ink-secondary">
-                No online payment required &middot; Personal reply within 24 hours.
+                No online payment required &middot; Inquiries do not automatically lock a date &middot; Reply within 24 hours.
               </p>
             </div>
             <Button to="/book" variant="primary" size="md">
@@ -163,8 +271,8 @@ export function ServicesPage() {
         </Container>
       </section>
 
-      {/* Section 2: Real Print Format Specimens (Linen Tint) */}
-      <section className="section-py-md border-b border-border-light bg-ivory-alt text-ink">
+      {/* Section 3: Real Print Format Specimens (Soft White) */}
+      <section className="section-py-md border-b border-border-light bg-ivory text-ink">
         <Container size="default">
           <Reveal>
             <SectionHeading
@@ -178,9 +286,9 @@ export function ServicesPage() {
           <div className="mt-12 grid gap-8 md:grid-cols-2 lg:gap-10">
             {/* 2×8 Twin Sheet -> Two 1×4 Cut Strips */}
             <Reveal>
-              <article className="flex h-full flex-col rounded-xs border border-border-light bg-ivory p-6 sm:p-8">
-                <div className="flex min-h-[280px] items-center justify-center gap-5 rounded-xs border border-border-light bg-ivory-alt p-6">
-                  <div className="h-[240px] overflow-hidden rounded-xs border border-border-light-strong bg-ivory p-1 shadow-[0_12px_28px_-10px_rgba(3,29,62,0.22)]">
+              <article className="flex h-full flex-col rounded-xs border border-border-light bg-ivory-alt p-6 sm:p-8">
+                <div className="flex min-h-[280px] items-center justify-center gap-5 rounded-xs border border-border-light bg-ivory p-6">
+                  <div className="h-[240px] overflow-hidden rounded-xs border border-border-light-strong bg-ivory p-1 shadow-[var(--shadow-print)]">
                     <div className="aspect-[1/3] h-full overflow-hidden">
                       <GalleryImage
                         src="/gallery/soft-copies/uc-tourism-navy-gala-solo-hero.webp"
@@ -195,7 +303,7 @@ export function ServicesPage() {
                       />
                     </div>
                   </div>
-                  <div className="h-[240px] overflow-hidden rounded-xs border border-border-light bg-ivory p-1 shadow-[0_10px_24px_-10px_rgba(3,29,62,0.18)]">
+                  <div className="h-[240px] overflow-hidden rounded-xs border border-border-light bg-ivory p-1 shadow-[var(--shadow-print)]">
                     <GalleryImage
                       src="/gallery/soft-copies/uc-tourism-navy-gala-solo-hero.webp"
                       alt="Full 2×8 twin sheet containing two identical 1×4 strips before cutting."
@@ -232,9 +340,9 @@ export function ServicesPage() {
 
             {/* 4×6 Landscape Card */}
             <Reveal delay={0.06}>
-              <article className="flex h-full flex-col rounded-xs border border-border-light bg-ivory p-6 sm:p-8">
-                <div className="flex min-h-[280px] items-center justify-center rounded-xs border border-border-light bg-ivory-alt p-6">
-                  <div className="aspect-[3/2] w-full max-w-[340px] overflow-hidden rounded-xs border border-border-light-strong bg-ivory p-1.5 shadow-[0_14px_30px_-10px_rgba(3,29,62,0.22)]">
+              <article className="flex h-full flex-col rounded-xs border border-border-light bg-ivory-alt p-6 sm:p-8">
+                <div className="flex min-h-[280px] items-center justify-center rounded-xs border border-border-light bg-ivory p-6">
+                  <div className="aspect-[3/2] w-full max-w-[340px] overflow-hidden rounded-xs border border-border-light-strong bg-ivory p-1.5 shadow-[var(--shadow-print)]">
                     <GalleryImage
                       src="/gallery/soft-copies/debut-shanen-fairy-feature-card.webp"
                       alt="Horizontal 4×6 landscape keepsake card featuring custom debut layout and four portraits."
@@ -286,7 +394,7 @@ export function ServicesPage() {
             />
           </Reveal>
 
-          <div className="mt-12 grid gap-8 md:grid-cols-3 md:gap-10">
+          <div className="mt-12 grid gap-8 md:grid-cols-2 lg:grid-cols-3 lg:gap-10">
             {EVENT_SCENARIOS.map((scenario, index) => (
               <Reveal key={scenario.title} delay={index * 0.05}>
                 <div className="flex h-full flex-col justify-between border-t border-border-dark-gold pt-6">
@@ -358,12 +466,70 @@ export function ServicesPage() {
         </Container>
       </section>
 
-      {/* Closing CTA band (Linen Tint contrasting cleanly against dark Footer) */}
-      <section className="section-py-md bg-ivory-alt text-ink">
+      {/* Section 5: Frequently Asked Questions (Linen Tint) */}
+      <section className="section-py-md border-b border-border-light bg-ivory-alt text-ink">
+        <Container size="default">
+          <div className="grid gap-10 lg:grid-cols-12 lg:gap-12">
+            <Reveal className="lg:col-span-4">
+              <SectionHeading
+                eyebrow="Common Questions"
+                title="Before you inquire."
+                description="Quick, straightforward answers about our booking process, print formats, and event setup."
+                theme="light"
+              />
+            </Reveal>
+
+            <div className="lg:col-span-8">
+              <div className="border-t border-border-light-strong">
+                {FAQ_ITEMS.map((item) => {
+                  const isOpen = openFaqId === item.id;
+                  const panelId = `${item.id}-panel`;
+                  return (
+                    <div key={item.id} className="border-b border-border-light">
+                      <h3>
+                        <button
+                          type="button"
+                          aria-expanded={isOpen}
+                          aria-controls={panelId}
+                          onClick={() => setOpenFaqId(isOpen ? null : item.id)}
+                          className="empress-press flex min-h-11 w-full cursor-pointer items-center justify-between gap-4 py-5 text-left"
+                        >
+                          <span className="font-serif text-xl font-normal text-ink sm:text-2xl">
+                            {item.question}
+                          </span>
+                          <ChevronDown
+                            className={`h-5 w-5 shrink-0 text-gold-ink transition-transform duration-200 ${
+                              isOpen ? 'rotate-180' : ''
+                            }`}
+                            strokeWidth={1.5}
+                            aria-hidden="true"
+                          />
+                        </button>
+                      </h3>
+                      {isOpen ? (
+                        <div
+                          id={panelId}
+                          role="region"
+                          className="pb-5 pr-8 font-sans text-sm leading-relaxed text-ink-secondary"
+                        >
+                          {item.answer}
+                        </div>
+                      ) : null}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </Container>
+      </section>
+
+      {/* Closing CTA band (Soft White contrasting cleanly against dark Footer) */}
+      <section className="section-py-md bg-ivory text-ink">
         <Container size="narrow" className="text-center">
           <Reveal>
             <p className="font-sans text-eyebrow font-medium uppercase text-gold-ink">
-              Ready to Reserve?
+              Check Date Availability
             </p>
             <h2 className="mt-4 font-serif text-h2 font-normal text-ink">
               Let&rsquo;s quote your gathering in Cebu.

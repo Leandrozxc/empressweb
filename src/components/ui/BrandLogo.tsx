@@ -97,7 +97,7 @@ export function BrandLogo({
           EMPress
         </span>
         <span className="font-serif text-[1.1rem] italic font-normal tracking-[0.02em] text-gold-ink sm:text-[1.2rem]">
-          &amp; Co.
+          and Co.
         </span>
       </span>
       {showSubtext ? (

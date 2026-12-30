@@ -142,8 +142,8 @@ describe('HomePage 6-Act Editorial Showcase', () => {
     ).toBeInTheDocument();
 
     expect(within(act1).getByText(/canon dslr & studio lighting/i)).toBeInTheDocument();
-    expect(within(act1).getByText(/unlimited full-event prints/i)).toBeInTheDocument();
-    expect(within(act1).getByText(/trusted across 10\+ cebu university galas/i)).toBeInTheDocument();
+    expect(within(act1).getByText(/unlimited start-to-end coverage/i)).toBeInTheDocument();
+    expect(within(act1).getByText(/10 curated cebu celebrations/i)).toBeInTheDocument();
     expect(within(act1).getByRole('link', { name: /check availability/i })).toHaveAttribute(
       'href',
       '/book',
@@ -229,15 +229,15 @@ describe('HomePage 6-Act Editorial Showcase', () => {
       img.getAttribute('src'),
     );
     expect(stageImgs).toEqual(expectedSrcs);
-    expect(act2.className).not.toContain('lg:min-h-[185svh]');
+    expect(act2.className).not.toContain('lg:min-h-[210svh]');
   });
 
-  it('Act 02 Experience renders desktop sticky 185svh mode when matchMedia matches (min-width: 1024px)', () => {
+  it('Act 02 Experience renders desktop sticky 210svh mode when matchMedia matches (min-width: 1024px)', () => {
     mockMatchMedia({ desktop: true, twoColumn: true, reducedMotion: false });
     const { container } = renderHomePage();
     const act2 = container.querySelectorAll('main > section')[1] as HTMLElement;
 
-    expect(act2.className).toContain('lg:min-h-[185svh]');
+    expect(act2.className).toContain('lg:min-h-[210svh]');
     expect(act2.querySelector('.sticky')).toBeInTheDocument();
   });
 
@@ -267,6 +267,7 @@ describe('HomePage 6-Act Editorial Showcase', () => {
     expect(within(act4).getByText('1×4 Strip')).toBeInTheDocument();
     expect(within(act4).getByText('2×8')).toBeInTheDocument();
     expect(within(act4).getByText('→ 1×4')).toBeInTheDocument();
+    expect(within(act4).getByText('4×6 Card')).toBeInTheDocument();
 
     const cardButtons = within(act4).getAllByRole('button');
     expect(cardButtons).toHaveLength(FEATURED_SOFT_COPIES.length);
@@ -356,7 +357,7 @@ describe('HomePage 6-Act Editorial Showcase', () => {
     ).not.toBeInTheDocument();
 
     const act2 = container.querySelectorAll('main > section')[1] as HTMLElement;
-    expect(act2.className).not.toContain('lg:min-h-[185svh]');
+    expect(act2.className).not.toContain('lg:min-h-[210svh]');
     expect(act2.querySelector('.sticky')).not.toBeInTheDocument();
   });
 });

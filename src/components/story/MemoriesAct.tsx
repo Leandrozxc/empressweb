@@ -195,6 +195,10 @@ export function MemoriesAct({
                       <div className="min-w-0 flex-1">
                         <p className="editorial-nums font-sans text-xs font-medium uppercase tracking-[0.14em] text-gold-ink">
                           {event.category}
+                          <span className="text-ink-muted">
+                            {' '}
+                            &middot; {isPortraitCover ? 'Print Archive' : 'Live Booth'}
+                          </span>
                           {photoCount > 0 ? (
                             <span className="text-ink-muted">
                               {' '}

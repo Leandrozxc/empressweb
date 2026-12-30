@@ -91,11 +91,11 @@ Measured directly from `npm run build` (`tsc -b && vite build`, **`2,138 modules
 | :--- | :--- | :--- |
 | `<html lang="en">` & UTF-8 | Done | Clean document language and charset |
 | `<title>` & dynamic route titles | Done | Root `<title>` is 53 chars; every route page updates `document.title` on mount and restores on unmount |
-| `<meta name="description">` | Done | Factual, Cebu-localized summary covering `1×4`/`2×6` strips, QR timelapse, soft copies, and custom frames |
+| `<meta name="description">` | Done | Factual, Cebu-localized summary covering `2×8` (cut to `1×4`) strips, `4×6` landscape cards, QR timelapse, soft copies, and custom frames |
 | `<meta name="robots">` | Done | `index, follow` |
 | Favicon (`/favicon.png`) | Done | Standard + `apple-touch-icon` |
 | Open Graph / Twitter Card | Done (core) | `og:url`, `og:image`, and `twitter:image` intentionally commented until custom domain & `og-image.jpg` exist |
-| JSON-LD `LocalBusiness` | Done | Verified facts only (`Cebu, Philippines`) — zero fabricated phone, email, address, hours, price range, or reviews |
+| JSON-LD `LocalBusiness` | Done | Verified facts only (`Cebu, Philippines`, `telephone`, `sameAs`) — zero fabricated email, street address, hours, price range, or reviews |
 | `<noscript>` fallback | Done | Branded Midnight Navy / Ivory / Gold fallback |
 | `public/robots.txt` & `public/sitemap.xml` | Done | Relative/commented placeholders ready for domain prefix |
 | Canonical URL | Pending domain | Requires registered custom domain |

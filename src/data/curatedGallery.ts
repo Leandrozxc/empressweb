@@ -884,6 +884,7 @@ export const CURATED_SOFT_COPIES: CuratedSoftCopyItem[] = [
     width: 1400,
     height: 933,
     orientation: 'landscape',
+    featured: true,
   },
   {
     id: 'debut-shanen-pastel-trio-card',

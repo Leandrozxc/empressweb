@@ -55,7 +55,7 @@ export function PortfolioCard({
           <div className="relative flex aspect-[5/4] w-full items-center justify-center overflow-hidden rounded-xs border border-border-light bg-ivory-alt p-4 sm:p-5">
             {orderedPhotos.length >= 2 ? (
               <div className="relative flex h-full w-full items-center justify-center">
-                <div className="h-[88%] -rotate-[4deg] -mr-4 overflow-hidden rounded-xs border border-border-light bg-ivory p-1 shadow-[0_10px_24px_-8px_rgba(3,29,62,0.2)] transition-transform duration-200 group-hover:-rotate-[6deg] group-hover:-translate-x-1">
+                <div className="empress-fan-left h-[88%] -rotate-[4deg] -mr-4 overflow-hidden rounded-xs border border-border-light bg-ivory p-1 shadow-[var(--shadow-print)]">
                   <GalleryImage
                     src={orderedPhotos[1].url}
                     alt=""
@@ -73,7 +73,7 @@ export function PortfolioCard({
                     }
                   />
                 </div>
-                <div className="relative z-10 h-[92%] rotate-[3deg] overflow-hidden rounded-xs border border-border-light-strong bg-ivory p-1 shadow-[0_14px_30px_-8px_rgba(3,29,62,0.26)] transition-transform duration-200 group-hover:rotate-[4.5deg] group-hover:translate-x-1">
+                <div className="empress-fan-right relative z-10 h-[92%] rotate-[3deg] overflow-hidden rounded-xs border border-border-light-strong bg-ivory p-1 shadow-[var(--shadow-print)]">
                   <GalleryImage
                     src={coverPhotoUrl}
                     alt={coverAltText}
@@ -96,7 +96,7 @@ export function PortfolioCard({
             ) : (
               /* Single twin-sheet archive: show two sleek cut 1×4 strips on warm linen mat */
               <div className="relative flex h-full w-full items-center justify-center gap-3">
-                <div className="h-[88%] -rotate-[2.5deg] overflow-hidden rounded-xs border border-border-light bg-ivory p-1 shadow-[0_10px_24px_-8px_rgba(3,29,62,0.2)]">
+                <div className="h-[88%] -rotate-[2.5deg] overflow-hidden rounded-xs border border-border-light bg-ivory p-1 shadow-[var(--shadow-print)]">
                   <div className="aspect-[1/3] h-full overflow-hidden">
                     <GalleryImage
                       src={coverPhotoUrl}
@@ -117,9 +117,9 @@ export function PortfolioCard({
                     />
                   </div>
                 </div>
-                <div className="h-[90%] translate-y-1 rotate-[2.5deg] overflow-hidden rounded-xs border border-border-light-strong bg-ivory p-1 shadow-[0_14px_30px_-8px_rgba(3,29,62,0.25)]">
+                <div className="h-[90%] translate-y-1 rotate-[2.5deg] overflow-hidden rounded-xs border border-border-light-strong bg-ivory p-1 shadow-[var(--shadow-print)]">
                   <div className="aspect-[1/3] h-full overflow-hidden">
-                    <img
+                    <GalleryImage
                       src={coverPhotoUrl}
                       alt=""
                       width={coverPhoto?.width ?? 933}
@@ -127,6 +127,13 @@ export function PortfolioCard({
                       loading={loadingMode}
                       decoding="async"
                       className="h-full w-[200%] max-w-none object-cover object-right"
+                      fallback={
+                        <ArchivePlaceholderFrame
+                          label={event.title}
+                          aspectClassName="aspect-[1/3]"
+                          className="h-full rounded-none border-0"
+                        />
+                      }
                     />
                   </div>
                 </div>
@@ -167,6 +174,12 @@ export function PortfolioCard({
         <div className="min-w-0">
           <p className="editorial-nums flex flex-wrap items-center gap-x-2 gap-y-0.5 font-sans text-xs font-medium uppercase tracking-[0.12em] text-gold-ink">
             <span>{event.category}</span>
+            <span aria-hidden="true" className="text-border-light-strong">
+              &middot;
+            </span>
+            <span className="text-ink-muted">
+              {isPortraitCover ? 'Print Archive' : 'Live Booth'}
+            </span>
             {photoCount > 0 ? (
               <>
                 <span aria-hidden="true" className="text-border-light-strong">

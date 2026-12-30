@@ -92,3 +92,19 @@
 
 **CONDITIONAL PASS — Production-ready architecture, 1 real P1 race condition to fix before launch.**  
 All 63 automated tests, TypeScript strict checks, and the code-split production build pass with exit code `0`. Resolve **P1-01** (`src/hooks/useBookingForm.ts` `onSubmit` guard) and complete the dashboard secrets / custom-domain checklist prior to public launch.
+
+---
+
+## 6. Post-Audit Update — Phases 2–7 Overhaul Verification (2026-12-30)
+
+- **`npm run typecheck`:** exit `0`
+- **`npm test`:** **5 / 5** test files, **83 / 83** tests passed (`7.93s`) — `booking-form` (`16`), `services-content` (`22`), `portfolio-lightbox` (`17`), `home-scrollytelling` (`11`), `routing-navigation` (`17`)
+- **`npm run build`:** exit `0` (`12.84s`, zero chunk/CSS warnings; `hero-featured.webp` removed from `dist/assets/`)
+- **`2×6` / `2x6` scan:** `0` matches across `src/`, `tests/`, `index.html`, `supabase/functions/`, `README.md`, `src/assets/README.md`, `docs/DESIGN_SYSTEM.md`, `docs/API_DOCUMENTATION.md`, `docs/PERFORMANCE_SEO_AUDIT.md`, and `docs/SCROLLTELLING_PROPOSAL.md`
+- **Defects Resolved:**
+  - **P1-01 (Fixed & Covered):** `inFlightRef.current` guard runs at the top of `onSubmit` before `form.handleSubmit`, inputs are wrapped in `<fieldset disabled={isSubmitting}>`, and a mid-flight regression test verifies a 2nd submit during `aria-busy="true"` is ignored.
+  - **`eventName` 1-char validation mismatch (Fixed & Covered):** Client Zod rejects 1-char values (`""` or `2..160`), matching Edge Function & DB `CHECK`.
+  - **Retry idempotency / `23505` duplicates (Fixed & Covered):** `useBookingForm` reuses one `referenceCode` across retries for identical payloads; `bookingService` treats `23505` on network-drop fallback as idempotent success; `submit-booking-inquiry` source checks matching `(reference_code, contact_info, event_date)` before regenerating.
+  - **Anti-spam baseline (Local Source Ready):** Honeypot field (`website`) + per-isolate IP rate limiting (`8 req / 10 min`) added to `supabase/functions/submit-booking-inquiry/index.ts` (**ready for v4 deploy; not yet deployed to live Supabase**).
+  - **Lightbox & Mobile UX (Fixed & Covered):** Backdrop margin click close, layout-expanding zoom (`w-[170vw] sm:w-[135vw]`), Escape unzoom-before-close, thumbnail dimensions/error fallback/auto-scroll, `ErrorBoundary` `resetKey` recovery, `ExperienceAct` WCAG AA full-opacity labels, `12px` floor, narrow-mobile `PrintStripDiagram` sizing.
+- **Not Verified in This Environment:** Live Chrome DevTools visual QA pass (`DevToolsActivePort` not enabled on this host). Manual inspection of desktop (`1440×900`) and mobile (`375×812`) viewports + Supabase `submit-booking-inquiry` v4 deploy remain pending.

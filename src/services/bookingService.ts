@@ -1,5 +1,19 @@
-import { isSupabaseConfigured, supabase } from '@/lib/supabase';
+import * as supabaseModule from '@/lib/supabase';
 import type { BookingInquiryInput, BookingSubmissionResult } from '@/types';
+
+async function resolveSupabaseClient() {
+  if (!supabaseModule.isSupabaseConfigured) return null;
+  if (supabaseModule.supabase) return supabaseModule.supabase;
+  const getter = (
+    supabaseModule as {
+      getSupabaseClient?: () => Promise<typeof supabaseModule.supabase>;
+    }
+  ).getSupabaseClient;
+  if (typeof getter === 'function') {
+    return getter();
+  }
+  return null;
+}
 
 function createRandomHex(byteLength: number): string {
   if (typeof globalThis.crypto?.getRandomValues === 'function') {
@@ -59,14 +73,21 @@ async function readErrorBody(response: Response): Promise<EdgeErrorBody | null> 
   }
 }
 
+export interface SubmitBookingOptions {
+  referenceCode?: string;
+  honeypot?: string;
+}
+
 export async function submitBookingInquiry(
-  input: BookingInquiryInput
+  input: BookingInquiryInput,
+  options?: SubmitBookingOptions,
 ): Promise<BookingSubmissionResult> {
   const payload = normalizePayload(input);
+  const client = await resolveSupabaseClient();
 
   // Graceful preview fallback when Supabase env vars are not configured.
   // Never claims that an inquiry was persisted or an email was sent.
-  if (!isSupabaseConfigured || !supabase) {
+  if (!supabaseModule.isSupabaseConfigured || !client) {
     return {
       success: true,
       mode: 'local-preview',
@@ -76,16 +97,20 @@ export async function submitBookingInquiry(
     };
   }
 
-  // Generate one reference code per submission attempt so retries/fallbacks reuse it.
-  let referenceCode = generateReferenceCode('EMP');
+  // Reuse caller-supplied referenceCode across retries so network drops stay idempotent.
+  let referenceCode = options?.referenceCode || generateReferenceCode('EMP');
 
   // 1. Preferred path: server-side validation, DB insert, and optional Resend notification.
-  let shouldFallbackToDirectInsert = false;
+  let fallbackReason: 'not-found' | 'network' | null = null;
 
   try {
-    const { data, error } = await supabase.functions.invoke<BookingSubmissionResult>(
+    const requestBody: Record<string, unknown> = { ...payload, referenceCode };
+    if (options?.honeypot) {
+      requestBody.website = options.honeypot;
+    }
+    const { data, error } = await client.functions.invoke<BookingSubmissionResult>(
       'submit-booking-inquiry',
-      { body: { ...payload, referenceCode } }
+      { body: requestBody },
     );
 
     if (!error && data) {
@@ -149,7 +174,7 @@ export async function submitBookingInquiry(
 
         if (status === 404) {
           // Edge Function undeployed: fall back to direct anon insert under strict RLS.
-          shouldFallbackToDirectInsert = true;
+          fallbackReason = 'not-found';
         } else {
           // Do NOT fall back on arbitrary 5xx or other 4xx responses to avoid duplicate
           // rows if the DB insert succeeded before a downstream step (e.g. email) failed.
@@ -166,7 +191,7 @@ export async function submitBookingInquiry(
         errorName === 'FunctionsFetchError' ||
         errorName === 'FunctionsRelayError'
       ) {
-        shouldFallbackToDirectInsert = true;
+        fallbackReason = 'network';
       } else {
         return {
           success: false,
@@ -177,10 +202,10 @@ export async function submitBookingInquiry(
       }
     }
   } catch {
-    shouldFallbackToDirectInsert = true;
+    fallbackReason = 'network';
   }
 
-  if (!shouldFallbackToDirectInsert) {
+  if (!fallbackReason) {
     return {
       success: false,
       mode: 'edge-function',
@@ -190,7 +215,6 @@ export async function submitBookingInquiry(
 
   // 2. Fallback path: direct INSERT into booking_inquiries under strict anon RLS.
   // Do NOT chain .select() because anon has INSERT-only permission (no SELECT policy).
-  const client = supabase;
   const insertWithCode = (code: string) =>
     client.from('booking_inquiries').insert({
       reference_code: code,
@@ -211,6 +235,17 @@ export async function submitBookingInquiry(
     let { error: insertError } = await insertWithCode(referenceCode);
 
     if (insertError?.code === '23505') {
+      if (fallbackReason === 'network') {
+        // The Edge Function likely committed this exact reference_code before the
+        // response dropped. Treat as idempotent success rather than creating a duplicate row.
+        return {
+          success: true,
+          referenceId: referenceCode,
+          mode: 'supabase',
+          message:
+            'Thank you for inquiring with EMPress and Co. Your inquiry has been received and our team will review it shortly.',
+        };
+      }
       referenceCode = generateReferenceCode('EMP');
       ({ error: insertError } = await insertWithCode(referenceCode));
     }

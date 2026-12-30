@@ -95,18 +95,18 @@ Every foreground/background pairing used in production has been verified mathema
 ### 3.1 Font Pairing & Weights
 
 - **Display & Editorial Headlines:** `Cormorant Garamond` (`--font-serif`)
-  - Weights loaded: `400` (Regular), `500` (Medium), `600` (SemiBold), plus `400 Italic` & `500 Italic`.
+  - Weights loaded: `400` (Regular), `500` (Medium), plus `400 Italic`.
   - **Signature Pattern:** Use `<em>` in `Cormorant Garamond Italic` for **1–3 key words** inside a headline (e.g., `Timeless` *`prints`*, `crafted for` *`celebrations.`*). Never italicize an entire paragraph or more than half a headline.
 - **Body, UI, Navigation & Metadata:** `DM Sans` (`--font-sans`)
   - Weights loaded: `400` (Regular), `500` (Medium), `600` (SemiBold).
-  - Use `editorial-nums` (`tabular-nums lining-nums`) for print dimensions (`1×4`, `2×6`), dates, guest counts, booking reference IDs, and step counters (`01`, `02`, `03`).
+  - Use `editorial-nums` (`tabular-nums lining-nums`) for print dimensions (`1×4`, `2×8`, `4×6`), dates, guest counts, booking reference IDs, and step counters (`01`, `02`, `03`).
 
-**Recommended Google Fonts link (for Agent 6 in `index.html`):**
+**Active Google Fonts link (`index.html`):**
 ```html
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link
-  href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=DM+Sans:wght@400;500;600&display=swap"
+  href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=DM+Sans:wght@400;500;600&display=swap"
   rel="stylesheet"
 />
 ```
@@ -123,7 +123,7 @@ Every foreground/background pairing used in production has been verified mathema
 | **Body** | `text-base` | DM Sans | `1rem` (16px) | `1.65` | `0` | `400` |
 | **UI / Nav / Button** | `text-sm` | DM Sans | `0.875rem` (14px) | `1.25` | `0.02–0.06em` | `500` |
 | **Caption / Meta** | `text-xs` | DM Sans | `0.75rem` (12px) | `1.45` | `0.03em` | `400–500` |
-| **Eyebrow** | `text-eyebrow` | DM Sans | `0.6875rem` (11px, uppercase) | `1.2` | `0.22em` | `500` |
+| **Eyebrow** | `text-eyebrow` | DM Sans | `0.75rem` (12px, uppercase) | `1.2` | `0.18em` | `500` |
 
 ### 3.3 Typographic Rules
 - **Measure:** Cap reading paragraphs at `max-w-[62ch]` (`~55–68` characters per line).
@@ -168,7 +168,7 @@ Every foreground/background pairing used in production has been verified mathema
   - `4px` (`rounded-md`) — bordered surface cards, form containers, mobile menu drawer
   - **Never** use `rounded-2xl`, `rounded-3xl`, or pill cards (`rounded-full` is restricted solely to tiny `6px` status dots or icon-only close buttons where circular geometry is functionally clearer).
 - **Borders:** Prefer `1px` crisp hairline borders (`border-border-light` on light, `border-border-dark` or `border-border-dark-gold` on dark) over drop shadows.
-- **Shadows:** `--shadow-none` by default. Only `--shadow-lightbox` is used on elevated modal photography inside the Lightbox.
+- **Shadows:** `--shadow-none` by default. `--shadow-print` adds a restrained Navy-tinted lift to physical print mats; `--shadow-lightbox` elevates modal photography inside the Lightbox.
 
 ### 4.5 Surface Alternation Rhythm
 Avoid stacking two identical surfaces back-to-back without a crisp hairline divider. Alternate intentionally:
@@ -186,7 +186,7 @@ All components must follow exact props and exports in [`docs/COMPONENT_CONTRACTS
 ### 5.1 `BrandLogo`
 - **Variants:** `'light'` (Soft White wordmark + Signature/Muted Gold flourish on Navy) · `'dark'` (Midnight Navy wordmark + Antique Gold Ink flourish on Soft White).
 - **Asset Strategy:** Renders official logo image from `src/assets/` untouched when supplied. Until supplied, renders an editorial typographic lockup:
-  - Primary mark: `EMPress` (Cormorant Garamond `500`, tracking `0.06em`) + *`& Co.`* (Cormorant Garamond Italic `400`, gold accent).
+  - Primary mark: `EMPress` (Cormorant Garamond `500`, tracking `0.06em`) + *`and Co.`* (Cormorant Garamond Italic `400`, gold accent).
   - Optional subtext (`showSubtext`): `CEBU STUDIO` (`text-[10px] uppercase tracking-[0.28em]` in `DM Sans`).
 - **Clear space:** Maintain padding equal to at least the cap height of `E` on all sides. Minimum height `28px` (header), `36px` (footer).
 
@@ -239,7 +239,7 @@ All buttons share `.empress-press` (`active:scale-[0.97]`), crisp `rounded-xs` (
 
 ### 5.8 `Reveal`
 - Purposeful, restrained entrance using `motion/react` with `viewport={{ once: true, amount: 0.15 }}`.
-- Default: `y = 14px` (subtle, never bouncy or theatrical), `opacity: 0 → 1`, duration `520ms`, easing `--ease-editorial` (`[0.22, 1, 0.36, 1]`).
+- Default: `y = 14px` (subtle, never bouncy or theatrical), `opacity: 0 → 1`, duration `450ms`, easing `--ease-out` (`[0.23, 1, 0.32, 1]`).
 - **Performance rule (`motion` v12):** Prefer `transform: "translateY(14px)"` → `transform: "translateY(0)"` rather than shorthand `y` where possible so animations stay GPU-composited off the main thread during initial page loads.
 - Respects `useReducedMotion()`: skips positional offset and uses a clean `200ms` opacity fade only.
 
@@ -260,8 +260,8 @@ Distilled for a calm luxury studio (aligned with `emil-design-eng` craft princip
 
 1. **Purpose Before Polish:** Animate only for feedback (`active:scale-[0.97]`), spatial orientation (Lightbox open/close, mobile drawer), or calm editorial arrival (above-the-fold hero stagger, scroll `Reveal`). Never animate keyboard navigation or repetitive filter clicking excessively.
 2. **Custom Curves Only:**
-   - Entering/exiting UI: `--ease-out` (`cubic-bezier(0.23, 1, 0.32, 1)`) — starts immediately, lands quietly.
-   - Editorial reveals & image settle: `--ease-editorial` (`cubic-bezier(0.22, 1, 0.36, 1)`).
+   - Entering/exiting UI & editorial reveals: `--ease-out` (`cubic-bezier(0.23, 1, 0.32, 1)`) — starts immediately, lands quietly.
+   - Drawers: `--ease-drawer` (`cubic-bezier(0.32, 0.72, 0, 1)`).
    - On-screen movement / swaps: `--ease-in-out` (`cubic-bezier(0.77, 0, 0.175, 1)`).
    - **Never** use `ease-in` on UI interactions.
 3. **Timing Discipline:**
@@ -269,7 +269,7 @@ Distilled for a calm luxury studio (aligned with `emil-design-eng` craft princip
    - Hover / color / border swaps: `200ms`
    - Drawer / Lightbox / panel transitions: `260–280ms` (exits faster than enters)
    - Stagger delay between sibling elements: `40–60ms` max (never sluggish)
-   - Scroll `Reveal`: `520ms` max
+   - Scroll `Reveal`: `450ms` max
 4. **Never From `scale(0)`:** Lightbox media and popovers enter from `scale(0.96)` + `opacity: 0`.
 5. **Composite Properties Only:** Animate `transform` and `opacity`. Never write `transition: all`.
 6. **Hardware Hover Gate:** Wrap hover scale/zoom effects inside `@media (hover: hover) and (pointer: fine)` (already enforced in `.empress-media-zoom`).
@@ -296,7 +296,7 @@ Distilled for a calm luxury studio (aligned with `emil-design-eng` craft princip
 4. **Core Offerings Snapshot (`bg-navy`, `.section-py-md`)**
    - Hairline-separated 3-row editorial index (not chunky SaaS cards):
      - `01` — **1×4 Print Strips** (`Signature archival vertical strip format`)
-     - `02` — **2×6 Print Strips** (`Classic double-wide celebration format`)
+     - `02` — **2×8 Twin Sheet (1×4 Cut)** (`Two matching 1×4 strips printed per session`)
      - `03` — **QR Timelapse & Soft Copies** (`Instant guest downloads & motion keepsakes`)
    - Subtle CTA link to `/services`.
 5. **Process / Booking Rhythm (`bg-ivory`, `.section-py-md`)**
@@ -327,7 +327,7 @@ Distilled for a calm luxury studio (aligned with `emil-design-eng` craft princip
 2. **Signature Print Formats (`bg-ivory`, `.section-py-md`)**
    - Side-by-side editorial showcase with crisp scaled architectural silhouettes representing actual proportions:
      - **1×4 Print Strip** (with honest proportion illustration, dimensions metadata, description)
-     - **2×6 Print Strip** (with honest proportion illustration, dimensions metadata, description)
+     - **2×8 Twin Sheet (cut to two 1×4 strips)** & **4×6 Landscape Card** (photographed specimens, dimensions metadata, description)
    - Rates strictly labeled **`Available upon inquiry`** — zero fabricated prices.
 3. **Service Offerings Index (`bg-ivory-alt`, `.section-py-md`)**
    - Hairline-divided editorial rows matching `ServiceOffering` (`title`, `summary`, concise `details` bullets, `rateLabel: "Available upon inquiry"`).
@@ -377,7 +377,7 @@ Distilled for a calm luxury studio (aligned with `emil-design-eng` craft princip
 ## 8. Content Integrity & Honest Placeholder Rules
 
 When real EMPress photography or confirmed copy is not yet provided:
-- **Architectural Frames:** Use `#EEF3EC` (Linen Tint) on light sections or `#042856` (Royal Navy) on dark sections with a crisp `1px` inner hairline frame (`border-border-light` or `border-border-dark-gold`) and a subtle centered micro-label (e.g., `ARCHIVE FRAME · 2×6 PRINT` in `text-[10px] uppercase tracking-[0.22em]`).
+- **Architectural Frames:** Use `#EEF3EC` (Linen Tint) on light sections or `#042856` (Royal Navy) on dark sections with a crisp `1px` inner hairline frame (`border-border-light` or `border-border-dark-gold`) and a subtle centered micro-label (`text-xs uppercase tracking-[0.16em]`, maintaining the `12px` readable floor).
 - **Never** invent client names, venues, dates, testimonials, reviews, star ratings, follower counts, or unconfirmed package prices.
 - **Never** embed random third-party stock event photos that misrepresent EMPress and Co.'s actual output.
 

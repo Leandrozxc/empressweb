@@ -17,21 +17,13 @@ Because the primary logo includes white *"and co."* lettering designed for Midni
 - `src/assets/empress-logo-dark.png`
 - `src/assets/empress-logo-dark.webp`
 
-Until supplied, `variant="dark"` renders the editorial typographic **EMPress & Co.** lockup in `Cormorant Garamond`.
+Until supplied, `variant="dark"` renders the editorial typographic **EMPress and Co.** lockup in `Cormorant Garamond`.
 
 ### Hero Featured Photography
 
-`HomePage.tsx` checks for a single editorial hero photograph (portrait orientation preferred, `3:4` or `4:5` aspect ratio):
+`HeroShowcase.tsx` pairs real `5:4` live booth photography with matching `2×8` (cut to `1×4`) strips and `4×6` landscape cards directly from `public/gallery/`. (`src/assets/hero-featured.webp` is retained as an archived asset and is no longer eagerly bundled on `/`.)
 
-- `src/assets/hero-featured.jpg`
-- `src/assets/hero-featured.jpeg`
-- `src/assets/hero-featured.png`
-- `src/assets/hero-featured.webp`
-
-**Recommended specs:**
-- Minimum resolution: `1200 × 1500px` (portrait `4:5` or `3:4`)
-- Compressed for web (ideally `< 350 KB` WebP or progressive JPEG)
-- Until uploaded, the Hero displays the authentic architectural `1×4` and `2×6` print-strip specimen frame stamped with `empress_e_watermark_symbol.png`.
+If all hero scene images fail to load, the Hero falls back to the authentic architectural `1×4` and `2×8` (cut to `1×4`) print-strip specimen frame stamped with `empress_e_watermark_symbol.png`.
 
 ## Portfolio Event Galleries
 

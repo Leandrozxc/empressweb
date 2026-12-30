@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { ServicesPage } from '@/pages/ServicesPage';
 import { AboutPage } from '@/pages/AboutPage';
@@ -26,14 +26,27 @@ describe('ServicesPage & Content Integrity', () => {
     );
 
     expect(screen.getByText(/included in every booking\./i)).toBeInTheDocument();
+    expect(screen.getByText(/how quotes & pricing work\./i)).toBeInTheDocument();
+    expect(screen.getByText(/weddings & celebrations/i)).toBeInTheDocument();
+    expect(screen.getByText(/private parties & reunions/i)).toBeInTheDocument();
     expect(screen.getByText(/2×8 twin sheet \(1×4 cut\)/i)).toBeInTheDocument();
     expect(screen.getByText(/4×6 landscape keepsake card/i)).toBeInTheDocument();
-    expect(screen.getByText(/unlimited start-to-end coverage/i)).toBeInTheDocument();
-    expect(screen.getByText(/instant qr soft copies & timelapse/i)).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { level: 3, name: /unlimited start-to-end coverage/i }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { level: 3, name: /instant qr soft copies & timelapse/i }),
+    ).toBeInTheDocument();
     expect(screen.getByText(/free custom strip design & revisions/i)).toBeInTheDocument();
     expect(screen.getByText(/curated props \(limited selection\)/i)).toBeInTheDocument();
     expect(screen.getByText(/venue & setup requirements\./i)).toBeInTheDocument();
     expect(screen.getAllByRole('link', { name: /check availability/i }).length).toBeGreaterThanOrEqual(2);
+
+    // FAQ accordion expands and collapses
+    const formatsFaqBtn = screen.getByRole('button', { name: /which print formats are available\?/i });
+    expect(formatsFaqBtn).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(formatsFaqBtn);
+    expect(formatsFaqBtn).toHaveAttribute('aria-expanded', 'true');
 
     const text = document.body.textContent ?? '';
     expect(text).not.toMatch(/₱\s*\d|\$\s*\d|PHP\s*\d|USD\s*\d|\b\d{1,3},\d{3}\s*pesos?\b/i);
@@ -498,10 +511,42 @@ describe('Service Layer — Unconfigured & Mocked Supabase', () => {
     expect(res.referenceId).toBe(invokedRef);
   });
 
-  it('bookingService retries direct INSERT once on 23505 unique collision with a new referenceCode', async () => {
+  it('bookingService treats 23505 on network-drop fallback as idempotent success without creating a duplicate row', async () => {
     const invokeMock = vi.fn().mockResolvedValue({
       data: null,
       error: { name: 'FunctionsRelayError' },
+    });
+    const insertMock = vi
+      .fn()
+      .mockResolvedValueOnce({ error: { code: '23505', message: 'duplicate key' } });
+    const fromMock = vi.fn().mockReturnValue({ insert: insertMock });
+
+    vi.doMock('@/lib/supabase', () => ({
+      isSupabaseConfigured: true,
+      supabase: {
+        functions: { invoke: invokeMock },
+        from: fromMock,
+      },
+    }));
+
+    const { submitBookingInquiry } = await import('@/services/bookingService');
+    const res = await submitBookingInquiry(SAMPLE_INQUIRY, {
+      referenceCode: 'EMP-261230-SAFE01',
+    });
+
+    expect(insertMock).toHaveBeenCalledTimes(1);
+    expect(res.success).toBe(true);
+    expect(res.mode).toBe('supabase');
+    expect(res.referenceId).toBe('EMP-261230-SAFE01');
+  });
+
+  it('bookingService retries direct INSERT once on 23505 collision when falling back from 404 undeployed function', async () => {
+    const invokeMock = vi.fn().mockResolvedValue({
+      data: null,
+      error: {
+        name: 'FunctionsHttpError',
+        context: new Response('Not Found', { status: 404 }),
+      },
     });
     const insertMock = vi
       .fn()
@@ -528,6 +573,51 @@ describe('Service Layer — Unconfigured & Mocked Supabase', () => {
     expect(res.success).toBe(true);
     expect(res.mode).toBe('supabase');
     expect(res.referenceId).toBe(secondCode);
+  });
+
+  it('bookingService returns service error on 403 and validation errors on 422 without fallback', async () => {
+    const fromMock = vi.fn();
+    const invokeMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        data: null,
+        error: {
+          name: 'FunctionsHttpError',
+          context: new Response('Forbidden', { status: 403 }),
+        },
+      })
+      .mockResolvedValueOnce({
+        data: null,
+        error: {
+          name: 'FunctionsHttpError',
+          context: new Response(
+            JSON.stringify({
+              success: false,
+              message: 'Validation failed.',
+              fieldErrors: { eventName: 'Too short.' },
+            }),
+            { status: 422, headers: { 'Content-Type': 'application/json' } },
+          ),
+        },
+      });
+
+    vi.doMock('@/lib/supabase', () => ({
+      isSupabaseConfigured: true,
+      supabase: {
+        functions: { invoke: invokeMock },
+        from: fromMock,
+      },
+    }));
+
+    const { submitBookingInquiry } = await import('@/services/bookingService');
+    const forbidden = await submitBookingInquiry(SAMPLE_INQUIRY);
+    expect(forbidden.success).toBe(false);
+    expect(forbidden.message).toMatch(/temporarily unavailable/i);
+
+    const unproc = await submitBookingInquiry(SAMPLE_INQUIRY);
+    expect(unproc.success).toBe(false);
+    expect(unproc.fieldErrors?.eventName).toBe('Too short.');
+    expect(fromMock).not.toHaveBeenCalled();
   });
 
   it('bookingService returns failure result when fallback direct INSERT fails', async () => {

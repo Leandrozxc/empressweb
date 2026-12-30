@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Mail, MapPin, Phone } from 'lucide-react';
+import { getContactInfo, OFFICIAL_CONTACT } from '@/config/contact';
 import { PORTFOLIO_CATEGORIES } from '@/types';
 import { Button } from '@/components/ui/Button';
 import { Container } from '@/components/ui/Container';
@@ -28,6 +29,8 @@ const COMMITMENTS = [
 ] as const;
 
 export function AboutPage() {
+  const contact = getContactInfo();
+
   useEffect(() => {
     const previousTitle = document.title;
     document.title = 'About — EMPress and Co.';
@@ -158,8 +161,108 @@ export function AboutPage() {
         </Container>
       </section>
 
-      {/* Closing CTA band (Linen Tint contrasting cleanly against dark Footer) */}
-      <section className="section-py-md bg-ivory-alt text-ink">
+      {/* Verified Direct Studio Channels */}
+      <section className="section-py-md border-b border-border-light bg-ivory-alt text-ink">
+        <Container size="default">
+          <Reveal>
+            <div className="grid gap-10 lg:grid-cols-12 lg:gap-12">
+              <div className="lg:col-span-5">
+                <SectionHeading
+                  eyebrow="Direct Studio Channels"
+                  title="Reach our Cebu team directly."
+                  description="All inquiries, quotations, and event-day confirmations are handled personally through our official channels."
+                  theme="light"
+                />
+              </div>
+
+              <div className="lg:col-span-7">
+                <ul className="border-t border-border-light-strong">
+                  <li className="flex flex-col gap-1 border-b border-border-light py-4 sm:flex-row sm:items-center sm:justify-between">
+                    <span className="inline-flex items-center gap-2 font-sans text-xs font-medium uppercase tracking-[0.14em] text-gold-ink">
+                      <MapPin className="h-4 w-4 shrink-0" strokeWidth={1.5} aria-hidden="true" />
+                      Service Area
+                    </span>
+                    <span className="font-sans text-sm text-ink">
+                      {OFFICIAL_CONTACT.location}
+                    </span>
+                  </li>
+                  <li className="flex flex-col gap-1 border-b border-border-light py-4 sm:flex-row sm:items-center sm:justify-between">
+                    <span className="inline-flex items-center gap-2 font-sans text-xs font-medium uppercase tracking-[0.14em] text-gold-ink">
+                      <Phone className="h-4 w-4 shrink-0" strokeWidth={1.5} aria-hidden="true" />
+                      Phone
+                    </span>
+                    <a
+                      href={`tel:${contact.phone.replace(/[^\d+]/g, '')}`}
+                      className="editorial-nums inline-flex min-h-11 items-center font-sans text-sm text-navy no-underline underline-offset-4 hover:text-gold-ink hover:underline sm:min-h-0"
+                    >
+                      {contact.phone}
+                    </a>
+                  </li>
+                  {contact.email ? (
+                    <li className="flex flex-col gap-1 border-b border-border-light py-4 sm:flex-row sm:items-center sm:justify-between">
+                      <span className="inline-flex items-center gap-2 font-sans text-xs font-medium uppercase tracking-[0.14em] text-gold-ink">
+                        <Mail className="h-4 w-4 shrink-0" strokeWidth={1.5} aria-hidden="true" />
+                        Email
+                      </span>
+                      <a
+                        href={`mailto:${contact.email}`}
+                        className="inline-flex min-h-11 items-center break-all font-sans text-sm text-navy no-underline underline-offset-4 hover:text-gold-ink hover:underline sm:min-h-0"
+                      >
+                        {contact.email}
+                      </a>
+                    </li>
+                  ) : null}
+                  <li className="flex flex-col gap-1 border-b border-border-light py-4 sm:flex-row sm:items-center sm:justify-between">
+                    <span className="font-sans text-xs font-medium uppercase tracking-[0.14em] text-gold-ink">
+                      Facebook
+                    </span>
+                    <a
+                      href={contact.facebookUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-11 items-center gap-1 font-sans text-sm text-navy no-underline underline-offset-4 hover:text-gold-ink hover:underline sm:min-h-0"
+                    >
+                      {OFFICIAL_CONTACT.facebookHandle}
+                      <ArrowUpRight className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} aria-hidden="true" />
+                    </a>
+                  </li>
+                  <li className="flex flex-col gap-1 border-b border-border-light py-4 sm:flex-row sm:items-center sm:justify-between">
+                    <span className="font-sans text-xs font-medium uppercase tracking-[0.14em] text-gold-ink">
+                      Instagram
+                    </span>
+                    <a
+                      href={contact.instagramUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-11 items-center gap-1 font-sans text-sm text-navy no-underline underline-offset-4 hover:text-gold-ink hover:underline sm:min-h-0"
+                    >
+                      {OFFICIAL_CONTACT.instagramHandle}
+                      <ArrowUpRight className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} aria-hidden="true" />
+                    </a>
+                  </li>
+                  <li className="flex flex-col gap-1 border-b border-border-light py-4 sm:flex-row sm:items-center sm:justify-between">
+                    <span className="font-sans text-xs font-medium uppercase tracking-[0.14em] text-gold-ink">
+                      TikTok
+                    </span>
+                    <a
+                      href={contact.tiktokUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-11 items-center gap-1 font-sans text-sm text-navy no-underline underline-offset-4 hover:text-gold-ink hover:underline sm:min-h-0"
+                    >
+                      {OFFICIAL_CONTACT.tiktokHandle}
+                      <ArrowUpRight className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} aria-hidden="true" />
+                    </a>
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </Reveal>
+        </Container>
+      </section>
+
+      {/* Closing CTA band (Soft White contrasting cleanly against dark Footer) */}
+      <section className="section-py-md bg-ivory text-ink">
         <Container size="narrow" className="text-center">
           <Reveal>
             <SectionHeading
