@@ -80,6 +80,14 @@ export const bookingInquirySchema = z.object({
       },
       { message: 'Please choose today or a future event date (Philippine Time).' },
     ),
+  eventStartTime: z
+    .string()
+    .trim()
+    .refine(
+      (value) => value === '' || /^([01]\d|2[0-3]):[0-5]\d$/.test(value),
+      { message: 'Please select a valid preferred start time.' },
+    )
+    .optional(),
   eventLocation: z
     .string()
     .trim()
@@ -110,6 +118,7 @@ const DEFAULT_VALUES: DefaultValues<BookingInquiryInput> = {
   contactInfo: '',
   eventName: '',
   eventDate: '',
+  eventStartTime: '',
   eventLocation: '',
   preferredService: '',
   additionalRequirements: '',
@@ -145,11 +154,17 @@ export function useBookingForm(): {
       setResult(null);
 
       try {
+        const trimmedStartTime = data.eventStartTime?.trim();
         const sanitized: BookingInquiryInput = {
           ...data,
           eventName: data.eventName?.trim() || `${data.eventType} Inquiry`,
           additionalRequirements: data.additionalRequirements?.trim() || undefined,
         };
+        if (trimmedStartTime) {
+          sanitized.eventStartTime = trimmedStartTime;
+        } else {
+          delete sanitized.eventStartTime;
+        }
         const payloadKey = JSON.stringify(sanitized);
         if (pendingAttemptRef.current?.payloadKey !== payloadKey) {
           pendingAttemptRef.current = {

@@ -1,2 +1,5 @@
 [functions.submit-booking-inquiry]
 verify_jwt = false
+
+[functions.get-calendar-availability]
+verify_jwt = false

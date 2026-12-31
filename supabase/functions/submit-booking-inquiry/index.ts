@@ -3,6 +3,8 @@ import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
 
 const MAX_BODY_BYTES = 32768;
 const REFERENCE_CODE_REGEX = /^EMP-\d{6}-[A-F0-9]{6}$/;
+const START_TIME_REGEX = /^([01]\d|2[0-3]):[0-5]\d$/;
+const STANDARD_SESSION_HOURS = 5;
 const RESEND_TIMEOUT_MS = 5000;
 const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
 const RATE_LIMIT_MAX_REQUESTS = 8;
@@ -64,6 +66,7 @@ interface BookingInquiryInput {
   eventName: string;
   eventType: string;
   eventDate: string;
+  eventStartTime?: string;
   eventLocation: string;
   expectedGuests: number;
   preferredService: string;
@@ -197,9 +200,18 @@ function validateInput(raw: unknown): {
   const eventName = readStr('eventName');
   const eventType = readStr('eventType');
   const eventDate = readStr('eventDate');
+  const rawStartTime = readStr('eventStartTime');
   const eventLocation = readStr('eventLocation');
   const preferredService = readStr('preferredService');
   const additionalRequirementsRaw = readStr('additionalRequirements');
+  let eventStartTime: string | undefined;
+  if (rawStartTime) {
+    if (START_TIME_REGEX.test(rawStartTime)) {
+      eventStartTime = rawStartTime;
+    } else {
+      fieldErrors.eventStartTime = 'Please select a valid preferred start time (HH:MM).';
+    }
+  }
   const rawReferenceCode = record.referenceCode;
   let referenceCode: string | undefined;
 
@@ -271,6 +283,7 @@ function validateInput(raw: unknown): {
       eventName,
       eventType,
       eventDate,
+      ...(eventStartTime ? { eventStartTime } : {}),
       eventLocation,
       expectedGuests,
       preferredService,
@@ -306,6 +319,7 @@ async function insertBookingInquiry(
     event_name: data.eventName,
     event_type: data.eventType,
     event_date: data.eventDate,
+    event_start_time: data.eventStartTime ?? null,
     event_location: data.eventLocation,
     expected_guests: data.expectedGuests,
     preferred_service: data.preferredService,
@@ -313,6 +327,79 @@ async function insertBookingInquiry(
     status: 'new',
     admin_notes: null,
   });
+}
+
+function addCalendarDaysCompact(isoDate: string, days: number): string {
+  const [y, m, d] = isoDate.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d + days));
+  return `${dt.getUTCFullYear()}${String(dt.getUTCMonth() + 1).padStart(2, '0')}${String(
+    dt.getUTCDate(),
+  ).padStart(2, '0')}`;
+}
+
+function formatMinutesTo12h(totalMinutes: number): string {
+  const normalized = ((totalMinutes % 1440) + 1440) % 1440;
+  const h24 = Math.floor(normalized / 60);
+  const m = normalized % 60;
+  const period = h24 >= 12 ? 'PM' : 'AM';
+  const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+  return `${h12}:${String(m).padStart(2, '0')} ${period}`;
+}
+
+function formatPreferredTimeRange(startTime: string): string {
+  const [hh, mm] = startTime.split(':').map(Number);
+  const startMin = hh * 60 + mm;
+  const endMin = startMin + STANDARD_SESSION_HOURS * 60;
+  const nextDaySuffix = endMin >= 1440 ? ' (+1 day)' : '';
+  return `${formatMinutesTo12h(startMin)} – ${formatMinutesTo12h(endMin)}${nextDaySuffix} PHT (${STANDARD_SESSION_HOURS}-hr session)`;
+}
+
+function buildGoogleCalendarTemplateUrl(
+  inquiry: BookingInquiryInput,
+  referenceCode: string,
+): string {
+  const params = new URLSearchParams();
+  params.set('action', 'TEMPLATE');
+  params.set('text', `[Empress] ${inquiry.eventName} (${inquiry.clientName})`);
+  params.set('location', inquiry.eventLocation);
+  params.set('ctz', 'Asia/Manila');
+
+  if (inquiry.eventStartTime) {
+    const [hh, mm] = inquiry.eventStartTime.split(':').map(Number);
+    const startCompactDate = inquiry.eventDate.replaceAll('-', '');
+    const startStr = `${startCompactDate}T${String(hh).padStart(2, '0')}${String(mm).padStart(2, '0')}00`;
+    const endTotalMinutes = hh * 60 + mm + STANDARD_SESSION_HOURS * 60;
+    const dayOverflow = Math.floor(endTotalMinutes / 1440);
+    const endMinOfDay = endTotalMinutes % 1440;
+    const endCompactDate = addCalendarDaysCompact(inquiry.eventDate, dayOverflow);
+    const endStr = `${endCompactDate}T${String(Math.floor(endMinOfDay / 60)).padStart(2, '0')}${String(
+      endMinOfDay % 60,
+    ).padStart(2, '0')}00`;
+    params.set('dates', `${startStr}/${endStr}`);
+  } else {
+    params.set(
+      'dates',
+      `${inquiry.eventDate.replaceAll('-', '')}/${addCalendarDaysCompact(inquiry.eventDate, 1)}`,
+    );
+  }
+
+  const detailsLines = [
+    `Reference: ${referenceCode}`,
+    `Client: ${inquiry.clientName}`,
+    `Contact: ${inquiry.contactInfo}`,
+    `Event Type: ${inquiry.eventType}`,
+    `Expected Guests: ${inquiry.expectedGuests}`,
+    `Print Format: ${inquiry.preferredService}`,
+  ];
+  if (inquiry.eventStartTime) {
+    detailsLines.push(`Preferred Time: ${formatPreferredTimeRange(inquiry.eventStartTime)}`);
+  }
+  if (inquiry.additionalRequirements) {
+    detailsLines.push('', `Notes: ${inquiry.additionalRequirements}`);
+  }
+  params.set('details', detailsLines.join('\n'));
+
+  return `https://calendar.google.com/calendar/render?${params.toString()}`;
 }
 
 async function sendAdminNotificationEmail(
@@ -336,6 +423,7 @@ async function sendAdminNotificationEmail(
     Deno.env.get('RESEND_FROM_EMAIL')?.trim() ||
     'Empress and Co. Inquiries <onboarding@resend.dev>';
 
+  const calendarUrl = buildGoogleCalendarTemplateUrl(inquiry, referenceCode);
   const html = `
     <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; color: #0B192C; max-width: 600px; margin: 0 auto;">
       <h2 style="margin-bottom: 4px;">New Booking Inquiry — ${escapeHtml(referenceCode)}</h2>
@@ -345,6 +433,11 @@ async function sendAdminNotificationEmail(
         <tr><td style="padding: 8px 0; font-weight: 600;">Contact</td><td style="padding: 8px 0;">${escapeHtml(inquiry.contactInfo)}</td></tr>
         <tr><td style="padding: 8px 0; font-weight: 600;">Event</td><td style="padding: 8px 0;">${escapeHtml(inquiry.eventName)} (${escapeHtml(inquiry.eventType)})</td></tr>
         <tr><td style="padding: 8px 0; font-weight: 600;">Date</td><td style="padding: 8px 0;">${escapeHtml(inquiry.eventDate)}</td></tr>
+        ${
+          inquiry.eventStartTime
+            ? `<tr><td style="padding: 8px 0; font-weight: 600;">Preferred Time</td><td style="padding: 8px 0;">${escapeHtml(formatPreferredTimeRange(inquiry.eventStartTime))}</td></tr>`
+            : ''
+        }
         <tr><td style="padding: 8px 0; font-weight: 600;">Location</td><td style="padding: 8px 0;">${escapeHtml(inquiry.eventLocation)}</td></tr>
         <tr><td style="padding: 8px 0; font-weight: 600;">Expected Guests</td><td style="padding: 8px 0;">${inquiry.expectedGuests}</td></tr>
         <tr><td style="padding: 8px 0; font-weight: 600;">Preferred Service</td><td style="padding: 8px 0;">${escapeHtml(inquiry.preferredService)}</td></tr>
@@ -354,6 +447,14 @@ async function sendAdminNotificationEmail(
             : ''
         }
       </table>
+      <p style="margin-top: 24px;">
+        <a href="${escapeHtml(calendarUrl)}" style="display: inline-block; background-color: #031D3E; color: #F8FCF7; text-decoration: none; font-weight: 600; font-size: 13px; padding: 12px 18px; border-radius: 2px;">
+          Add Confirmed Event to Google Calendar
+        </a>
+      </p>
+      <p style="color: #5a6577; font-size: 12px; margin-top: 8px;">
+        Only add to your "Empress Bookings" calendar once confirmed with the client — this automatically updates the live availability calendar on /book.
+      </p>
     </div>
   `.trim();
 

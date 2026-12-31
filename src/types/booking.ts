@@ -34,10 +34,41 @@ export interface BookingInquiryInput {
   eventName: string;
   eventType: BookingEventType;
   eventDate: string; // YYYY-MM-DD
+  eventStartTime?: string; // Optional HH:MM (24-hour Asia/Manila)
   eventLocation: string;
   expectedGuests: number;
   preferredService: string;
   additionalRequirements?: string;
+}
+
+export interface CalendarBusyBlock {
+  startMin: number;
+  endMin: number;
+  blockedStartMin: number;
+  blockedEndMin: number;
+}
+
+export type DayAvailabilityStatus = 'past' | 'open' | 'limited' | 'booked';
+
+export interface CalendarDaySummary {
+  status: 'open' | 'limited' | 'booked';
+  allDay: boolean;
+  eventCount: number;
+  busyBlocks: CalendarBusyBlock[];
+}
+
+export interface CalendarAvailabilityResponse {
+  configured: boolean;
+  stale?: boolean;
+  error?: string;
+  timezone: string;
+  sessionHours: number;
+  bufferMinutes: number;
+  maxEventsPerDay: number;
+  from: string;
+  to: string;
+  days: Record<string, CalendarDaySummary>;
+  fetchedAt: string;
 }
 
 export interface BookingInquiryRecord extends BookingInquiryInput {
