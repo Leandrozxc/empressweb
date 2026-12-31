@@ -113,3 +113,19 @@
 - **UC Tourism - SOFT COPIES (8):** `uc_tourism_soft_copies_sheet_01.jpg`, `uc_tourism_soft_copies_sheet_02.jpg`, `uc_tourism_soft_copies_sheet_03.jpg`, `uc_tourism_soft_copies_sheet_04.jpg`, `uc_tourism_soft_copies_sheet_05.jpg`, `uc_tourism_soft_copies_sheet_06.jpg`, `uc_tourism_soft_copies_sheet_07.jpg`, `uc_tourism_soft_copies_sheet_08.jpg`
 
 > Note: Contact sheet visual spot-check completed on `psych_documentations_sheet_03.jpg` and `uc_tourism_soft_copies_sheet_07.jpg` — aspect ratios preserved without cropping, labels legible, badges positioned beneath thumbnails.
+
+---
+
+## Incremental Upload Addendum — 2026-12-31
+
+Owner uploaded **166 newly exported branded Empress Documentation PNGs** (replacing the previous unbranded `PSYCH - Documentations` set and adding dedicated branded folders for `BANGAW` and `KFF`). All files in `src/assets/incoming/` remain strictly read-only.
+
+| Event Folder | Files | `1800×1440` (`5:4`) | `1080×1080` (`photobooth pics.png`) | Contact Sheets Generated |
+|---|---:|---:|---:|---:|
+| `BANGAW Yearend Party- Documentations` | 72 | 71 | 1 | 5 |
+| `KFF - Documentations` | 55 | 54 | 1 | 4 |
+| `PSYCH - Documentations` *(replaced prior unbranded set)* | 39 | 38 | 1 | 3 |
+| **New Upload Subtotal** | **166** | **163** | **3** | **12** |
+
+- **Updated `src/assets/incoming/` total:** **`972` files** (`465` Documentations across **10** branded event folders + `507` Soft Copies across 7 folders).
+- Prior `.MOV`/`.HEIC`/unbranded `dclassic` files in `PSYCH - Documentations` were replaced on disk by the owner with 39 official branded PNG exports.
