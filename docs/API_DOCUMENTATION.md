@@ -12,7 +12,10 @@
   - `202612260002_rls_policies.sql`
   - `202612280003_private_is_admin_and_rls_date_check.sql` *(applied & verified; `get_advisors(type="security")` reports `0` lints)*
   - `202612280004_update_organization_frames_print_format.sql` *(applied & verified; updates `print_format` CHECK to `1x4|2x8|4x6|custom`)*
-- **Edge Function Deployed:** `submit-booking-inquiry` (`ACTIVE`, **v3** live; local source updated with honeypot, per-isolate IP rate limiting, and idempotent `23505` handling ready for v4 deploy)
+  - `202612310005_add_booking_event_start_time.sql` *(applied & verified; adds nullable `event_start_time text` with `HH:MM` CHECK)*
+- **Edge Functions Deployed:**
+  - `submit-booking-inquiry` (`ACTIVE`, `verify_jwt = false`, supports optional `eventStartTime` + 1-tap Google Calendar template link in admin notification email)
+  - `get-calendar-availability` (`ACTIVE`, `verify_jwt = false`, reads `GOOGLE_CALENDAR_ICAL_URL`, strips all PII, applies 1.5 hr buffer + 2 events/day capacity)
 - **Seed Data:** None. No fabricated client events, testimonials, or bookings were inserted.
 
 Existing unrelated projects (`onewallet`, `EVE`, `on time`) were not modified.
@@ -70,6 +73,7 @@ All timestamp triggers use `public.handle_updated_at()` (`SECURITY INVOKER`, `se
 | `event_name` | `text` | `NOT NULL`, 2–160 chars |
 | `event_type` | `text` | CHECK: 5 portfolio categories + `Other` |
 | `event_date` | `date` | `NOT NULL` |
+| `event_start_time` | `text` | Nullable; CHECK `^([01][0-9]|2[0-3]):[0-5][0-9]$` (24-hr `Asia/Manila`) |
 | `event_location` | `text` | `NOT NULL`, 2–240 chars |
 | `expected_guests` | `integer` | CHECK `BETWEEN 1 AND 5000` |
 | `preferred_service` | `text` | `NOT NULL`, 2–160 chars |
@@ -174,6 +178,7 @@ Explicit table grants match the RLS matrix (`anon` has only `SELECT` on portfoli
 Configure via Supabase Dashboard (**Edge Functions → Secrets**) or CLI (`supabase secrets set`). Never place these in `.env.local` with a `VITE_` prefix:
 | Secret | Status / Action | Purpose |
 | :--- | :--- | :--- |
+| `GOOGLE_CALENDAR_ICAL_URL` | Optional (enables live calendar sync) | Secret Google Calendar iCal URL (`https://...basic.ics`) for `get-calendar-availability`. See [CALENDAR_AVAILABILITY_SETUP.md](file:///c:/Users/LOQ/Documents/PROJECTS/empress/docs/CALENDAR_AVAILABILITY_SETUP.md) |
 | `ALLOWED_ORIGIN` | Required before custom-domain launch | Comma-separated allowed browser origin(s) for CORS; rejects unlisted origins with `403` |
 | `RESEND_API_KEY` | Recommended for launch | Resend API key for admin booking email notifications (warns in logs if unset) |
 | `ADMIN_NOTIFICATION_EMAIL` | Recommended for launch | Recipient email for new booking alerts (warns in logs if unset) |
@@ -184,7 +189,18 @@ Email notifications are strictly best-effort: missing secrets, API failures, or 
 
 ---
 
-## 6. Frontend Service Layer
+## 6. Edge Function: `get-calendar-availability`
+- **Endpoint:** `GET` / `POST` `https://vbsrbddfurjxjbgaanrv.supabase.co/functions/v1/get-calendar-availability`
+- **Source:** [`supabase/functions/get-calendar-availability/index.ts`](file:///c:/Users/LOQ/Documents/PROJECTS/empress/supabase/functions/get-calendar-availability/index.ts) + [`ical.ts`](file:///c:/Users/LOQ/Documents/PROJECTS/empress/supabase/functions/get-calendar-availability/ical.ts)
+- **JWT Verification:** `verify_jwt = false`
+- **Privacy Guarantee:** Only scheduling properties (`DTSTART`, `DTEND`, `DURATION`, `RRULE`, `EXDATE`, `RECURRENCE-ID`, `STATUS`, `TRANSP`) are parsed. `SUMMARY`, `DESCRIPTION`, `LOCATION`, `ATTENDEE`, `ORGANIZER`, and `UID` are never returned.
+- **Rules:** `Asia/Manila` (UTC+8), **5-hour** standard session, **1.5-hour (`90` min)** automatic before/after buffer, up to **2 non-overlapping events/day**.
+- **Caching & Limits:** `60 req / 5 min` per-isolate rate limit, `3 min` fresh cache (`30 min` stale fallback), `6 s` fetch timeout, `2 MB` body cap, `180` day max query range, `365` day max lookahead.
+- **Graceful unconfigured response (`200 OK`):** Returns `{ configured: false, timezone: "Asia/Manila", sessionHours: 5, bufferMinutes: 90, maxEventsPerDay: 2, from, to, days: {}, fetchedAt }` when `GOOGLE_CALENDAR_ICAL_URL` is unset.
+
+---
+
+## 7. Frontend Service Layer
 
 ### `src/lib/supabase.ts`
 Exports `isSupabaseConfigured: boolean` and `supabase: SupabaseClient | null`. Reads only `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`, validates the URL format, configures `auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }` (v1 is anon-only), and never throws when unconfigured.

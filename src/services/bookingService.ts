@@ -46,7 +46,8 @@ export function generateReferenceCode(prefix: 'EMP' | 'PREVIEW' = 'EMP'): string
 
 function normalizePayload(input: BookingInquiryInput): BookingInquiryInput {
   const trimmedNotes = input.additionalRequirements?.trim();
-  return {
+  const trimmedStartTime = input.eventStartTime?.trim();
+  const normalized: BookingInquiryInput = {
     clientName: input.clientName.trim(),
     contactInfo: input.contactInfo.trim(),
     eventName: input.eventName.trim(),
@@ -57,6 +58,10 @@ function normalizePayload(input: BookingInquiryInput): BookingInquiryInput {
     preferredService: input.preferredService.trim(),
     additionalRequirements: trimmedNotes || undefined,
   };
+  if (trimmedStartTime) {
+    normalized.eventStartTime = trimmedStartTime;
+  }
+  return normalized;
 }
 
 interface EdgeErrorBody {
@@ -223,6 +228,7 @@ export async function submitBookingInquiry(
       event_name: payload.eventName,
       event_type: payload.eventType,
       event_date: payload.eventDate,
+      event_start_time: payload.eventStartTime ?? null,
       event_location: payload.eventLocation,
       expected_guests: payload.expectedGuests,
       preferred_service: payload.preferredService,

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
@@ -14,11 +14,18 @@ import {
 import { getTodayManilaIsoDate, useBookingForm } from '@/hooks/useBookingForm';
 import { getContactInfo, OFFICIAL_CONTACT, OFFICIAL_PRICING } from '@/config/contact';
 import {
+  TIME_SLOT_OPTIONS,
+  formatSessionRange,
+  isStartTimeConflicting,
+} from '@/lib/availability';
+import {
   BOOKING_EVENT_TYPES,
   PREFERRED_SERVICE_OPTIONS,
   type BookingEventType,
+  type CalendarDaySummary,
 } from '@/types';
 import { EASE_OUT } from '@/lib/motion';
+import { AvailabilityCalendar } from '@/components/booking/AvailabilityCalendar';
 import { Button } from '@/components/ui/Button';
 import { Container } from '@/components/ui/Container';
 import { cn } from '@/components/ui/cn';
@@ -91,10 +98,37 @@ export function BookPage() {
   const contact = getContactInfo();
   const contactEmail = contact.email;
   const contactPhone = contact.phone;
+  const eventDateValue = watch('eventDate') ?? '';
+  const eventStartTimeValue = watch('eventStartTime') ?? '';
   const additionalRequirementsValue = watch('additionalRequirements') ?? '';
   const expectedGuestsValue = watch('expectedGuests');
   const errorCount = Object.keys(errors).length;
   const showErrorSummary = submitCount > 0 && errorCount > 0;
+
+  const [calendarDays, setCalendarDays] = useState<Record<string, CalendarDaySummary>>({});
+
+  const handleDaysLoaded = useCallback((days: Record<string, CalendarDaySummary>) => {
+    setCalendarDays((prev) => ({ ...prev, ...days }));
+  }, []);
+
+  const selectedDateSummary = useMemo(
+    () => (eventDateValue ? calendarDays[eventDateValue] : undefined),
+    [calendarDays, eventDateValue],
+  );
+
+  const handleCalendarSelectDate = useCallback(
+    (isoDate: string) => {
+      setValue('eventDate', isoDate, { shouldValidate: true, shouldDirty: true });
+    },
+    [setValue],
+  );
+
+  const handleCalendarSelectStartTime = useCallback(
+    (hhmm: string) => {
+      setValue('eventStartTime', hhmm, { shouldValidate: true, shouldDirty: true });
+    },
+    [setValue],
+  );
 
   useEffect(() => {
     const previousTitle = document.title;
@@ -364,6 +398,17 @@ export function BookPage() {
                 </div>
               </div>
 
+              {!isSuccess ? (
+                <AvailabilityCalendar
+                  selectedDate={eventDateValue}
+                  selectedStartTime={eventStartTimeValue}
+                  onSelectDate={handleCalendarSelectDate}
+                  onSelectStartTime={handleCalendarSelectStartTime}
+                  onDaysLoaded={handleDaysLoaded}
+                  disabled={isSubmitting}
+                />
+              ) : null}
+
               <AnimatePresence mode="wait" initial={false}>
                 {isSuccess && result ? (
                   <motion.div
@@ -452,6 +497,14 @@ export function BookPage() {
                               <dt className="uppercase tracking-[0.12em] text-ink-muted">Date</dt>
                               <dd className="editorial-nums mt-0.5 text-sm text-ink">{submittedInquiry.eventDate}</dd>
                             </div>
+                            {submittedInquiry.eventStartTime ? (
+                              <div>
+                                <dt className="uppercase tracking-[0.12em] text-ink-muted">Preferred Time</dt>
+                                <dd className="editorial-nums mt-0.5 text-sm text-ink">
+                                  {formatSessionRange(submittedInquiry.eventStartTime)} PHT
+                                </dd>
+                              </div>
+                            ) : null}
                             <div>
                               <dt className="uppercase tracking-[0.12em] text-ink-muted">Event Type</dt>
                               <dd className="mt-0.5 text-sm text-ink">{submittedInquiry.eventType}</dd>
@@ -752,6 +805,60 @@ export function BookPage() {
                         ) : null}
                       </div>
 
+                      {/* 3b. Optional Preferred Start Time (5-hr session) */}
+                      <div>
+                        <label htmlFor="eventStartTime" className={labelClassName}>
+                          Preferred Start Time{' '}
+                          <span className="font-normal normal-case tracking-normal text-ink-muted">
+                            (optional)
+                          </span>
+                        </label>
+                        <div className="relative">
+                          <select
+                            id="eventStartTime"
+                            aria-invalid={Boolean(errors.eventStartTime)}
+                            aria-describedby={
+                              errors.eventStartTime
+                                ? 'eventStartTime-error eventStartTime-hint'
+                                : 'eventStartTime-hint'
+                            }
+                            className={cn(
+                              fieldBaseClassName,
+                              'editorial-nums h-12 appearance-none pr-10',
+                              errors.eventStartTime && 'border-error-light',
+                            )}
+                            {...register('eventStartTime')}
+                          >
+                            <option value="">Flexible / To be confirmed</option>
+                            {TIME_SLOT_OPTIONS.map((slot) => {
+                              const conflict = isStartTimeConflicting(slot, selectedDateSummary);
+                              return (
+                                <option key={slot} value={slot} disabled={conflict}>
+                                  {formatSessionRange(slot)}
+                                  {conflict ? ' (Unavailable)' : ''}
+                                </option>
+                              );
+                            })}
+                          </select>
+                          <ChevronDown
+                            className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted"
+                            strokeWidth={1.5}
+                            aria-hidden="true"
+                          />
+                        </div>
+                        <p
+                          id="eventStartTime-hint"
+                          className="mt-1.5 font-sans text-xs text-ink-muted"
+                        >
+                          Standard 5-hour session (Philippine Time).
+                        </p>
+                        {errors.eventStartTime ? (
+                          <p id="eventStartTime-error" className={errorTextClassName}>
+                            {errors.eventStartTime.message}
+                          </p>
+                        ) : null}
+                      </div>
+
                       {/* 4. Event Type */}
                       <div>
                         <label htmlFor="eventType" className={labelClassName}>
@@ -829,7 +936,7 @@ export function BookPage() {
                       </div>
 
                       {/* 6. Expected Guests with 1-tap quick pills */}
-                      <div>
+                      <div className="sm:col-span-2">
                         <label htmlFor="expectedGuests" className={labelClassName}>
                           Expected Guests{' '}
                           <span aria-hidden="true" className="text-error-light">
