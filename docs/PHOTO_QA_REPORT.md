@@ -170,3 +170,15 @@ Every event cover WebP was opened directly via `read_file` at `MediaResolution: 
 2. **Official CTA confirmation:** All `33` Documentation visuals carry the social/phone contact bar (`@empressnco` / `@_empressco` / `+63 916 734 7200`).
 3. **Portfolio category confirmations:** `EM - Documentations` (`University Events`), `EPSILON ERIDANI` (`Private Events`), `SHANEN Turns 18` (`Birthdays`), `SHS Photobooth Coverage` (`University Events` — confirm official display title).
 4. **Archive tidy-up (owner only):** Relocate `DOCUMENTATIONS/PSYCH - Documentations/IMG_8337.JPG` into `SOFT COPIES/PSYCH` when convenient (untouched per read-only rule).
+
+---
+
+## 7. Incremental Update — 10/10 Uniform `5:4` Live Documentation Galleries (2026-12-31)
+
+- **New branded Documentation assets integrated:** **`15` new `1600×1280` WebPs** (`quality=82, method=6`) from the `2026-12-31` upload (`972` total untouched originals in `src/assets/incoming/`):
+  - `doc-bangaw-01..05.webp` (`Talisay City LGBT White Party` — `93.4`, `88.9`, `61.1`, `103.6`, `123.0 KB`)
+  - `doc-kff-01..05.webp` (`KFF Foundation 29th Anniversary` — `216.2`, `188.5`, `103.6`, `83.3`, `106.1 KB`)
+  - `doc-psych-01..05.webp` (`Psychology Enchanted Reverie` — `142.9`, `130.5`, `131.1`, `118.7`, `71.9 KB`)
+- **Optimized existing cover:** `doc-epsilon-eridani-01.webp` re-exported at `quality=76, method=6` → **`304.4 KB`** (down from **`361.2 KB`**, `-56.8 KB` / `-15.7%`, visually verified clean at high resolution).
+- **Updated gallery totals:** **`48` uniform `1600×1280` Documentation WebPs** (`6.89 MB` total, avg `147 KB`) + **`18` Soft-Copy WebPs** = **`66` total `public/gallery/` WebPs**.
+- **Strict collection separation restored across ALL 10 events:** `0` Soft Copy paths remain inside `CURATED_DOCUMENTATION_EVENTS`; all `10 / 10` events now render identical full-bleed `5:4` live booth covers. Prior `PSYCH` 0-approved item is **Resolved**.

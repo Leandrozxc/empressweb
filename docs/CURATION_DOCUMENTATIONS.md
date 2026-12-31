@@ -4,32 +4,34 @@
 
 ## Executive Summary — Unified `1800×1440` (`5:4`) Cover & Gallery Standard
 
-To fulfill the owner's visual consistency mandate—**"One cover design, one consistent experience, multiple event documentations."**—the `DOCUMENTATIONS` collection has been completely re-curated under one strict framing and overlay rule across **all 7 branded event folders**:
+To fulfill the owner's visual consistency mandate—**"One cover design, one consistent experience, multiple event documentations."**—the `DOCUMENTATIONS` collection covers **all 10 branded event folders** under one strict framing and overlay rule:
 
 - **Zero mixed layouts or aspect ratios:** All `1080×1080` square `photobooth pics.png` collage cards and all dimmed `1.png` / `2.png` graphic title slides have been **removed** from both covers and galleries.
-- **Identical `5:4` (`1800×1440`) Cover Rule (all 7 events):** Every event cover is a sharp, full-bleed `1800×1440` live-event or print-proof photograph carrying the **exact same overlay placement**:
+- **Identical `5:4` (`1800×1440`) Cover Rule (all 10 events):** Every event cover is a sharp, full-bleed `1800×1440` live-event or print-proof photograph carrying the **exact same overlay placement**:
   - **Bottom-left:** official Empress gold film-strip **`e` monogram**
   - **Bottom-right:** official contact/CTA bar **`[FB] @empressnco  [IG] [TikTok] @_empressco  [Phone] +63 916 734 7200`**
 - **Dedicated Per-Event Galleries (`4–5` approved `1800×1440` photos per event, including the cover):**
-  - **33 total approved `1800×1440` visuals** (**7 `COVER` + 26 `GALLERY`**), spanning 5 folders with **5** approved photos and 2 smaller folders (`EM - Documentations`, `SHS- Documentations`) with **4** spotless photos each (stopped at 4 honestly rather than including tongue-out, blurred, or repetitive operator shots).
-  - **100% direct high-resolution verification:** Every approved file (plus excluded alternates) was opened directly from `src/assets/incoming/DOCUMENTATIONS/...` at `MediaResolution: "high"` and programmatically verified for exact path existence and `1800×1440` dimensions.
-  - **`PSYCH - Documentations` remains at `0` approved** (zero branded/CTA documentation photos in the folder; see **Open Items**).
+  - **48 total approved `1800×1440` visuals** (**10 `COVER` + 38 `GALLERY`**), spanning 8 folders with **5** approved photos and 2 smaller folders (`EM - Documentations`, `SHS- Documentations`) with **4** spotless photos each.
+  - **100% direct high-resolution verification:** Every approved file was opened directly from `src/assets/incoming/DOCUMENTATIONS/...` at `MediaResolution: "high"` and programmatically verified for exact path existence and `1800×1440` dimensions.
+  - **`2026-12-31` Update:** Owner uploaded official branded `1800×1440` Documentation exports for **`BANGAW Yearend Party`**, **`KFF`**, and **`PSYCH`** (`166` new PNGs total), resolving the prior `PSYCH` 0-approved item and replacing all 3 temporary print-archive mats with **10/10 uniform `5:4` live booth covers**.
 
 ### Per-Folder Summary
 
 | # | Event Folder | Event Display Name | Portfolio Category | Branded `1800×1440` Live/Print Pool* | Approved | Cover File | Gallery Files |
 |---:|---|---|---|---:|---:|---|---|
-| 1 | `CSS Akwe - Documentations` | Acquaintance Party — The Society's Grand Affair | `University Events` | 40 | **5** | `28.png` | `35.png`, `32.png`, `24.png`, `21.png` |
+| 1 | `CSS Akwe - Documentations` | CSS Akwe — The Society's Grand Affair | `University Events` | 40 | **5** | `28.png` | `35.png`, `32.png`, `24.png`, `21.png` |
 | 2 | `EM - Documentations` | Carnivàle: The Grand Minero's Fiesta | `University Events`† | 16 | **4** | `10.png` | `14.png`, `8.png`, `11.png` |
 | 3 | `EPSILON ERIDANI - Documentations` | Epsilon Eridani Fraternity and Sorority | `Private Events`† | 21 | **5** | `11.png` | `12.png`, `18.png`, `3.png`, `22.png` |
 | 4 | `PICECUP - Documentations` | PICE Cup 26/27 | `University Events` | 46 | **5** | `45.png` | `4.png`, `46.png`, `25.png`, `3.png` |
 | 5 | `SHANEN - Documentation` | Shanen Turns 18 | `Birthdays`† | 77 | **5** | `51.png` | `4.png`, `16.png`, `IG (12).png`, `71.png` |
-| 6 | `SHS- Documentations` | SHS Photobooth Coverage | `University Events`† | 18 | **4** | `8.png` | `18.png`, `12.png`, `17.png` |
+| 6 | `SHS- Documentations` | Senior High School Gala | `University Events`† | 18 | **4** | `8.png` | `18.png`, `12.png`, `17.png` |
 | 7 | `UC Tourism - Documentations` | College of Tourism Masquerade Ball | `University Events` | 68 | **5** | `65.png` | `60.png`, `68.png`, `16.png`, `28.png` |
-| — | `PSYCH - Documentations` | *(No branded documentation exports)* | — | 0 | **0** | — | — |
-| | **Total** | | | **286** | **33** | **7 Covers** | **26 Gallery** |
+| 8 | `PSYCH - Documentations` | Psychology Enchanted Reverie | `University Events` | 37 | **5** | `11.png` | `29.png`, `21.png`, `32.png`, `3.png` |
+| 9 | `BANGAW Yearend Party- Documentations` | Talisay City LGBT White Party | `Private Events` | 70 | **5** | `9.png` | `27.png`, `48.png`, `31.png`, `61.png` |
+| 10 | `KFF - Documentations` | KFF Foundation 29th Anniversary | `Corporate Events` | 53 | **5** | `47.png` | `IG (21).png`, `39.png`, `14.png`, `IG (9).png` |
+| | **Total** | | | **446** | **48** | **10 Covers** | **38 Gallery** |
 
-*\* Pool excludes `1.png`/`2.png` title slides (7 files) and `1080×1080` `photobooth pics.png` cards (6 files) from the 299 branded standard images.*
+*\* Pool excludes dimmed `1.png`/`2.png` title slides and `1080×1080` `photobooth pics.png` collage cards.*
 *† Category assignment flagged for quick owner confirmation in **Open Items** below.*
 
 ---
@@ -115,6 +117,36 @@ To fulfill the owner's visual consistency mandate—**"One cover design, one con
 | `GALLERY` | `doc-uc-tourism-04` | `DOCUMENTATIONS/UC Tourism - Documentations/16.png` | College of Tourism Masquerade Ball | `University Events` | `1800×1440` | Yes — gold `e` monogram + `@empressnco` / `@_empressco` / `+63 916 734 7200` | Solo portrait of a smiling attendee in a beaded gold-and-orange feathered gown and jeweled forehead ornament standing against white draped curtains. | Vibrant, flattering solo gala portrait adding rich color contrast and editorial polish to the gallery. |
 | `GALLERY` | `doc-uc-tourism-05` | `DOCUMENTATIONS/UC Tourism - Documentations/28.png` | College of Tourism Masquerade Ball | `University Events` | `1800×1440` | Yes — gold `e` monogram + `@empressnco` / `@_empressco` / `+63 916 734 7200` | Six smiling women wearing pastel pink, red, ivory, and sage formal gowns posing closely together against softly draped cream curtains. | Classic, cohesive formal group portrait with warm natural smiles and zero distracting equipment blocking faces. |
 
+### 8. PSYCH — *Psychology Enchanted Reverie* (5 Approved — Added 2026-12-31)
+
+| Role | Suggested Slug | Exact Relative Path (from `src/assets/incoming/`) | Dimensions | Why Selected |
+|---|---|---|---|---|
+| **COVER** | `doc-psych-01` | `DOCUMENTATIONS/PSYCH - Documentations/11.png` | `1800×1440` | Crisp flatlay proof of freshly printed *Whispers of the Enchanted Reverie* botanical strips beside eyeglasses. |
+| `GALLERY` | `doc-psych-02` | `DOCUMENTATIONS/PSYCH - Documentations/29.png` | `1800×1440` | Warm fairy-inspired trio beside the DSLR rig against cream drapery; sharp faces, zero clutter. |
+| `GALLERY` | `doc-psych-03` | `DOCUMENTATIONS/PSYCH - Documentations/21.png` | `1800×1440` | Poised enchanted-gown trio framed beside the live DSLR camera and photobooth monitor. |
+| `GALLERY` | `doc-psych-04` | `DOCUMENTATIONS/PSYCH - Documentations/32.png` | `1800×1440` | Lively 6-student group posing with live `Camera Booth` countdown `2` visible bottom-right. |
+| `GALLERY` | `doc-psych-05` | `DOCUMENTATIONS/PSYCH - Documentations/3.png` | `1800×1440` | Crisp close-up of the live Empress `Camera Booth` interface counting down at `4`. |
+
+### 9. BANGAW Yearend Party — *Talisay City LGBT White Party* (5 Approved — Added 2026-12-31)
+
+| Role | Suggested Slug | Exact Relative Path (from `src/assets/incoming/`) | Dimensions | Why Selected |
+|---|---|---|---|---|
+| **COVER** | `doc-bangaw-01` | `DOCUMENTATIONS/BANGAW Yearend Party- Documentations/9.png` | `1800×1440` | Radiant 5-guest white formal portrait against cream drapery; crisp overlay contrast. |
+| `GALLERY` | `doc-bangaw-02` | `DOCUMENTATIONS/BANGAW Yearend Party- Documentations/27.png` | `1800×1440` | Joyful white-attire duo beside the DSLR rig with evening balcony string lights. |
+| `GALLERY` | `doc-bangaw-03` | `DOCUMENTATIONS/BANGAW Yearend Party- Documentations/48.png` | `1800×1440` | Warm family-of-three portrait in coordinated white attire against cream drapery. |
+| `GALLERY` | `doc-bangaw-04` | `DOCUMENTATIONS/BANGAW Yearend Party- Documentations/31.png` | `1800×1440` | Live BTS shot showing a guest watching the Empress monitor count down at `3`. |
+| `GALLERY` | `doc-bangaw-05` | `DOCUMENTATIONS/BANGAW Yearend Party- Documentations/61.png` | `1800×1440` | Authentic `Choose your design` operator-assisted session beside printer and fairy lights. |
+
+### 10. KFF — *KFF Foundation 29th Anniversary* (5 Approved — Added 2026-12-31)
+
+| Role | Suggested Slug | Exact Relative Path (from `src/assets/incoming/`) | Dimensions | Why Selected |
+|---|---|---|---|---|
+| **COVER** | `doc-kff-01` | `DOCUMENTATIONS/KFF - Documentations/47.png` | `1800×1440` | Razor-sharp flatlay of freshly printed KFF 29th Anniversary tropical strips on the grid paper trimmer. |
+| `GALLERY` | `doc-kff-02` | `DOCUMENTATIONS/KFF - Documentations/IG (21).png` | `1800×1440` | Energetic 10-guest alumni group behind DSLR, printer, and live `Camera Booth` countdown `10`. |
+| `GALLERY` | `doc-kff-03` | `DOCUMENTATIONS/KFF - Documentations/39.png` | `1800×1440` | Joyful multi-generational family of three on the carved wooden sofa against cream drapery. |
+| `GALLERY` | `doc-kff-04` | `DOCUMENTATIONS/KFF - Documentations/14.png` | `1800×1440` | Warm, crisp quartet of alumni gentlemen smiling together on the carved wooden sofa. |
+| `GALLERY` | `doc-kff-05` | `DOCUMENTATIONS/KFF - Documentations/IG (9).png` | `1800×1440` | Atmospheric BTS frame showing the operator adjusting the DSLR beside live countdown `5`. |
+
 ---
 
 ## Excluded / Rejected Summary
@@ -139,7 +171,7 @@ To fulfill the owner's visual consistency mandate—**"One cover design, one con
 
 ## Open Items / Conflicts for Owner Approval
 
-1. **`PSYCH - Documentations` remains at `0` approved:** Still contains zero official Empress-branded `1800×1440` documentation exports. Owner may either supply the finished branded exports for **Whispers of the Enchanted Reverie**, convert the 8 `.HEIC` files for review, or explicitly authorize an alternative treatment.
+1. **`PSYCH - Documentations` *(Resolved 2026-12-31)*:** Replaced with 39 official Empress-branded exports; 5 selected (`doc-psych-01..05`). `BANGAW` (`doc-bangaw-01..05`) and `KFF` (`doc-kff-01..05`) also upgraded to uniform `5:4` live booth galleries.
 2. **CTA Copy Confirmation:** Every approved image carries the recurring contact/CTA bar **`@empressnco` / `@_empressco` / `+63 916 734 7200`**, not an imperative slogan (*"Book us now"*). Confirm whether website UI buttons/captions should carry the explicit booking verb alongside these visuals.
 3. **Portfolio Category Confirmation (`†`):**
    - `EM - Documentations` (*Carnivàle: The Grand Minero's Fiesta*): Confirmed `MINERALS AND ENERGY` lanyard in `12.png` — mapped to **`University Events`**.

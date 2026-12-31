@@ -114,7 +114,7 @@ describe('PortfolioPage & Lightbox', () => {
     });
   });
 
-  it('renders all 10 curated events as /portfolio/:slug links with tactile linen mats for strip archives', async () => {
+  it('renders all 10 curated events as uniform 5:4 /portfolio/:slug links with strict collection separation', async () => {
     mockedFetchPublished.mockResolvedValue({ events: [], source: 'unconfigured' });
 
     renderPortfolioPage();
@@ -136,7 +136,7 @@ describe('PortfolioPage & Lightbox', () => {
     expect(docsSection).not.toBeNull();
     expect(softSection).not.toBeNull();
 
-    // All 10 Event Gallery cards render uniform links
+    // All 10 Event Gallery cards render uniform 5:4 live documentation covers (zero soft-copy overlap)
     expect(CURATED_DOCUMENTATION_EVENTS).toHaveLength(10);
     for (const event of CURATED_DOCUMENTATION_EVENTS) {
       const link = within(docsSection!).getByRole('link', {
@@ -148,6 +148,12 @@ describe('PortfolioPage & Lightbox', () => {
       expect(article).not.toBeNull();
       expect(article!.className).toMatch(/\bh-full\b/);
       expect(article!.className).toMatch(/\bflex-col\b/);
+
+      const coverImg = within(article!).getByRole('img');
+      expect(coverImg.getAttribute('src')).toMatch(/^\/gallery\/documentations\/.+\.webp$/);
+      expect(coverImg.getAttribute('src')).not.toContain('/soft-copies/');
+      expect(coverImg).toHaveAttribute('width', '1600');
+      expect(coverImg).toHaveAttribute('height', '1280');
     }
 
     // Filter tabs hide empty Weddings & Celebrations category by default on curated archive
@@ -362,7 +368,7 @@ describe('PortfolioPage & Lightbox', () => {
     });
   });
 
-  it('renders portrait strip archives (psychology-enchanted-reverie) uncropped in aspect-[2/3] object-contain frames', async () => {
+  it('renders 5 live 5:4 documentation photos for psychology-enchanted-reverie and links matching custom prints', async () => {
     mockedFetchPublished.mockResolvedValue({ events: [], source: 'unconfigured' });
 
     renderPortfolioPage('/portfolio/psychology-enchanted-reverie');
@@ -373,12 +379,36 @@ describe('PortfolioPage & Lightbox', () => {
         name: /psychology enchanted reverie/i,
       }),
     ).toBeInTheDocument();
-    expect(screen.getByText(/university events · 4 photos/i)).toBeInTheDocument();
+    expect(screen.getByText(/university events · 5 photos · live coverage/i)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /view matching custom prints/i })).toHaveAttribute(
+      'href',
+      '/portfolio?category=University%20Events#custom-print-archive',
+    );
 
     const galleryImgs = screen.getAllByRole('img');
-    expect(galleryImgs).toHaveLength(4);
+    expect(galleryImgs).toHaveLength(5);
     galleryImgs.forEach((img) => {
-      expect(img.getAttribute('src')).toMatch(/^\/gallery\/soft-copies\/psych-.+\.webp$/);
+      expect(img.getAttribute('src')).toMatch(/^\/gallery\/documentations\/doc-psych-0[1-5]\.webp$/);
+      expect(img.className).toMatch(/\bobject-cover\b/);
+      expect(img.parentElement!.className).toMatch(/aspect-\[5\/4\]/);
+    });
+  });
+
+  it('renders portrait-only live Supabase galleries uncropped in aspect-[2/3] object-contain frames', async () => {
+    mockedFetchBySlug.mockResolvedValue({
+      event: SAMPLE_EVENTS[0],
+      source: 'supabase',
+    });
+
+    renderPortfolioPage('/portfolio/sample-wedding');
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: /sample gallery a/i }),
+    ).toBeInTheDocument();
+
+    const galleryImgs = screen.getAllByRole('img');
+    expect(galleryImgs).toHaveLength(2);
+    galleryImgs.forEach((img) => {
       expect(img.className).toMatch(/\bobject-contain\b/);
       expect(img.parentElement!.className).toMatch(/aspect-\[2\/3\]/);
     });
@@ -741,14 +771,34 @@ describe('PortfolioPage & Lightbox', () => {
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(onClose).toHaveBeenCalledTimes(1);
 
-    // Single-photo EventDocumentationPage renders Previous/Next navigation links
+    // Talisay and KFF EventDocumentationPage routes render 5 live 5:4 docs + Prev/Next nav
     mockedFetchPublished.mockResolvedValue({ events: [], source: 'unconfigured' });
     renderPortfolioPage('/portfolio/talisay-city-lgbt-white-party');
-    expect(
-      await screen.findByRole('heading', { level: 1, name: /talisay city lgbt white party/i }),
-    ).toBeInTheDocument();
+    const talisayHeading = await screen.findByRole('heading', {
+      level: 1,
+      name: /talisay city lgbt white party/i,
+    });
+    const talisayImgs = within(
+      talisayHeading.closest('section')!.nextElementSibling as HTMLElement,
+    ).getAllByRole('img');
+    expect(talisayImgs).toHaveLength(5);
+    talisayImgs.forEach((img) => {
+      expect(img.getAttribute('src')).toMatch(/^\/gallery\/documentations\/doc-bangaw-0[1-5]\.webp$/);
+    });
     expect(
       screen.getByRole('navigation', { name: /browse neighboring event galleries/i }),
     ).toBeInTheDocument();
+
+    renderPortfolioPage('/portfolio/kff-foundation-29th-anniversary');
+    expect(
+      await screen.findByRole('heading', { level: 1, name: /kff foundation 29th anniversary/i }),
+    ).toBeInTheDocument();
+    const kffImgs = within(
+      screen.getByRole('heading', { level: 1, name: /kff foundation 29th anniversary/i }).closest('section')!.nextElementSibling as HTMLElement,
+    ).getAllByRole('img');
+    expect(kffImgs).toHaveLength(5);
+    kffImgs.forEach((img) => {
+      expect(img.getAttribute('src')).toMatch(/^\/gallery\/documentations\/doc-kff-0[1-5]\.webp$/);
+    });
   });
 });
