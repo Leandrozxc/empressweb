@@ -15,7 +15,14 @@ import {
   RotateCw,
 } from 'lucide-react';
 import { getTodayManilaIsoDate, useBookingForm } from '@/hooks/useBookingForm';
-import { getContactInfo, OFFICIAL_CONTACT, OFFICIAL_PRICING } from '@/config/contact';
+import { getContactInfo, OFFICIAL_CONTACT } from '@/config/contact';
+import {
+  DISCOUNT_OPTIONS,
+  calculatePackageEstimate,
+  formatPhp,
+  mapPreferredServiceToFormatId,
+  parseDiscountParam,
+} from '@/lib/pricing';
 import {
   STANDARD_SESSION_HOURS,
   TIME_SLOT_OPTIONS,
@@ -34,6 +41,7 @@ import {
 } from '@/types';
 import { EASE_OUT } from '@/lib/motion';
 import { AvailabilityCalendar } from '@/components/booking/AvailabilityCalendar';
+import { BookingEstimateCard } from '@/components/booking/BookingEstimateCard';
 import { Button } from '@/components/ui/Button';
 import { Container } from '@/components/ui/Container';
 import { cn } from '@/components/ui/cn';
@@ -86,6 +94,8 @@ export function BookPage() {
     submittedInquiry,
     honeypot,
     setHoneypot,
+    discountOption,
+    setDiscountOption,
     onSubmit,
     resetInquiry,
   } = useBookingForm();
@@ -111,10 +121,21 @@ export function BookPage() {
   const eventStartTimeValue = watch('eventStartTime') ?? '';
   const sessionHoursValue = Number(watch('sessionHours') ?? STANDARD_SESSION_HOURS) || STANDARD_SESSION_HOURS;
   const sessionDurationMinutes = sessionHoursValue * 60;
+  const preferredServiceValue = watch('preferredService') ?? '';
   const additionalRequirementsValue = watch('additionalRequirements') ?? '';
   const expectedGuestsValue = watch('expectedGuests');
   const errorCount = Object.keys(errors).length;
   const showErrorSummary = submitCount > 0 && errorCount > 0;
+
+  const liveEstimate = useMemo(
+    () =>
+      calculatePackageEstimate({
+        sessionHours: sessionHoursValue,
+        discount: discountOption,
+        printFormat: mapPreferredServiceToFormatId(preferredServiceValue),
+      }),
+    [sessionHoursValue, discountOption, preferredServiceValue],
+  );
 
   const [calendarDays, setCalendarDays] = useState<Record<string, CalendarDaySummary>>({});
   const [copiedSummary, setCopiedSummary] = useState(false);
@@ -229,6 +250,11 @@ export function BookPage() {
       setValue('sessionHours', hoursParam, { shouldValidate: false });
     }
 
+    const discountParam = parseDiscountParam(searchParams.get('discount'));
+    if (discountParam !== 'none') {
+      setDiscountOption(discountParam);
+    }
+
     const refParam = searchParams.get('ref')?.trim();
     if (refParam && !additionalRequirementsValue) {
       setValue('additionalRequirements', `Layout inspiration: ${refParam.slice(0, 140)}`, {
@@ -237,7 +263,7 @@ export function BookPage() {
     }
     // Only apply URL prefills once per query string change
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchParams, setValue, todayManila]);
+  }, [searchParams, setValue, setDiscountOption, todayManila]);
 
   useEffect(() => {
     if (isSuccess) {
@@ -335,30 +361,11 @@ export function BookPage() {
                   ))}
                 </ol>
 
-                <div className="mt-8 rounded-xs border border-border-light-strong bg-ivory-alt p-5">
-                  <p className="font-sans text-eyebrow font-medium uppercase text-gold-ink">
-                    Package Rate Reference
-                  </p>
-                  <div className="mt-3 flex items-baseline justify-between gap-2 border-b border-border-light pb-3">
-                    <span className="editorial-nums font-serif text-3xl font-normal text-ink">
-                      {OFFICIAL_PRICING.basePackage}
-                    </span>
-                    <span className="editorial-nums font-sans text-xs text-ink-muted">
-                      {OFFICIAL_PRICING.sessionHours} &middot; Unli prints
-                    </span>
-                  </div>
-                  <ul className="mt-3 space-y-2 font-sans text-xs leading-relaxed text-ink-secondary">
-                    <li className="editorial-nums">
-                      <strong className="font-medium text-ink">Extended hours:</strong> +₱500 / hour
-                    </li>
-                    <li className="editorial-nums">
-                      <strong className="font-medium text-ink">Student discount:</strong> ₱500 off (₱3,500)
-                    </li>
-                    <li className="editorial-nums">
-                      <strong className="font-medium text-ink">Crew meal option:</strong> ₱3,500 if our team is included in event meals (when served). Please note: 3&ndash;5 personnel depending on availability.
-                    </li>
-                  </ul>
-                </div>
+                <BookingEstimateCard
+                  sessionHours={sessionHoursValue}
+                  discount={discountOption}
+                  preferredService={preferredServiceValue}
+                />
 
                 <div className="mt-8 border-t border-border-light-strong pt-6">
                   <p className="font-sans text-eyebrow font-medium uppercase text-gold-ink">
@@ -1301,6 +1308,81 @@ export function BookPage() {
                             {errors.preferredService.message}
                           </p>
                         ) : null}
+                      </div>
+
+                      {/* 7b. Preferential Rate (Mutually Exclusive) */}
+                      <div className="sm:col-span-2">
+                        <fieldset className="border-0 p-0">
+                          <legend className={labelClassName}>
+                            Preferential Rate{' '}
+                            <span className="font-normal normal-case tracking-normal text-ink-muted">
+                              (optional &mdash; choose one)
+                            </span>
+                          </legend>
+                          <div className="grid gap-2.5 sm:grid-cols-3">
+                            {DISCOUNT_OPTIONS.map((option) => {
+                              const checked = discountOption === option.id;
+                              const inputId = `booking-discount-${option.id}`;
+                              const cardLabel =
+                                option.id === 'none'
+                                  ? 'Standard Rate'
+                                  : option.id === 'student'
+                                    ? 'Student Discount (−₱500)'
+                                    : 'Crew Meal Option (−₱500 · 3–5 crew)';
+                              return (
+                                <label
+                                  key={option.id}
+                                  htmlFor={inputId}
+                                  className="relative block cursor-pointer"
+                                >
+                                  <input
+                                    id={inputId}
+                                    type="radio"
+                                    name="booking-discount"
+                                    value={option.id}
+                                    checked={checked}
+                                    onChange={() => setDiscountOption(option.id)}
+                                    className="peer sr-only"
+                                  />
+                                  <span
+                                    className={cn(
+                                      'flex min-h-11 flex-col justify-center rounded-xs border px-3.5 py-2.5 transition-colors duration-200 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-gold-ink',
+                                      checked
+                                        ? 'border-navy bg-ivory ring-1 ring-inset ring-navy'
+                                        : 'border-border-light-strong bg-ivory hover:border-navy',
+                                    )}
+                                  >
+                                    <span className="editorial-nums font-sans text-xs font-medium text-ink">
+                                      {cardLabel}
+                                    </span>
+                                  </span>
+                                </label>
+                              );
+                            })}
+                          </div>
+                          <p className="mt-1.5 font-sans text-xs text-ink-muted">
+                            Student discount and crew-meal option do not stack (₱3,500 base floor for 5 hours).
+                          </p>
+                        </fieldset>
+
+                        <div
+                          aria-live="polite"
+                          aria-atomic="true"
+                          className="mt-4 flex flex-col gap-1 rounded-xs border border-border-light-strong border-l-2 border-l-gold-ink bg-ivory px-4 py-3 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4"
+                        >
+                          <p className="editorial-nums font-sans text-sm font-medium text-ink">
+                            Estimated Total: {formatPhp(liveEstimate.estimatedTotalPhp)}
+                          </p>
+                          <p className="editorial-nums font-sans text-xs text-ink-secondary">
+                            {liveEstimate.sessionHours} hrs
+                            {liveEstimate.discountPhp > 0
+                              ? ` · ${liveEstimate.discountLabel} (−${formatPhp(liveEstimate.discountPhp)})`
+                              : ''}
+                            {liveEstimate.requiresCustomFormatQuote
+                              ? ' · Custom format quoted on inquiry'
+                              : ''}
+                          </p>
+                        </div>
                       </div>
 
                       {/* 8. Optional Event Title / Theme */}

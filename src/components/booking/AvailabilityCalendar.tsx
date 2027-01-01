@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import {
   CalendarClock,
   ChevronLeft,
@@ -59,7 +59,7 @@ function monthDiff(
   return (to.year - from.year) * 12 + (to.month - from.month);
 }
 
-export function AvailabilityCalendar({
+export const AvailabilityCalendar = memo(function AvailabilityCalendar({
   selectedDate,
   selectedStartTime,
   sessionHours = STANDARD_SESSION_HOURS,
@@ -583,4 +583,4 @@ export function AvailabilityCalendar({
       </div>
     </section>
   );
-}
+});

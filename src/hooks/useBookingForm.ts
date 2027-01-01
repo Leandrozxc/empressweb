@@ -4,6 +4,12 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { submitBookingInquiry, generateReferenceCode } from '@/services/bookingService';
 import {
+  calculatePackageEstimate,
+  mapPreferredServiceToFormatId,
+  mergeDiscountIntoNotes,
+  type DiscountOption,
+} from '@/lib/pricing';
+import {
   BOOKING_EVENT_TYPES,
   type BookingEventType,
   type BookingInquiryInput,
@@ -138,6 +144,8 @@ export function useBookingForm(): {
   submittedInquiry: BookingInquiryInput | null;
   honeypot: string;
   setHoneypot: (value: string) => void;
+  discountOption: DiscountOption;
+  setDiscountOption: (value: DiscountOption) => void;
   onSubmit: (e?: React.BaseSyntheticEvent) => Promise<void>;
   resetInquiry: () => void;
 } {
@@ -145,6 +153,7 @@ export function useBookingForm(): {
   const [result, setResult] = useState<BookingSubmissionResult | null>(null);
   const [submittedInquiry, setSubmittedInquiry] = useState<BookingInquiryInput | null>(null);
   const [honeypot, setHoneypot] = useState('');
+  const [discountOption, setDiscountOption] = useState<DiscountOption>('none');
   const inFlightRef = useRef(false);
   const pendingAttemptRef = useRef<{ payloadKey: string; referenceCode: string } | null>(null);
 
@@ -162,10 +171,20 @@ export function useBookingForm(): {
 
       try {
         const trimmedStartTime = data.eventStartTime?.trim();
+        const estimate = calculatePackageEstimate({
+          sessionHours: data.sessionHours ?? 5,
+          discount: discountOption,
+          printFormat: mapPreferredServiceToFormatId(data.preferredService),
+        });
+        const mergedNotes = mergeDiscountIntoNotes(
+          data.additionalRequirements,
+          discountOption,
+          estimate.estimatedTotalPhp,
+        );
         const sanitized: BookingInquiryInput = {
           ...data,
           eventName: data.eventName?.trim() || `${data.eventType} Inquiry`,
-          additionalRequirements: data.additionalRequirements?.trim() || undefined,
+          additionalRequirements: mergedNotes,
         };
         if (trimmedStartTime) {
           sanitized.eventStartTime = trimmedStartTime;
@@ -232,7 +251,7 @@ export function useBookingForm(): {
         setIsSubmitting(false);
       }
     },
-    [form, honeypot],
+    [form, honeypot, discountOption],
   );
 
   const onSubmit = useCallback(
@@ -255,6 +274,7 @@ export function useBookingForm(): {
     pendingAttemptRef.current = null;
     setSubmittedInquiry(null);
     setHoneypot('');
+    setDiscountOption('none');
     form.reset(DEFAULT_VALUES);
     setResult(null);
   }, [form]);
@@ -266,6 +286,8 @@ export function useBookingForm(): {
     submittedInquiry,
     honeypot,
     setHoneypot,
+    discountOption,
+    setDiscountOption,
     onSubmit,
     resetInquiry,
   };
