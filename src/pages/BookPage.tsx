@@ -4,8 +4,11 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   AlertCircle,
   ArrowUpRight,
+  CalendarPlus,
+  Check,
   CheckCircle2,
   ChevronDown,
+  Copy,
   Info,
   Mail,
   Phone,
@@ -14,13 +17,18 @@ import {
 import { getTodayManilaIsoDate, useBookingForm } from '@/hooks/useBookingForm';
 import { getContactInfo, OFFICIAL_CONTACT, OFFICIAL_PRICING } from '@/config/contact';
 import {
+  STANDARD_SESSION_HOURS,
   TIME_SLOT_OPTIONS,
+  buildCustomerCalendarReminderUrl,
+  buildInquiryShareText,
+  formatLongDateManila,
   formatSessionRange,
   isStartTimeConflicting,
 } from '@/lib/availability';
 import {
   BOOKING_EVENT_TYPES,
   PREFERRED_SERVICE_OPTIONS,
+  SESSION_DURATION_OPTIONS,
   type BookingEventType,
   type CalendarDaySummary,
 } from '@/types';
@@ -98,23 +106,62 @@ export function BookPage() {
   const contact = getContactInfo();
   const contactEmail = contact.email;
   const contactPhone = contact.phone;
+  const todayManila = useMemo(() => getTodayManilaIsoDate(), []);
   const eventDateValue = watch('eventDate') ?? '';
   const eventStartTimeValue = watch('eventStartTime') ?? '';
+  const sessionHoursValue = Number(watch('sessionHours') ?? STANDARD_SESSION_HOURS) || STANDARD_SESSION_HOURS;
+  const sessionDurationMinutes = sessionHoursValue * 60;
   const additionalRequirementsValue = watch('additionalRequirements') ?? '';
   const expectedGuestsValue = watch('expectedGuests');
   const errorCount = Object.keys(errors).length;
   const showErrorSummary = submitCount > 0 && errorCount > 0;
 
   const [calendarDays, setCalendarDays] = useState<Record<string, CalendarDaySummary>>({});
+  const [copiedSummary, setCopiedSummary] = useState(false);
 
-  const handleDaysLoaded = useCallback((days: Record<string, CalendarDaySummary>) => {
-    setCalendarDays((prev) => ({ ...prev, ...days }));
-  }, []);
+  const handleDaysLoaded = useCallback(
+    (range: { from: string; to: string }, days: Record<string, CalendarDaySummary>) => {
+      setCalendarDays((prev) => {
+        const next: Record<string, CalendarDaySummary> = {};
+        for (const [dateKey, value] of Object.entries(prev)) {
+          if (dateKey < range.from || dateKey > range.to) {
+            next[dateKey] = value;
+          }
+        }
+        return { ...next, ...days };
+      });
+    },
+    [],
+  );
 
   const selectedDateSummary = useMemo(
     () => (eventDateValue ? calendarDays[eventDateValue] : undefined),
     [calendarDays, eventDateValue],
   );
+
+  // Auto-clear a previously selected start time if the user changes date or duration into a conflict.
+  useEffect(() => {
+    if (!eventStartTimeValue) return;
+    const conflicts = isStartTimeConflicting(
+      eventStartTimeValue,
+      selectedDateSummary,
+      sessionDurationMinutes,
+      {
+        isoDate: eventDateValue,
+        todayManilaIso: todayManila,
+      },
+    );
+    if (conflicts) {
+      setValue('eventStartTime', '', { shouldValidate: true, shouldDirty: true });
+    }
+  }, [
+    eventDateValue,
+    eventStartTimeValue,
+    selectedDateSummary,
+    sessionDurationMinutes,
+    todayManila,
+    setValue,
+  ]);
 
   const handleCalendarSelectDate = useCallback(
     (isoDate: string) => {
@@ -130,6 +177,18 @@ export function BookPage() {
     [setValue],
   );
 
+  const handleCopySummary = useCallback(async () => {
+    if (!submittedInquiry) return;
+    const text = buildInquiryShareText(submittedInquiry, result?.referenceId);
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedSummary(true);
+      window.setTimeout(() => setCopiedSummary(false), 2500);
+    } catch {
+      setCopiedSummary(false);
+    }
+  }, [submittedInquiry, result?.referenceId]);
+
   useEffect(() => {
     const previousTitle = document.title;
     document.title = 'Check Availability — Empress and Co.';
@@ -138,7 +197,7 @@ export function BookPage() {
     };
   }, []);
 
-  // Optional ?type= prefill from ServicesPage scenario links
+  // Optional query prefills from ServicesPage / PortfolioPage / SoftCopyCard
   useEffect(() => {
     const typeParam = searchParams.get('type');
     if (
@@ -149,7 +208,36 @@ export function BookPage() {
         shouldValidate: false,
       });
     }
-  }, [searchParams, setValue]);
+
+    const serviceParam = searchParams.get('service');
+    if (
+      serviceParam &&
+      (PREFERRED_SERVICE_OPTIONS as readonly string[]).includes(serviceParam)
+    ) {
+      setValue('preferredService', serviceParam, {
+        shouldValidate: false,
+      });
+    }
+
+    const dateParam = searchParams.get('date');
+    if (dateParam && /^\d{4}-\d{2}-\d{2}$/.test(dateParam) && dateParam >= todayManila) {
+      setValue('eventDate', dateParam, { shouldValidate: false });
+    }
+
+    const hoursParam = Number(searchParams.get('hours'));
+    if (Number.isInteger(hoursParam) && hoursParam >= 5 && hoursParam <= 10) {
+      setValue('sessionHours', hoursParam, { shouldValidate: false });
+    }
+
+    const refParam = searchParams.get('ref')?.trim();
+    if (refParam && !additionalRequirementsValue) {
+      setValue('additionalRequirements', `Layout inspiration: ${refParam.slice(0, 140)}`, {
+        shouldValidate: false,
+      });
+    }
+    // Only apply URL prefills once per query string change
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams, setValue, todayManila]);
 
   useEffect(() => {
     if (isSuccess) {
@@ -377,10 +465,19 @@ export function BookPage() {
                   </div>
                   <div className="flex flex-wrap gap-2.5">
                     <a
-                      href={contact.facebookUrl}
+                      href={contact.messengerUrl}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="empress-press inline-flex min-h-11 items-center gap-1.5 rounded-xs border border-navy bg-navy px-4 font-sans text-xs font-medium uppercase tracking-[0.12em] text-ivory no-underline hover:bg-navy-elevated"
+                    >
+                      Messenger
+                      <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+                    </a>
+                    <a
+                      href={contact.facebookUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="empress-press inline-flex min-h-11 items-center gap-1.5 rounded-xs border border-border-light-strong bg-ivory px-4 font-sans text-xs font-medium uppercase tracking-[0.12em] text-navy no-underline hover:border-navy"
                     >
                       Facebook
                       <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
@@ -402,6 +499,7 @@ export function BookPage() {
                 <AvailabilityCalendar
                   selectedDate={eventDateValue}
                   selectedStartTime={eventStartTimeValue}
+                  sessionHours={sessionHoursValue}
                   onSelectDate={handleCalendarSelectDate}
                   onSelectStartTime={handleCalendarSelectStartTime}
                   onDaysLoaded={handleDaysLoaded}
@@ -493,15 +591,29 @@ export function BookPage() {
 
                         {submittedInquiry ? (
                           <dl className="mt-5 grid grid-cols-1 gap-3 rounded-xs border border-border-light bg-ivory p-4 font-sans text-xs sm:grid-cols-2">
-                            <div>
+                            <div className="sm:col-span-2">
                               <dt className="uppercase tracking-[0.12em] text-ink-muted">Date</dt>
-                              <dd className="editorial-nums mt-0.5 text-sm text-ink">{submittedInquiry.eventDate}</dd>
+                              <dd className="editorial-nums mt-0.5 text-sm text-ink">
+                                {formatLongDateManila(submittedInquiry.eventDate)} ({submittedInquiry.eventDate})
+                              </dd>
                             </div>
                             {submittedInquiry.eventStartTime ? (
                               <div>
                                 <dt className="uppercase tracking-[0.12em] text-ink-muted">Preferred Time</dt>
                                 <dd className="editorial-nums mt-0.5 text-sm text-ink">
-                                  {formatSessionRange(submittedInquiry.eventStartTime)} PHT
+                                  {formatSessionRange(
+                                    submittedInquiry.eventStartTime,
+                                    (submittedInquiry.sessionHours ?? STANDARD_SESSION_HOURS) * 60,
+                                  )}{' '}
+                                  PHT
+                                </dd>
+                              </div>
+                            ) : null}
+                            {submittedInquiry.sessionHours && submittedInquiry.sessionHours > STANDARD_SESSION_HOURS ? (
+                              <div>
+                                <dt className="uppercase tracking-[0.12em] text-ink-muted">Session Duration</dt>
+                                <dd className="editorial-nums mt-0.5 text-sm text-ink">
+                                  {submittedInquiry.sessionHours} hours
                                 </dd>
                               </div>
                             ) : null}
@@ -521,12 +633,69 @@ export function BookPage() {
                               <dt className="uppercase tracking-[0.12em] text-ink-muted">Preferred Format</dt>
                               <dd className="mt-0.5 text-sm text-ink">{submittedInquiry.preferredService}</dd>
                             </div>
+                            {submittedInquiry.eventName ? (
+                              <div className="sm:col-span-2">
+                                <dt className="uppercase tracking-[0.12em] text-ink-muted">Event Title / Theme</dt>
+                                <dd className="mt-0.5 text-sm text-ink">{submittedInquiry.eventName}</dd>
+                              </div>
+                            ) : null}
                             <div className="sm:col-span-2">
                               <dt className="uppercase tracking-[0.12em] text-ink-muted">Your Contact</dt>
                               <dd className="mt-0.5 break-all text-sm text-ink">{submittedInquiry.contactInfo}</dd>
                             </div>
+                            {submittedInquiry.additionalRequirements ? (
+                              <div className="sm:col-span-2">
+                                <dt className="uppercase tracking-[0.12em] text-ink-muted">Notes</dt>
+                                <dd className="mt-0.5 whitespace-pre-wrap text-sm text-ink">
+                                  {submittedInquiry.additionalRequirements}
+                                </dd>
+                              </div>
+                            ) : null}
                           </dl>
                         ) : null}
+
+                        {submittedInquiry ? (
+                          <div className="mt-5 flex flex-wrap gap-2.5">
+                            <button
+                              type="button"
+                              onClick={handleCopySummary}
+                              className="empress-press inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xs border border-navy bg-navy px-4 font-sans text-xs font-medium uppercase tracking-[0.12em] text-ivory hover:bg-navy-elevated"
+                            >
+                              {copiedSummary ? (
+                                <>
+                                  <Check className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                                  Copied Summary
+                                </>
+                              ) : (
+                                <>
+                                  <Copy className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+                                  Copy Reference &amp; Summary
+                                </>
+                              )}
+                            </button>
+                            <a
+                              href={contact.messengerUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="empress-press inline-flex min-h-11 items-center gap-1.5 rounded-xs border border-border-light-strong bg-ivory px-4 font-sans text-xs font-medium uppercase tracking-[0.12em] text-navy no-underline hover:border-navy"
+                            >
+                              Message on Messenger
+                              <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+                            </a>
+                            <a
+                              href={buildCustomerCalendarReminderUrl(submittedInquiry, result.referenceId)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="empress-press inline-flex min-h-11 items-center gap-1.5 rounded-xs border border-border-light-strong bg-ivory px-4 font-sans text-xs font-medium uppercase tracking-[0.12em] text-navy no-underline hover:border-navy"
+                            >
+                              <CalendarPlus className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+                              Save Tentative Reminder
+                            </a>
+                          </div>
+                        ) : null}
+                        <p className="sr-only" aria-live="polite">
+                          {copiedSummary ? 'Inquiry reference and summary copied to clipboard.' : ''}
+                        </p>
 
                         {isLocalPreview ? (
                           <p className="mt-5 font-sans text-xs leading-relaxed text-warning-light">
@@ -787,14 +956,24 @@ export function BookPage() {
                         <input
                           id="eventDate"
                           type="date"
-                          min={getTodayManilaIsoDate()}
+                          min={todayManila}
                           aria-required="true"
                           aria-invalid={Boolean(errors.eventDate)}
-                          aria-describedby={errors.eventDate ? 'eventDate-error' : undefined}
+                          aria-describedby={
+                            errors.eventDate
+                              ? 'eventDate-error'
+                              : selectedDateSummary?.status === 'booked' ||
+                                  selectedDateSummary?.status === 'limited'
+                                ? 'eventDate-availability-note'
+                                : undefined
+                          }
                           className={cn(
                             fieldBaseClassName,
                             'editorial-nums h-12',
                             errors.eventDate && 'border-error-light',
+                            !errors.eventDate &&
+                              selectedDateSummary?.status === 'booked' &&
+                              'border-error-light',
                           )}
                           {...register('eventDate')}
                         />
@@ -802,10 +981,26 @@ export function BookPage() {
                           <p id="eventDate-error" className={errorTextClassName}>
                             {errors.eventDate.message}
                           </p>
+                        ) : selectedDateSummary?.status === 'booked' ? (
+                          <p
+                            id="eventDate-availability-note"
+                            role="status"
+                            className="mt-1.5 font-sans text-xs leading-relaxed text-error-light"
+                          >
+                            Heads up: this date is currently marked <strong>Fully Booked</strong> on our calendar. Pick another date or submit anyway to ask about waitlist openings.
+                          </p>
+                        ) : selectedDateSummary?.status === 'limited' ? (
+                          <p
+                            id="eventDate-availability-note"
+                            role="status"
+                            className="mt-1.5 font-sans text-xs leading-relaxed text-warning-light"
+                          >
+                            Limited availability: only <strong>1 slot left</strong> on this date. Unavailable times are disabled beside it.
+                          </p>
                         ) : null}
                       </div>
 
-                      {/* 3b. Optional Preferred Start Time (5-hr session) */}
+                      {/* 3b. Optional Preferred Start Time */}
                       <div>
                         <label htmlFor="eventStartTime" className={labelClassName}>
                           Preferred Start Time{' '}
@@ -831,10 +1026,18 @@ export function BookPage() {
                           >
                             <option value="">Flexible / To be confirmed</option>
                             {TIME_SLOT_OPTIONS.map((slot) => {
-                              const conflict = isStartTimeConflicting(slot, selectedDateSummary);
+                              const conflict = isStartTimeConflicting(
+                                slot,
+                                selectedDateSummary,
+                                sessionDurationMinutes,
+                                {
+                                  isoDate: eventDateValue,
+                                  todayManilaIso: todayManila,
+                                },
+                              );
                               return (
                                 <option key={slot} value={slot} disabled={conflict}>
-                                  {formatSessionRange(slot)}
+                                  {formatSessionRange(slot, sessionDurationMinutes)}
                                   {conflict ? ' (Unavailable)' : ''}
                                 </option>
                               );
@@ -850,13 +1053,53 @@ export function BookPage() {
                           id="eventStartTime-hint"
                           className="mt-1.5 font-sans text-xs text-ink-muted"
                         >
-                          Standard 5-hour session (Philippine Time).
+                          {sessionHoursValue}-hour session (Philippine Time, UTC+8).
                         </p>
                         {errors.eventStartTime ? (
                           <p id="eventStartTime-error" className={errorTextClassName}>
                             {errors.eventStartTime.message}
                           </p>
                         ) : null}
+                      </div>
+
+                      {/* 3c. Session Duration */}
+                      <div className="sm:col-span-2">
+                        <label htmlFor="sessionHours" className={labelClassName}>
+                          Session Duration{' '}
+                          <span className="font-normal normal-case tracking-normal text-ink-muted">
+                            (extended hours +₱500/hr)
+                          </span>
+                        </label>
+                        <div className="relative">
+                          <select
+                            id="sessionHours"
+                            aria-invalid={Boolean(errors.sessionHours)}
+                            aria-describedby="sessionHours-hint"
+                            className={cn(
+                              fieldBaseClassName,
+                              'editorial-nums h-12 appearance-none pr-10',
+                              errors.sessionHours && 'border-error-light',
+                            )}
+                            {...register('sessionHours', { valueAsNumber: true })}
+                          >
+                            {SESSION_DURATION_OPTIONS.map((opt) => (
+                              <option key={opt.hours} value={opt.hours}>
+                                {opt.label}
+                              </option>
+                            ))}
+                          </select>
+                          <ChevronDown
+                            className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted"
+                            strokeWidth={1.5}
+                            aria-hidden="true"
+                          />
+                        </div>
+                        <p
+                          id="sessionHours-hint"
+                          className="mt-1.5 font-sans text-xs text-ink-muted"
+                        >
+                          Time conflicts on the calendar above automatically adjust to match your selected duration.
+                        </p>
                       </div>
 
                       {/* 4. Event Type */}

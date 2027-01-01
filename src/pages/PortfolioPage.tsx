@@ -31,6 +31,7 @@ export function PortfolioPage() {
   const filter = parseCategoryParam(searchParams.get('category'));
   const { events, isLoading, error, source, reload } = usePortfolio({ filter });
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const [printFormatFilter, setPrintFormatFilter] = useState<'all' | 'strips' | 'cards'>('all');
   const [hasSeenLiveEvents, setHasSeenLiveEvents] = useState(false);
   const hasMountedRef = useRef(false);
 
@@ -66,6 +67,7 @@ export function PortfolioPage() {
 
   function handleFilterChange(nextFilter: PortfolioFilter) {
     closeLightbox();
+    setPrintFormatFilter('all');
     const nextParams = new URLSearchParams(searchParams);
     if (nextFilter === 'All') {
       nextParams.delete('category');
@@ -102,19 +104,29 @@ export function PortfolioPage() {
     [filter],
   );
 
+  const visibleSoftCopies = useMemo(() => {
+    if (printFormatFilter === 'strips') {
+      return filteredSoftCopies.filter((item) => item.orientation === 'portrait');
+    }
+    if (printFormatFilter === 'cards') {
+      return filteredSoftCopies.filter((item) => item.orientation === 'landscape');
+    }
+    return filteredSoftCopies;
+  }, [filteredSoftCopies, printFormatFilter]);
+
   const portraitSoftCopies = useMemo(
-    () => filteredSoftCopies.filter((item) => item.orientation === 'portrait'),
-    [filteredSoftCopies],
+    () => visibleSoftCopies.filter((item) => item.orientation === 'portrait'),
+    [visibleSoftCopies],
   );
 
   const landscapeSoftCopies = useMemo(
-    () => filteredSoftCopies.filter((item) => item.orientation === 'landscape'),
-    [filteredSoftCopies],
+    () => visibleSoftCopies.filter((item) => item.orientation === 'landscape'),
+    [visibleSoftCopies],
   );
 
   const { items: softCopyLightboxItems, indexById: softCopyIndexById } = useMemo(
-    () => buildSoftCopyLightboxItems(filteredSoftCopies),
-    [filteredSoftCopies],
+    () => buildSoftCopyLightboxItems(visibleSoftCopies),
+    [visibleSoftCopies],
   );
 
   function closeLightbox() {
@@ -324,7 +336,7 @@ export function PortfolioPage() {
         className="section-py-md bg-ivory-alt text-ink"
       >
         <Container size="wide">
-          <div className="mb-12 flex flex-col items-start justify-between gap-4 border-b border-border-light pb-6 sm:flex-row sm:items-end">
+          <div className="mb-8 flex flex-col items-start justify-between gap-4 border-b border-border-light pb-6 sm:flex-row sm:items-end">
             <SectionHeading
               eyebrow="Custom Print Archive"
               title="Print strips & keepsakes."
@@ -332,12 +344,55 @@ export function PortfolioPage() {
               theme="light"
             />
             <p className="editorial-nums shrink-0 font-sans text-xs font-medium uppercase tracking-[0.16em] text-ink-muted">
-              {String(filteredSoftCopies.length).padStart(2, '0')}{' '}
-              {filteredSoftCopies.length === 1 ? 'Print' : 'Prints'}
+              {String(visibleSoftCopies.length).padStart(2, '0')}{' '}
+              {visibleSoftCopies.length === 1 ? 'Print' : 'Prints'}
             </p>
           </div>
 
-          {filteredSoftCopies.length === 0 ? (
+          {filteredSoftCopies.length > 0 ? (
+            <div
+              role="group"
+              aria-label="Filter custom prints by format"
+              className="mb-10 flex flex-wrap gap-2"
+            >
+              {(
+                [
+                  { id: 'all', label: `All Formats (${filteredSoftCopies.length})` },
+                  {
+                    id: 'strips',
+                    label: `2×8 → 1×4 Strips (${filteredSoftCopies.filter((i) => i.orientation === 'portrait').length})`,
+                  },
+                  {
+                    id: 'cards',
+                    label: `4×6 Landscape Cards (${filteredSoftCopies.filter((i) => i.orientation === 'landscape').length})`,
+                  },
+                ] as const
+              ).map((option) => {
+                const active = printFormatFilter === option.id;
+                return (
+                  <button
+                    key={option.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => {
+                      closeLightbox();
+                      setPrintFormatFilter(option.id);
+                    }}
+                    className={cn(
+                      'empress-press editorial-nums min-h-10 cursor-pointer rounded-xs border px-3.5 font-sans text-xs font-medium uppercase tracking-[0.1em] transition-colors duration-150',
+                      active
+                        ? 'border-navy bg-navy text-ivory'
+                        : 'border-border-light-strong bg-ivory text-ink-secondary hover:border-navy hover:text-navy',
+                    )}
+                  >
+                    {option.label}
+                  </button>
+                );
+              })}
+            </div>
+          ) : null}
+
+          {visibleSoftCopies.length === 0 ? (
             <div className="rounded-xs border border-border-light bg-ivory px-6 py-12 text-center sm:px-10">
               <p className="font-sans text-eyebrow font-medium uppercase text-gold-ink">
                 No Published Prints
@@ -364,7 +419,7 @@ export function PortfolioPage() {
             </div>
           ) : (
             <motion.div
-              key={`prints-${filter}`}
+              key={`prints-${filter}-${printFormatFilter}`}
               initial={
                 prefersReducedMotion || !isFilterSwap
                   ? false

@@ -88,6 +88,12 @@ export const bookingInquirySchema = z.object({
       { message: 'Please select a valid preferred start time.' },
     )
     .optional(),
+  sessionHours: z
+    .number()
+    .int('Session duration must be a whole number of hours.')
+    .min(5, 'Minimum session is 5 hours.')
+    .max(12, 'Please use notes for sessions over 12 hours.')
+    .optional(),
   eventLocation: z
     .string()
     .trim()
@@ -119,6 +125,7 @@ const DEFAULT_VALUES: DefaultValues<BookingInquiryInput> = {
   eventName: '',
   eventDate: '',
   eventStartTime: '',
+  sessionHours: 5,
   eventLocation: '',
   preferredService: '',
   additionalRequirements: '',
@@ -164,6 +171,11 @@ export function useBookingForm(): {
           sanitized.eventStartTime = trimmedStartTime;
         } else {
           delete sanitized.eventStartTime;
+        }
+        if (typeof data.sessionHours === 'number' && data.sessionHours > 5) {
+          sanitized.sessionHours = data.sessionHours;
+        } else {
+          delete sanitized.sessionHours;
         }
         const payloadKey = JSON.stringify(sanitized);
         if (pendingAttemptRef.current?.payloadKey !== payloadKey) {

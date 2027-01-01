@@ -58,6 +58,15 @@ export function InvitationAct() {
 
             <div className="mt-5 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 font-sans text-xs">
               <a
+                href={contact.messengerUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-11 items-center gap-1 font-medium text-navy no-underline underline-offset-4 transition-colors duration-200 hover:text-gold-ink hover:underline sm:min-h-9"
+              >
+                Messenger ({OFFICIAL_CONTACT.facebookHandle})
+                <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+              </a>
+              <a
                 href={contact.facebookUrl}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -76,13 +85,10 @@ export function InvitationAct() {
                 <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
               </a>
               <a
-                href={contact.tiktokUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex min-h-11 items-center gap-1 text-navy no-underline underline-offset-4 transition-colors duration-200 hover:text-gold-ink hover:underline sm:min-h-9"
+                href={contact.smsHref}
+                className="editorial-nums inline-flex min-h-11 items-center gap-1 text-navy no-underline underline-offset-4 transition-colors duration-200 hover:text-gold-ink hover:underline sm:min-h-9"
               >
-                TikTok ({OFFICIAL_CONTACT.tiktokHandle})
-                <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+                SMS {contact.phone}
               </a>
             </div>
           </Reveal>

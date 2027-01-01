@@ -226,7 +226,7 @@ export function ServicesPage() {
       </section>
 
       {/* Section 2: Package Rate & Preferential Discounts (Linen Tint) */}
-      <section className="section-py-md border-b border-border-light bg-ivory-alt text-ink">
+      <section id="pricing" className="section-py-md scroll-mt-[var(--navbar-height)] border-b border-border-light bg-ivory-alt text-ink">
         <Container size="default">
           <Reveal>
             <SectionHeading

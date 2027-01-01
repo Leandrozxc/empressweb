@@ -8,6 +8,7 @@ import {
 import type { CalendarAvailabilityResponse } from '@/types';
 
 const CLIENT_CACHE_TTL_MS = 2 * 60 * 1000;
+const CLIENT_TIMEOUT_MS = 8000;
 
 interface CacheEntry {
   data: CalendarAvailabilityResponse;
@@ -18,6 +19,10 @@ const availabilityCache = new Map<string, CacheEntry>();
 
 export function clearAvailabilityCache(): void {
   availabilityCache.clear();
+}
+
+export interface FetchAvailabilityOptions {
+  bypassCache?: boolean;
 }
 
 async function resolveSupabaseClient() {
@@ -56,11 +61,14 @@ function buildFallbackResponse(
 export async function fetchCalendarAvailability(
   fromIso: string,
   toIso: string,
+  options?: FetchAvailabilityOptions,
 ): Promise<CalendarAvailabilityResponse> {
   const cacheKey = `${fromIso}:${toIso}`;
-  const cached = availabilityCache.get(cacheKey);
-  if (cached && cached.expiresAt > Date.now()) {
-    return cached.data;
+  if (!options?.bypassCache) {
+    const cached = availabilityCache.get(cacheKey);
+    if (cached && cached.expiresAt > Date.now()) {
+      return cached.data;
+    }
   }
 
   const client = await resolveSupabaseClient();
@@ -68,11 +76,17 @@ export async function fetchCalendarAvailability(
     return buildFallbackResponse(fromIso, toIso, { configured: false });
   }
 
+  let timeoutId: ReturnType<typeof setTimeout> | undefined;
   try {
-    const { data, error } = await client.functions.invoke<CalendarAvailabilityResponse>(
+    const invokePromise = client.functions.invoke<CalendarAvailabilityResponse>(
       'get-calendar-availability',
       { body: { from: fromIso, to: toIso } },
     );
+    const timeoutPromise = new Promise<never>((_, reject) => {
+      timeoutId = setTimeout(() => reject(new Error('timeout')), CLIENT_TIMEOUT_MS);
+    });
+
+    const { data, error } = await Promise.race([invokePromise, timeoutPromise]);
 
     if (error || !data || typeof data.configured !== 'boolean') {
       return buildFallbackResponse(fromIso, toIso, {
@@ -99,5 +113,7 @@ export async function fetchCalendarAvailability(
       configured: true,
       error: 'Unable to load live calendar right now. You can still select your preferred date and time below.',
     });
+  } finally {
+    if (timeoutId !== undefined) clearTimeout(timeoutId);
   }
 }

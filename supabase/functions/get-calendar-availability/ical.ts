@@ -711,12 +711,15 @@ export function parseIcalAvailability(
         const dayEndMs = dayStartMs + DAY_MS;
 
         const overlapsEvent = occ.startMs < dayEndMs && occ.endMs > dayStartMs;
+        const overlapsBookableEvent =
+          occ.startMs < dayEndMs &&
+          occ.endMs > dayStartMs + CANDIDATE_START_MIN * MINUTE_MS;
         const overlapsBuffer =
           bufferedStartMs < dayEndMs && bufferedEndMs > dayStartMs;
 
         if (overlapsBuffer) {
           const entry = ensureDay(cursor);
-          if (overlapsEvent) {
+          if (overlapsEvent && (occ.startMs >= dayStartMs || overlapsBookableEvent)) {
             entry.eventCount += 1;
           }
 
@@ -736,7 +739,8 @@ export function parseIcalAvailability(
             ? Math.min(1440, Math.ceil((occ.endMs - dayStartMs) / MINUTE_MS))
             : blockedStartMin;
 
-          if (blockedEndMin > blockedStartMin) {
+          // Ignore overnight spillover buffers that finish before bookable hours (06:00)
+          if (blockedEndMin > blockedStartMin && blockedEndMin > CANDIDATE_START_MIN) {
             entry.busyBlocks.push({
               startMin,
               endMin,

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Menu, X } from 'lucide-react';
+import { getContactInfo } from '@/config/contact';
 import { BrandLogo } from '@/components/ui/BrandLogo';
 import { Button } from '@/components/ui/Button';
 import { Container } from '@/components/ui/Container';
@@ -311,6 +312,22 @@ export function Navbar() {
                 <p className="mt-1.5 font-sans text-xs text-ink-on-dark-subtle">
                   Empress Photobooth &middot; Inquiry-based bookings.
                 </p>
+                <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 font-sans text-xs">
+                  <a
+                    href={getContactInfo().messengerUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-9 items-center text-ink-on-dark-muted no-underline underline-offset-4 hover:text-gold hover:underline"
+                  >
+                    Messenger
+                  </a>
+                  <a
+                    href={getContactInfo().smsHref}
+                    className="inline-flex min-h-9 items-center text-ink-on-dark-muted no-underline underline-offset-4 hover:text-gold hover:underline"
+                  >
+                    SMS / Call
+                  </a>
+                </div>
               </div>
             </motion.div>
           </div>

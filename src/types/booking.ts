@@ -28,6 +28,15 @@ export const PREFERRED_SERVICE_OPTIONS = [
 
 export type PreferredServiceOption = (typeof PREFERRED_SERVICE_OPTIONS)[number];
 
+export const SESSION_DURATION_OPTIONS = [
+  { hours: 5, label: '5 hours — Standard Package (₱4,000)' },
+  { hours: 6, label: '6 hours — +1 extended hr (+₱500)' },
+  { hours: 7, label: '7 hours — +2 extended hrs (+₱1,000)' },
+  { hours: 8, label: '8 hours — +3 extended hrs (+₱1,500)' },
+  { hours: 9, label: '9 hours — +4 extended hrs (+₱2,000)' },
+  { hours: 10, label: '10 hours — +5 extended hrs (+₱2,500)' },
+] as const;
+
 export interface BookingInquiryInput {
   clientName: string;
   contactInfo: string; // Email, phone, or messaging handle
@@ -35,6 +44,7 @@ export interface BookingInquiryInput {
   eventType: BookingEventType;
   eventDate: string; // YYYY-MM-DD
   eventStartTime?: string; // Optional HH:MM (24-hour Asia/Manila)
+  sessionHours?: number; // Optional 5..12 (defaults to 5 when omitted)
   eventLocation: string;
   expectedGuests: number;
   preferredService: string;
