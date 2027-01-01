@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   AlertCircle,
@@ -366,6 +366,19 @@ export function BookPage() {
                   discount={discountOption}
                   preferredService={preferredServiceValue}
                 />
+
+                <div className="mt-4 rounded-xs border border-border-light bg-ivory-alt px-4 py-3.5 font-sans text-xs leading-relaxed text-ink-secondary">
+                  <p>
+                    Need deposit, out-of-town transport, ingress, or layout-deadline details?
+                  </p>
+                  <Link
+                    to="/services#faq"
+                    className="mt-1.5 inline-flex min-h-11 items-center gap-1 font-medium text-navy underline underline-offset-4 transition-colors duration-200 hover:text-gold-ink sm:min-h-0"
+                  >
+                    Read the full FAQ
+                    <ArrowUpRight className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} aria-hidden="true" />
+                  </Link>
+                </div>
 
                 <div className="mt-8 border-t border-border-light-strong pt-6">
                   <p className="font-sans text-eyebrow font-medium uppercase text-gold-ink">

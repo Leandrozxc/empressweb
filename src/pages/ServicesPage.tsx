@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { ArrowRight, Check, ChevronDown, Clock, MapPin, PlugZap, Sun } from 'lucide-react';
+import { useEffect } from 'react';
+import { ArrowRight, Check, Clock, MapPin, PlugZap, Sun } from 'lucide-react';
 import { OFFICIAL_PRICING } from '@/config/contact';
 import { Button } from '@/components/ui/Button';
 import { Container } from '@/components/ui/Container';
@@ -7,6 +7,7 @@ import { Reveal } from '@/components/ui/Reveal';
 import { SectionHeading } from '@/components/ui/SectionHeading';
 import { GalleryImage } from '@/components/portfolio/GalleryImage';
 import { PackageEstimateCalculator } from '@/components/services/PackageEstimateCalculator';
+import { ServicesFaqSection } from '@/components/services/ServicesFaqSection';
 
 const INCLUDED_FEATURES = [
   {
@@ -93,45 +94,6 @@ const EVENT_SCENARIOS = [
   },
 ] as const;
 
-const FAQ_ITEMS = [
-  {
-    id: 'faq-pricing',
-    question: 'How much is the package, and do you offer discounts or extensions?',
-    answer:
-      'Our standard package is ₱4,000 for a 5-hour photobooth session with unlimited physical prints, instant digital soft copies, exclusive timelapse video, full equipment & technical on-site support, and a custom layout of your choice. Extended hours are +₱500 per hour. We also offer a ₱500 student discount (₱3,500), and we can do ₱3,500 if our on-site crew is included in event meals (when meals are served). Please note that our on-site personnel consists of 3–5 staff members depending on availability.',
-  },
-  {
-    id: 'faq-reservation',
-    question: 'Does submitting an inquiry automatically reserve my event date?',
-    answer:
-      'No. Submitting an inquiry starts an availability check and custom quotation. Your date is only confirmed after our Cebu team reviews availability and finalizes booking details with you directly.',
-  },
-  {
-    id: 'faq-formats',
-    question: 'Which print formats are available?',
-    answer:
-      'Our default format is a 2×8 twin sheet cleanly cut into two 1×4 keepsake strips. We also offer 4×6 landscape keepsake cards, borderless strips, and custom-requested formats mentioned in your inquiry.',
-  },
-  {
-    id: 'faq-design',
-    question: 'How does custom strip design and revision work?',
-    answer:
-      'Once your inquiry moves forward, send us your required design elements, names, colors, or logos. Our team creates your layout, shares the draft ahead of event day, and includes complimentary revisions.',
-  },
-  {
-    id: 'faq-digital-props',
-    question: 'Are digital soft copies, timelapse videos, and props included?',
-    answer:
-      'Yes—QR access for instant digital soft copies and the exclusive timelapse video is included in every booking at no extra fee. A limited selection of curated props is also available upon request when you book.',
-  },
-  {
-    id: 'faq-venue',
-    question: 'What does our venue need to prepare?',
-    answer:
-      'Please reserve an approximately 2.5m × 2.5m level area near your guest flow with one dedicated 220V outlet. Outdoor setups require a covered tent or shaded shelter to protect lighting and printing equipment. For venue gate passes or meal planning, note that our crew consists of 3–5 personnel depending on availability.',
-  },
-] as const;
-
 const SETUP_REQUIREMENTS = [
   {
     icon: MapPin,
@@ -151,13 +113,11 @@ const SETUP_REQUIREMENTS = [
   {
     icon: Clock,
     label: 'Setup Lead Time',
-    value: 'Our team arrives early to set up and test lighting before event start.',
+    value: 'Our team arrives about 1–1.5 hours before start time to set up and test lighting.',
   },
 ] as const;
 
 export function ServicesPage() {
-  const [openFaqId, setOpenFaqId] = useState<string | null>(FAQ_ITEMS[0].id);
-
   useEffect(() => {
     const previousTitle = document.title;
     document.title = 'Services — Empress and Co.';
@@ -504,69 +464,15 @@ export function ServicesPage() {
               On-Site Crew (Gate Pass &amp; Meal Planning):
             </strong>{' '}
             Our technical support team consists of 3&ndash;5 personnel depending
-            on availability. If our crew is included in event meals (when
-            served), we can offer the ₱3,500 crew-meal rate.
+            on availability, with final headcount confirmed ahead of event day
+            for venue gate passes. If our crew is included in event meals (packed
+            or plated meals accepted), we can offer the ₱3,500 crew-meal rate.
           </div>
         </Container>
       </section>
 
       {/* Section 5: Frequently Asked Questions (Linen Tint) */}
-      <section className="section-py-md border-b border-border-light bg-ivory-alt text-ink">
-        <Container size="default">
-          <div className="grid gap-10 lg:grid-cols-12 lg:gap-12">
-            <Reveal className="lg:col-span-4">
-              <SectionHeading
-                eyebrow="Common Questions"
-                title="Before you inquire."
-                description="Quick, straightforward answers about our booking process, print formats, and event setup."
-                theme="light"
-              />
-            </Reveal>
-
-            <div className="lg:col-span-8">
-              <div className="border-t border-border-light-strong">
-                {FAQ_ITEMS.map((item) => {
-                  const isOpen = openFaqId === item.id;
-                  const panelId = `${item.id}-panel`;
-                  return (
-                    <div key={item.id} className="border-b border-border-light">
-                      <h3>
-                        <button
-                          type="button"
-                          aria-expanded={isOpen}
-                          aria-controls={panelId}
-                          onClick={() => setOpenFaqId(isOpen ? null : item.id)}
-                          className="empress-press flex min-h-11 w-full cursor-pointer items-center justify-between gap-4 py-5 text-left"
-                        >
-                          <span className="font-serif text-xl font-normal text-ink sm:text-2xl">
-                            {item.question}
-                          </span>
-                          <ChevronDown
-                            className={`h-5 w-5 shrink-0 text-gold-ink transition-transform duration-200 ${
-                              isOpen ? 'rotate-180' : ''
-                            }`}
-                            strokeWidth={1.5}
-                            aria-hidden="true"
-                          />
-                        </button>
-                      </h3>
-                      {isOpen ? (
-                        <div
-                          id={panelId}
-                          role="region"
-                          className="pb-5 pr-8 font-sans text-sm leading-relaxed text-ink-secondary"
-                        >
-                          {item.answer}
-                        </div>
-                      ) : null}
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-        </Container>
-      </section>
+      <ServicesFaqSection />
 
       {/* Closing CTA band (Soft White contrasting cleanly against dark Footer) */}
       <section className="section-py-md bg-ivory text-ink">
