@@ -6,6 +6,7 @@ import { Container } from '@/components/ui/Container';
 import { Reveal } from '@/components/ui/Reveal';
 import { SectionHeading } from '@/components/ui/SectionHeading';
 import { GalleryImage } from '@/components/portfolio/GalleryImage';
+import { PackageEstimateCalculator } from '@/components/services/PackageEstimateCalculator';
 
 const INCLUDED_FEATURES = [
   {
@@ -300,20 +301,9 @@ export function ServicesPage() {
             </div>
           </div>
 
-          <div className="mt-6 flex flex-col items-start justify-between gap-4 rounded-xs border border-border-light-strong bg-ivory px-6 py-5 sm:flex-row sm:items-center sm:px-8">
-            <div>
-              <p className="font-serif text-xl font-normal text-ink">
-                Confirm your date &amp; applicable rate.
-              </p>
-              <p className="mt-1 font-sans text-xs text-ink-secondary">
-                Final rate (including any applicable discount, extended hours, or venue logistics) is confirmed personally upon inquiry. No online payment required; submitting an inquiry does not automatically lock your date.
-              </p>
-            </div>
-            <Button to="/book" variant="primary" size="md" className="shrink-0">
-              Check Availability
-              <ArrowRight className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
-            </Button>
-          </div>
+          <Reveal className="mt-8">
+            <PackageEstimateCalculator />
+          </Reveal>
         </Container>
       </section>
 
