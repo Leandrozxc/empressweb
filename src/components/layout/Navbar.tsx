@@ -117,11 +117,11 @@ export function Navbar() {
       <header
         data-surface="dark"
         className={cn(
-          'sticky top-0 z-40 h-[var(--navbar-height)] w-full border-b bg-navy text-ink-on-dark transition-[border-color] duration-200',
+          'sticky top-0 z-40 min-h-[var(--navbar-height)] w-full border-b bg-navy pt-[env(safe-area-inset-top,0px)] text-ink-on-dark transition-[border-color] duration-200',
           isScrolled ? 'border-border-dark-gold' : 'border-border-dark',
         )}
       >
-        <Container size="wide" className="flex h-full items-center justify-between gap-3 sm:gap-6">
+        <Container size="wide" className="flex h-[var(--navbar-height)] items-center justify-between gap-3 sm:gap-6">
           <Link
             to="/"
             className="inline-flex shrink-0 items-center py-1 no-underline"
@@ -243,7 +243,7 @@ export function Navbar() {
                     }
               }
               transition={{ duration: prefersReducedMotion ? 0.14 : DURATION.panelEnter, ease: EASE_DRAWER }}
-              className="fixed inset-y-0 right-0 flex w-full max-w-xs flex-col border-l border-border-dark-gold bg-navy text-ink-on-dark"
+              className="fixed inset-y-0 right-0 flex w-full max-w-xs flex-col overflow-y-auto overscroll-contain border-l border-border-dark-gold bg-navy text-ink-on-dark"
             >
               <div className="flex h-[var(--navbar-height)] items-center justify-between border-b border-border-dark px-5">
                 <BrandLogo variant="light" />
@@ -305,7 +305,7 @@ export function Navbar() {
                 </div>
               </nav>
 
-              <div className="border-t border-border-dark px-5 py-5">
+              <div className="border-t border-border-dark px-5 py-5 pb-[max(1.25rem,env(safe-area-inset-bottom,0px))]">
                 <p className="font-sans text-xs font-medium uppercase tracking-[0.18em] text-gold">
                   Cebu, Philippines
                 </p>

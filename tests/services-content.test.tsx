@@ -458,7 +458,7 @@ describe('Service Layer — Unconfigured & Mocked Supabase', () => {
     expect(res.message).toBe('Database write timed out.');
   });
 
-  it('bookingService falls back on 404 edge function and reuses the exact same referenceCode', async () => {
+  it('bookingService returns retry/contact error on 404 edge function without direct PostgREST insert', async () => {
     const invokeMock = vi.fn().mockResolvedValue({
       data: null,
       error: {
@@ -466,8 +466,7 @@ describe('Service Layer — Unconfigured & Mocked Supabase', () => {
         context: new Response('Not Found', { status: 404 }),
       },
     });
-    const insertMock = vi.fn().mockResolvedValue({ error: null });
-    const fromMock = vi.fn().mockReturnValue({ insert: insertMock });
+    const fromMock = vi.fn();
 
     vi.doMock('@/lib/supabase', () => ({
       isSupabaseConfigured: true,
@@ -480,24 +479,18 @@ describe('Service Layer — Unconfigured & Mocked Supabase', () => {
     const { submitBookingInquiry } = await import('@/services/bookingService');
     const res = await submitBookingInquiry(SAMPLE_INQUIRY);
 
-    const invokedRef = invokeMock.mock.calls[0]?.[1]?.body?.referenceCode;
-    expect(invokedRef).toMatch(/^EMP-\d{6}-[A-F0-9]{6}$/);
-    expect(fromMock).toHaveBeenCalledWith('booking_inquiries');
-    expect(insertMock).toHaveBeenCalledWith(
-      expect.objectContaining({ reference_code: invokedRef }),
-    );
-    expect(res.success).toBe(true);
-    expect(res.mode).toBe('supabase');
-    expect(res.referenceId).toBe(invokedRef);
+    expect(fromMock).not.toHaveBeenCalled();
+    expect(res.success).toBe(false);
+    expect(res.mode).toBe('edge-function');
+    expect(res.message).toMatch(/unable to reach the inquiry service/i);
   });
 
-  it('bookingService falls back to direct anon INSERT (no .select()) when edge function is unreachable', async () => {
+  it('bookingService returns retry/contact error on FunctionsFetchError without direct PostgREST insert', async () => {
     const invokeMock = vi.fn().mockResolvedValue({
       data: null,
       error: { name: 'FunctionsFetchError' },
     });
-    const insertMock = vi.fn().mockResolvedValue({ error: null });
-    const fromMock = vi.fn().mockReturnValue({ insert: insertMock });
+    const fromMock = vi.fn();
 
     vi.doMock('@/lib/supabase', () => ({
       isSupabaseConfigured: true,
@@ -510,35 +503,18 @@ describe('Service Layer — Unconfigured & Mocked Supabase', () => {
     const { submitBookingInquiry } = await import('@/services/bookingService');
     const res = await submitBookingInquiry(SAMPLE_INQUIRY);
 
-    const invokedRef = invokeMock.mock.calls[0]?.[1]?.body?.referenceCode;
-    expect(fromMock).toHaveBeenCalledWith('booking_inquiries');
-    expect(insertMock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        reference_code: invokedRef,
-        client_name: 'Jordan Cruz',
-        contact_info: 'jordan@example.test',
-        event_name: 'Year-End Gathering',
-        event_type: 'Corporate Events',
-        expected_guests: 150,
-        status: 'new',
-        admin_notes: null,
-        additional_requirements: 'Company logo footer',
-      }),
-    );
-    expect(res.success).toBe(true);
-    expect(res.mode).toBe('supabase');
-    expect(res.referenceId).toBe(invokedRef);
+    expect(fromMock).not.toHaveBeenCalled();
+    expect(res.success).toBe(false);
+    expect(res.mode).toBe('edge-function');
+    expect(res.message).toMatch(/messenger or phone/i);
   });
 
-  it('bookingService treats 23505 on network-drop fallback as idempotent success without creating a duplicate row', async () => {
+  it('bookingService returns retry/contact error on FunctionsRelayError without direct PostgREST insert', async () => {
     const invokeMock = vi.fn().mockResolvedValue({
       data: null,
       error: { name: 'FunctionsRelayError' },
     });
-    const insertMock = vi
-      .fn()
-      .mockResolvedValueOnce({ error: { code: '23505', message: 'duplicate key' } });
-    const fromMock = vi.fn().mockReturnValue({ insert: insertMock });
+    const fromMock = vi.fn();
 
     vi.doMock('@/lib/supabase', () => ({
       isSupabaseConfigured: true,
@@ -553,13 +529,13 @@ describe('Service Layer — Unconfigured & Mocked Supabase', () => {
       referenceCode: 'EMP-261230-SAFE01',
     });
 
-    expect(insertMock).toHaveBeenCalledTimes(1);
-    expect(res.success).toBe(true);
-    expect(res.mode).toBe('supabase');
-    expect(res.referenceId).toBe('EMP-261230-SAFE01');
+    expect(fromMock).not.toHaveBeenCalled();
+    expect(res.success).toBe(false);
+    expect(res.mode).toBe('edge-function');
+    expect(res.message).toMatch(/unable to reach the inquiry service/i);
   });
 
-  it('bookingService retries direct INSERT once on 23505 collision when falling back from 404 undeployed function', async () => {
+  it('bookingService never invokes direct anon INSERT when 404 is returned with a caller referenceCode', async () => {
     const invokeMock = vi.fn().mockResolvedValue({
       data: null,
       error: {
@@ -567,11 +543,7 @@ describe('Service Layer — Unconfigured & Mocked Supabase', () => {
         context: new Response('Not Found', { status: 404 }),
       },
     });
-    const insertMock = vi
-      .fn()
-      .mockResolvedValueOnce({ error: { code: '23505', message: 'duplicate key' } })
-      .mockResolvedValueOnce({ error: null });
-    const fromMock = vi.fn().mockReturnValue({ insert: insertMock });
+    const fromMock = vi.fn();
 
     vi.doMock('@/lib/supabase', () => ({
       isSupabaseConfigured: true,
@@ -582,16 +554,14 @@ describe('Service Layer — Unconfigured & Mocked Supabase', () => {
     }));
 
     const { submitBookingInquiry } = await import('@/services/bookingService');
-    const res = await submitBookingInquiry(SAMPLE_INQUIRY);
+    const res = await submitBookingInquiry(SAMPLE_INQUIRY, {
+      referenceCode: 'EMP-261230-NOANON',
+    });
 
-    expect(insertMock).toHaveBeenCalledTimes(2);
-    const firstCode = insertMock.mock.calls[0]?.[0]?.reference_code;
-    const secondCode = insertMock.mock.calls[1]?.[0]?.reference_code;
-    expect(firstCode).toMatch(/^EMP-\d{6}-[A-F0-9]{6}$/);
-    expect(secondCode).toMatch(/^EMP-\d{6}-[A-F0-9]{6}$/);
-    expect(res.success).toBe(true);
-    expect(res.mode).toBe('supabase');
-    expect(res.referenceId).toBe(secondCode);
+    expect(fromMock).not.toHaveBeenCalled();
+    expect(res.success).toBe(false);
+    expect(res.mode).toBe('edge-function');
+    expect(res.message).toMatch(/retry in a moment/i);
   });
 
   it('bookingService returns service error on 403 and validation errors on 422 without fallback', async () => {
@@ -639,10 +609,9 @@ describe('Service Layer — Unconfigured & Mocked Supabase', () => {
     expect(fromMock).not.toHaveBeenCalled();
   });
 
-  it('bookingService returns failure result when fallback direct INSERT fails', async () => {
+  it('bookingService returns failure result without direct insert when invoke throws a network error', async () => {
     const invokeMock = vi.fn().mockRejectedValue(new Error('Network down'));
-    const insertMock = vi.fn().mockResolvedValue({ error: { message: 'RLS denied' } });
-    const fromMock = vi.fn().mockReturnValue({ insert: insertMock });
+    const fromMock = vi.fn();
 
     vi.doMock('@/lib/supabase', () => ({
       isSupabaseConfigured: true,
@@ -655,9 +624,10 @@ describe('Service Layer — Unconfigured & Mocked Supabase', () => {
     const { submitBookingInquiry } = await import('@/services/bookingService');
     const res = await submitBookingInquiry(SAMPLE_INQUIRY);
 
+    expect(fromMock).not.toHaveBeenCalled();
     expect(res.success).toBe(false);
-    expect(res.mode).toBe('supabase');
-    expect(res.message).toMatch(/could not save your inquiry/i);
+    expect(res.mode).toBe('edge-function');
+    expect(res.message).toMatch(/unable to reach the inquiry service/i);
   });
 
   it('portfolioService fetchPublishedPortfolioEvents handles thrown exceptions cleanly', async () => {

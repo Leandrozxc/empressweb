@@ -13,6 +13,8 @@
     scroll-padding-top: calc(var(--navbar-height) + 1rem);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
     text-rendering: optimizeLegibility;
     font-feature-settings: "kern" 1, "liga" 1;
   }
@@ -56,12 +58,32 @@
     outline-offset: 2px;
   }
 
-  /* Accessible form controls base */
+  /* Accessible form controls base + native mobile touch handling */
   input,
   select,
   textarea,
   button {
     font-family: inherit;
+  }
+
+  a {
+    touch-action: manipulation;
+  }
+
+  button,
+  [role="button"] {
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  @media (pointer: coarse) {
+    input,
+    select,
+    textarea {
+      font-size: 16px;
+    }
   }
 
   /* Subtle editorial scrollbar */
@@ -268,5 +290,50 @@
 
   .hairline-gold {
     border-color: var(--color-border-dark-gold);
+  }
+}
+
+/* Editorial print styles for clean inquiry receipts & services sheets */
+@media print {
+  @page {
+    margin: 1.4cm;
+  }
+
+  header,
+  footer,
+  nav,
+  .no-print,
+  [data-print="hide"] {
+    display: none !important;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    color: #031d3e !important;
+    min-height: auto !important;
+    overflow: visible !important;
+  }
+
+  [data-surface="dark"] {
+    background: #ffffff !important;
+    color: #031d3e !important;
+    border-color: #cbd5e1 !important;
+  }
+
+  [data-surface="dark"] * {
+    color: #031d3e !important;
+    border-color: #cbd5e1 !important;
+  }
+
+  article,
+  dl,
+  .print-keep {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  * {
+    box-shadow: none !important;
   }
 }
