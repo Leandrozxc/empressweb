@@ -4,6 +4,4 @@
 User-agent: *
 Allow: /
 
-# TODO (Domain Launch): Uncomment and replace with your registered production domain.
-# Example:
-# Sitemap: https://example.com/sitemap.xml
+Sitemap: https://empressweb.vercel.app/sitemap.xml

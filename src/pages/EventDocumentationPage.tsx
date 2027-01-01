@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { AlertCircle, ArrowLeft, ArrowRight, RotateCw } from 'lucide-react';
+import { AlertCircle, ArrowLeft, ArrowRight, Check, Link2, RotateCw } from 'lucide-react';
 import { usePortfolioEvent } from '@/hooks/usePortfolio';
 import {
   CURATED_DOCUMENTATION_EVENTS,
@@ -11,10 +11,13 @@ import { Button } from '@/components/ui/Button';
 import { Container } from '@/components/ui/Container';
 import { Lightbox } from '@/components/ui/Lightbox';
 import { Reveal } from '@/components/ui/Reveal';
+import { SectionHeading } from '@/components/ui/SectionHeading';
 import { ArchivePlaceholderFrame } from '@/components/portfolio/ArchivePlaceholderFrame';
 import { GalleryImage } from '@/components/portfolio/GalleryImage';
+import { SoftCopyCard } from '@/components/portfolio/SoftCopyCard';
 import {
   buildLightboxItems,
+  buildSoftCopyLightboxItems,
   formatEventDate,
 } from '@/components/portfolio/portfolioUtils';
 
@@ -29,6 +32,8 @@ export function EventDocumentationPage() {
     reload,
   } = usePortfolioEvent(slug);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const [printLightboxIndex, setPrintLightboxIndex] = useState<number | null>(null);
+  const [copiedLink, setCopiedLink] = useState(false);
   const previousTitleRef = useRef<string | null>(null);
 
   const categoryParam = searchParams.get('category');
@@ -43,7 +48,20 @@ export function EventDocumentationPage() {
 
   useEffect(() => {
     setLightboxIndex(null);
+    setPrintLightboxIndex(null);
+    setCopiedLink(false);
   }, [slug]);
+
+  const handleCopyEventLink = async () => {
+    if (typeof window === 'undefined') return;
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setCopiedLink(true);
+      window.setTimeout(() => setCopiedLink(false), 2500);
+    } catch {
+      setCopiedLink(false);
+    }
+  };
 
   const event = useMemo(() => {
     if (!slug || isLoading || error) return null;
@@ -97,6 +115,38 @@ export function EventDocumentationPage() {
   const { items: lightboxItems } = useMemo(
     () => (event ? buildLightboxItems([event]) : { items: [] }),
     [event],
+  );
+
+  const isPrintArchive = useMemo(
+    () =>
+      orderedPhotos.length > 0 &&
+      orderedPhotos.every(
+        (photo) =>
+          photo.aspectRatio === 'portrait' ||
+          (photo.height != null && photo.width != null && photo.height > photo.width),
+      ),
+    [orderedPhotos],
+  );
+
+  const siblingEvents = useMemo(
+    () =>
+      activeCategory
+        ? CURATED_DOCUMENTATION_EVENTS.filter((item) => item.category === activeCategory)
+        : CURATED_DOCUMENTATION_EVENTS,
+    [activeCategory],
+  );
+
+  const matchingSoftCopies = useMemo(
+    () =>
+      event && !isPrintArchive
+        ? CURATED_SOFT_COPIES.filter((item) => item.eventTitle === event.title)
+        : [],
+    [event, isPrintArchive],
+  );
+
+  const { items: printLightboxItems, indexById: printIndexById } = useMemo(
+    () => buildSoftCopyLightboxItems(matchingSoftCopies),
+    [matchingSoftCopies],
   );
 
   if (isLoading && !event) {
@@ -223,32 +273,17 @@ export function EventDocumentationPage() {
   const formattedDate = formatEventDate(event.eventDate);
   const metaLine = [formattedDate, event.location].filter(Boolean).join(' · ');
   const photoCount = orderedPhotos.length;
-  const isPrintArchive =
-    orderedPhotos.length > 0 &&
-    orderedPhotos.every(
-      (photo) =>
-        photo.aspectRatio === 'portrait' ||
-        (photo.height != null && photo.width != null && photo.height > photo.width),
-    );
-  const curatedIndex = CURATED_DOCUMENTATION_EVENTS.findIndex(
-    (item) => item.slug === event.slug,
-  );
+  const curatedIndex = siblingEvents.findIndex((item) => item.slug === event.slug);
   const prevCuratedEvent =
-    curatedIndex >= 0
-      ? CURATED_DOCUMENTATION_EVENTS[
-          (curatedIndex - 1 + CURATED_DOCUMENTATION_EVENTS.length) %
-            CURATED_DOCUMENTATION_EVENTS.length
-        ]
+    curatedIndex >= 0 && siblingEvents.length > 1
+      ? siblingEvents[(curatedIndex - 1 + siblingEvents.length) % siblingEvents.length]
       : null;
   const nextCuratedEvent =
-    curatedIndex >= 0
-      ? CURATED_DOCUMENTATION_EVENTS[
-          (curatedIndex + 1) % CURATED_DOCUMENTATION_EVENTS.length
-        ]
+    curatedIndex >= 0 && siblingEvents.length > 1
+      ? siblingEvents[(curatedIndex + 1) % siblingEvents.length]
       : null;
-  const hasMatchingSoftCopies =
-    !isPrintArchive &&
-    CURATED_SOFT_COPIES.some((item) => item.eventTitle === event.title);
+  const hasMatchingSoftCopies = matchingSoftCopies.length > 0;
+  const bookHref = `/book?type=${encodeURIComponent(event.category)}`;
   const galleryGridClass =
     photoCount === 1
       ? 'mx-auto grid max-w-md grid-cols-1 gap-6'
@@ -300,6 +335,29 @@ export function EventDocumentationPage() {
               {event.description}
             </p>
           ) : null}
+
+          <div className="mt-6 flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={handleCopyEventLink}
+              className="empress-press inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xs border border-border-dark-gold bg-transparent px-4 font-sans text-xs font-medium uppercase tracking-[0.12em] text-ink-on-dark hover:border-gold hover:text-gold"
+            >
+              {copiedLink ? (
+                <>
+                  <Check className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                  Link Copied
+                </>
+              ) : (
+                <>
+                  <Link2 className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+                  Copy Event Link
+                </>
+              )}
+            </button>
+            <span className="sr-only" aria-live="polite">
+              {copiedLink ? 'Event gallery link copied to clipboard.' : ''}
+            </span>
+          </div>
         </Container>
       </section>
 
@@ -308,17 +366,17 @@ export function EventDocumentationPage() {
         <Container size="wide">
           {hasMatchingSoftCopies ? (
             <div className="mb-8 flex justify-end">
-              <Link
-                to={`/portfolio?category=${encodeURIComponent(event.category)}#custom-print-archive`}
+              <a
+                href="#event-custom-prints"
                 className="group inline-flex min-h-11 items-center gap-1.5 font-sans text-xs font-medium uppercase tracking-[0.14em] text-gold-ink no-underline underline-offset-4 hover:underline sm:min-h-9"
               >
-                View Matching Custom Prints
+                View Matching Custom Prints ({matchingSoftCopies.length})
                 <ArrowRight
                   className="empress-arrow-nudge h-3.5 w-3.5"
                   strokeWidth={1.5}
                   aria-hidden="true"
                 />
-              </Link>
+              </a>
             </div>
           ) : null}
 
@@ -417,18 +475,56 @@ export function EventDocumentationPage() {
               />
               Back to Event Galleries
             </Button>
-            <Button to="/book" variant="primary" size="md">
+            <Button to={bookHref} variant="primary" size="md">
               Check Availability
             </Button>
           </div>
         </Container>
       </section>
 
+      {hasMatchingSoftCopies ? (
+        <section
+          id="event-custom-prints"
+          className="section-py-md border-t border-border-light bg-ivory-alt text-ink"
+        >
+          <Container size="wide">
+            <div className="mb-10 border-b border-border-light pb-6">
+              <SectionHeading
+                eyebrow="Matching Custom Prints"
+                title="Print designs from this event."
+                description="Actual custom keepsake layouts produced for this celebration. Tap any print to inspect closely or request a similar style."
+                theme="light"
+              />
+            </div>
+
+            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
+              {matchingSoftCopies.map((item) => (
+                <SoftCopyCard
+                  key={item.id}
+                  item={item}
+                  onOpen={(id) => {
+                    const idx = printIndexById[id];
+                    if (typeof idx === 'number') setPrintLightboxIndex(idx);
+                  }}
+                />
+              ))}
+            </div>
+          </Container>
+        </section>
+      ) : null}
+
       <Lightbox
         items={lightboxItems}
         currentIndex={lightboxIndex}
         onClose={() => setLightboxIndex(null)}
         onNavigate={setLightboxIndex}
+      />
+
+      <Lightbox
+        items={printLightboxItems}
+        currentIndex={printLightboxIndex}
+        onClose={() => setPrintLightboxIndex(null)}
+        onNavigate={setPrintLightboxIndex}
       />
     </>
   );

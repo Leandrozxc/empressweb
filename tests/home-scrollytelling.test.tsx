@@ -271,7 +271,7 @@ describe('HomePage 6-Act Editorial Showcase', () => {
     expect(within(act4).getByText('→ 1×4')).toBeInTheDocument();
     expect(within(act4).getByText('4×6 Card')).toBeInTheDocument();
 
-    const cardButtons = within(act4).getAllByRole('button');
+    const cardButtons = within(act4).getAllByRole('button', { name: /^view /i });
     expect(cardButtons).toHaveLength(FEATURED_SOFT_COPIES.length);
 
     fireEvent.click(cardButtons[0]);

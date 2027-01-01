@@ -5,6 +5,7 @@ import { PageShell } from '@/components/layout/PageShell';
 import { ScrollToTop } from '@/components/layout/ScrollToTop';
 import { ErrorBoundary } from '@/components/ui/ErrorBoundary';
 import { HomePage } from '@/pages/HomePage';
+import { NotFoundPage } from '@/pages/NotFoundPage';
 
 const PortfolioPage = lazy(() =>
   import('@/pages/PortfolioPage').then((m) => ({ default: m.PortfolioPage }))
@@ -48,9 +49,12 @@ function AppRoutes() {
           <Route path="/portfolio" element={<PortfolioPage />} />
           <Route path="/portfolio/:slug" element={<EventDocumentationPage />} />
           <Route path="/services" element={<ServicesPage />} />
+          <Route path="/pricing" element={<Navigate to="/services#pricing" replace />} />
+          <Route path="/packages" element={<Navigate to="/services#pricing" replace />} />
           <Route path="/about" element={<AboutPage />} />
           <Route path="/book" element={<BookPage />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
+          <Route path="/contact" element={<Navigate to="/book" replace />} />
+          <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </Suspense>
     </ErrorBoundary>

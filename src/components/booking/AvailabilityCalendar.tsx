@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   CalendarClock,
   ChevronLeft,
@@ -10,11 +10,14 @@ import {
 import { getTodayManilaIsoDate } from '@/hooks/useBookingForm';
 import {
   QUICK_HOUR_SLOTS,
+  STANDARD_SESSION_HOURS,
   formatBusyWindowLabel,
   formatLongDateManila,
   formatMonthYear,
   formatSessionRange,
+  getCurrentManilaDateTimeLabel,
   getDayAvailabilityState,
+  getDeviceTimeZone,
   getMonthEndIso,
   getMonthGridDays,
   getMonthStartIso,
@@ -34,9 +37,13 @@ const MAX_MONTHS_AHEAD = 12;
 export interface AvailabilityCalendarProps {
   selectedDate: string;
   selectedStartTime: string;
+  sessionHours?: number;
   onSelectDate: (isoDate: string) => void;
   onSelectStartTime: (hhmm: string) => void;
-  onDaysLoaded?: (days: Record<string, CalendarDaySummary>) => void;
+  onDaysLoaded?: (
+    range: { from: string; to: string },
+    days: Record<string, CalendarDaySummary>,
+  ) => void;
   disabled?: boolean;
 }
 
@@ -55,6 +62,7 @@ function monthDiff(
 export function AvailabilityCalendar({
   selectedDate,
   selectedStartTime,
+  sessionHours = STANDARD_SESSION_HOURS,
   onSelectDate,
   onSelectStartTime,
   onDaysLoaded,
@@ -62,6 +70,9 @@ export function AvailabilityCalendar({
 }: AvailabilityCalendarProps) {
   const todayManila = useMemo(() => getTodayManilaIsoDate(), []);
   const minMonth = useMemo(() => getYearMonth(todayManila), [todayManila]);
+  const deviceTz = useMemo(() => getDeviceTimeZone(), []);
+  const isOutsideManila = deviceTz !== 'Asia/Manila';
+  const durationMinutes = sessionHours * 60;
 
   const [viewMonth, setViewMonth] = useState<{ year: number; month: number }>(() => {
     if (selectedDate && /^\d{4}-\d{2}-\d{2}$/.test(selectedDate) && selectedDate >= todayManila) {
@@ -72,7 +83,9 @@ export function AvailabilityCalendar({
 
   const [inspectedBookedDate, setInspectedBookedDate] = useState<string | null>(null);
   const [availability, setAvailability] = useState<CalendarAvailabilityResponse | null>(null);
+  const [loadedRangeKey, setLoadedRangeKey] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [retryToken, setRetryToken] = useState(0);
 
   // Follow external changes to #eventDate input (if user types/picks a date in another month)
   useEffect(() => {
@@ -90,22 +103,33 @@ export function AvailabilityCalendar({
   const monthStartIso = getMonthStartIso(viewMonth.year, viewMonth.month);
   const monthEndIso = getMonthEndIso(viewMonth.year, viewMonth.month);
   const fetchFromIso = monthStartIso < todayManila ? todayManila : monthStartIso;
+  const currentRangeKey = `${fetchFromIso}:${monthEndIso}`;
 
   useEffect(() => {
     let cancelled = false;
     setIsLoading(true);
 
-    fetchCalendarAvailability(fetchFromIso, monthEndIso).then((res) => {
+    const bypassCache = retryToken > 0;
+    fetchCalendarAvailability(
+      fetchFromIso,
+      monthEndIso,
+      bypassCache ? { bypassCache: true } : undefined,
+    ).then((res) => {
       if (cancelled) return;
       setAvailability(res);
+      setLoadedRangeKey(currentRangeKey);
       setIsLoading(false);
-      onDaysLoaded?.(res.days);
+      onDaysLoaded?.({ from: fetchFromIso, to: monthEndIso }, res.days);
     });
 
     return () => {
       cancelled = true;
     };
-  }, [fetchFromIso, monthEndIso, onDaysLoaded]);
+  }, [fetchFromIso, monthEndIso, currentRangeKey, onDaysLoaded, retryToken]);
+
+  const handleRetry = useCallback(() => {
+    setRetryToken((prev) => prev + 1);
+  }, []);
 
   const gridCells = useMemo(
     () => getMonthGridDays(viewMonth.year, viewMonth.month),
@@ -115,9 +139,16 @@ export function AvailabilityCalendar({
   const canGoPrev = monthDiff(minMonth, viewMonth) > 0;
   const canGoNext = monthDiff(minMonth, viewMonth) < MAX_MONTHS_AHEAD;
 
-  const daysMap = availability?.days ?? {};
+  const isMonthReady = !isLoading && loadedRangeKey === currentRangeKey;
+  const daysMap = isMonthReady ? (availability?.days ?? {}) : {};
+  const isLiveSynced = Boolean(availability?.configured && !availability?.error);
+  const verifiedUpTo = isLiveSynced && availability?.to ? availability.to : null;
+
   const activeDetailDate = inspectedBookedDate ?? (selectedDate >= todayManila ? selectedDate : '');
   const activeSummary = activeDetailDate ? daysMap[activeDetailDate] : undefined;
+  const isBeyondVerifiedRange = Boolean(
+    activeDetailDate && verifiedUpTo && activeDetailDate > verifiedUpTo,
+  );
   const activeStatus = activeDetailDate
     ? getDayAvailabilityState(activeDetailDate, todayManila, activeSummary)
     : null;
@@ -127,7 +158,7 @@ export function AvailabilityCalendar({
   );
 
   const handleSelectDay = (isoDate: string) => {
-    if (disabled) return;
+    if (disabled || isLoading) return;
     const summary = daysMap[isoDate];
     const status = getDayAvailabilityState(isoDate, todayManila, summary);
     if (status === 'past') return;
@@ -140,7 +171,13 @@ export function AvailabilityCalendar({
     setInspectedBookedDate(null);
     onSelectDate(isoDate);
 
-    if (selectedStartTime && isStartTimeConflicting(selectedStartTime, summary)) {
+    if (
+      selectedStartTime &&
+      isStartTimeConflicting(selectedStartTime, summary, durationMinutes, {
+        isoDate,
+        todayManilaIso: todayManila,
+      })
+    ) {
       onSelectStartTime('');
     }
   };
@@ -149,11 +186,16 @@ export function AvailabilityCalendar({
     if (disabled || !activeDetailDate || activeStatus === 'booked' || activeStatus === 'past') {
       return;
     }
-    if (isStartTimeConflicting(hhmm, activeSummary)) return;
+    if (
+      isStartTimeConflicting(hhmm, activeSummary, durationMinutes, {
+        isoDate: activeDetailDate,
+        todayManilaIso: todayManila,
+      })
+    ) {
+      return;
+    }
     onSelectStartTime(selectedStartTime === hhmm ? '' : hhmm);
   };
-
-  const isLiveSynced = Boolean(availability?.configured && !availability?.error);
 
   return (
     <section
@@ -164,11 +206,16 @@ export function AvailabilityCalendar({
       <div className="flex flex-col gap-4 border-b border-border-light pb-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="font-sans text-xs font-medium uppercase tracking-[0.16em] text-gold-ink">
-            Studio Calendar &middot; Philippine Time
+            Studio Calendar &middot; Philippine Time (UTC+8)
           </p>
           <h2 className="mt-1.5 font-serif text-2xl font-normal text-ink sm:text-[1.75rem]">
             {formatMonthYear(viewMonth.year, viewMonth.month)}
           </h2>
+          {isOutsideManila ? (
+            <p className="mt-1 font-sans text-xs text-ink-muted">
+              All times are in Cebu time (UTC+8) &mdash; currently {getCurrentManilaDateTimeLabel()} PHT.
+            </p>
+          ) : null}
         </div>
 
         <div className="flex items-center gap-2">
@@ -246,6 +293,7 @@ export function AvailabilityCalendar({
         <div
           role="grid"
           aria-label={`Availability for ${formatMonthYear(viewMonth.year, viewMonth.month)}`}
+          aria-busy={isLoading || undefined}
           className="grid grid-cols-7 gap-1"
         >
           {gridCells.map((cell) => {
@@ -253,52 +301,70 @@ export function AvailabilityCalendar({
               return <div key={cell.isoDate} aria-hidden="true" className="min-h-11 sm:min-h-13" />;
             }
 
+            const isPast = cell.isoDate < todayManila;
+            const isUnverified =
+              !isPast && Boolean(verifiedUpTo && cell.isoDate > verifiedUpTo);
+            const isNeutralLoading = !isPast && !isMonthReady;
             const summary = daysMap[cell.isoDate];
             const status = getDayAvailabilityState(cell.isoDate, todayManila, summary);
             const isSelected = selectedDate === cell.isoDate && status !== 'booked';
             const isInspectedBooked = inspectedBookedDate === cell.isoDate && status === 'booked';
             const isToday = cell.isoDate === todayManila;
 
-            const statusLabel =
-              status === 'past'
-                ? 'Past date'
-                : status === 'booked'
-                  ? 'Fully booked'
-                  : status === 'limited'
-                    ? 'Limited availability, 1 slot left'
-                    : 'Open';
+            const statusLabel = isPast
+              ? 'Past date'
+              : isNeutralLoading
+                ? 'Checking availability'
+                : isUnverified
+                  ? 'Unverified range — inquire directly'
+                  : status === 'booked'
+                    ? 'Fully booked'
+                    : status === 'limited'
+                      ? 'Limited availability, 1 slot left'
+                      : 'Open';
 
             return (
               <button
                 key={cell.isoDate}
                 type="button"
-                disabled={status === 'past' || disabled}
+                disabled={isPast || isNeutralLoading || disabled}
                 aria-pressed={isSelected || isInspectedBooked}
                 aria-label={`${formatLongDateManila(cell.isoDate)} — ${statusLabel}`}
                 onClick={() => handleSelectDay(cell.isoDate)}
                 className={cn(
                   'empress-press editorial-nums relative flex min-h-11 flex-col items-center justify-center rounded-xs border px-1 py-1.5 font-sans text-sm transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-gold-ink sm:min-h-13',
-                  status === 'past' &&
+                  isPast &&
                     'cursor-not-allowed border-transparent bg-transparent text-ink-muted/45 line-through',
-                  status === 'open' &&
+                  isNeutralLoading &&
+                    'cursor-wait border-border-light bg-ivory/70 text-ink-muted',
+                  isUnverified &&
+                    !isSelected &&
+                    'cursor-pointer border-border-light bg-ivory text-ink-secondary hover:border-navy',
+                  !isNeutralLoading &&
+                    !isUnverified &&
+                    status === 'open' &&
                     !isSelected &&
                     'cursor-pointer border-border-light bg-ivory text-ink hover:border-navy',
-                  status === 'limited' &&
+                  !isNeutralLoading &&
+                    !isUnverified &&
+                    status === 'limited' &&
                     !isSelected &&
                     'cursor-pointer border-warning-light/55 bg-ivory text-ink hover:border-warning-light',
-                  status === 'booked' &&
+                  !isNeutralLoading &&
+                    !isUnverified &&
+                    status === 'booked' &&
                     !isInspectedBooked &&
                     'cursor-pointer border-border-light bg-ivory-alt text-ink-muted line-through hover:border-error-light/60',
                   isInspectedBooked &&
                     'cursor-pointer border-error-light bg-ivory text-error-light',
                   isSelected &&
                     'cursor-pointer border-navy bg-navy font-medium text-ivory',
-                  isToday && !isSelected && status !== 'past' && 'ring-1 ring-inset ring-gold-ink/60',
+                  isToday && !isSelected && !isPast && 'ring-1 ring-inset ring-gold-ink/60',
                 )}
               >
                 <span className="leading-none">{cell.dayNumber}</span>
 
-                {status === 'open' ? (
+                {!isNeutralLoading && !isUnverified && status === 'open' ? (
                   <span
                     aria-hidden="true"
                     className={cn(
@@ -308,7 +374,19 @@ export function AvailabilityCalendar({
                   />
                 ) : null}
 
-                {status === 'limited' ? (
+                {isUnverified ? (
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      'mt-1 text-[10px] leading-none font-medium',
+                      isSelected ? 'text-gold' : 'text-ink-muted',
+                    )}
+                  >
+                    Ask
+                  </span>
+                ) : null}
+
+                {!isNeutralLoading && !isUnverified && status === 'limited' ? (
                   <span
                     aria-hidden="true"
                     className={cn(
@@ -320,7 +398,7 @@ export function AvailabilityCalendar({
                   </span>
                 ) : null}
 
-                {status === 'booked' ? (
+                {!isNeutralLoading && !isUnverified && status === 'booked' ? (
                   <span
                     aria-hidden="true"
                     className="mt-1 text-[10px] leading-none font-medium text-error-light"
@@ -355,7 +433,10 @@ export function AvailabilityCalendar({
                     'border-error-light/40 bg-ivory text-error-light',
                   activeStatus === 'limited' &&
                     'border-warning-light/50 bg-ivory text-warning-light',
-                  activeStatus === 'open' &&
+                  isBeyondVerifiedRange &&
+                    'border-border-light-strong bg-ivory text-ink-secondary',
+                  !isBeyondVerifiedRange &&
+                    activeStatus === 'open' &&
                     'border-success-light/40 bg-ivory text-success-light',
                 )}
               >
@@ -363,16 +444,24 @@ export function AvailabilityCalendar({
                   ? 'Fully Booked'
                   : activeStatus === 'limited'
                     ? '1 Slot Left'
-                    : 'Open'}
+                    : isBeyondVerifiedRange
+                      ? 'Inquire to Confirm'
+                      : 'Open'}
               </span>
             </div>
+
+            {isBeyondVerifiedRange ? (
+              <p className="rounded-xs border border-border-light bg-ivory px-4 py-3 font-sans text-xs leading-relaxed text-ink-secondary">
+                This date is beyond our live calendar preview window. Submit your inquiry below and our team will confirm availability personally.
+              </p>
+            ) : null}
 
             {activeStatus === 'booked' ? (
               <p className="rounded-xs border border-border-light border-l-2 border-l-error-light bg-ivory px-4 py-3 font-sans text-xs leading-relaxed text-ink-secondary">
                 {activeSummary?.allDay
                   ? 'This date is unavailable for new bookings (studio schedule blocked). '
-                  : 'Both event slots or all 5-hour windows are booked on this date. '}
-                Please choose another open date on the calendar, or message us directly on Facebook or Instagram to join the waitlist.
+                  : `Both event slots or all ${sessionHours}-hour windows are booked on this date. `}
+                Please choose another open date on the calendar, or message us directly on Messenger or Instagram to join the waitlist.
               </p>
             ) : (
               <>
@@ -402,12 +491,12 @@ export function AvailabilityCalendar({
                     <p className="font-sans text-xs font-medium uppercase tracking-[0.14em] text-ink">
                       Preferred Start Time{' '}
                       <span className="font-normal normal-case tracking-normal text-ink-muted">
-                        (optional &middot; 5-hr session)
+                        (optional &middot; {sessionHours}-hr session)
                       </span>
                     </p>
                     {selectedStartTime && activeDetailDate === selectedDate ? (
                       <p className="editorial-nums font-sans text-xs font-medium text-navy">
-                        {formatSessionRange(selectedStartTime)} PHT
+                        {formatSessionRange(selectedStartTime, durationMinutes)} PHT
                       </p>
                     ) : null}
                   </div>
@@ -418,7 +507,15 @@ export function AvailabilityCalendar({
                     className="mt-2.5 grid grid-cols-3 gap-1.5 sm:grid-cols-4 md:grid-cols-7"
                   >
                     {QUICK_HOUR_SLOTS.map((slot) => {
-                      const conflicting = isStartTimeConflicting(slot, activeSummary);
+                      const conflicting = isStartTimeConflicting(
+                        slot,
+                        activeSummary,
+                        durationMinutes,
+                        {
+                          isoDate: activeDetailDate,
+                          todayManilaIso: todayManila,
+                        },
+                      );
                       const isPicked =
                         activeDetailDate === selectedDate && selectedStartTime === slot;
                       return (
@@ -445,6 +542,9 @@ export function AvailabilityCalendar({
                       );
                     })}
                   </div>
+                  <p className="mt-2 font-sans text-xs text-ink-muted">
+                    Need a half-hour start (e.g., 2:30 PM) or 6:00 AM? Choose from the time dropdown in Section 02 below.
+                  </p>
                 </div>
               </>
             )}
@@ -455,13 +555,24 @@ export function AvailabilityCalendar({
       {/* Honest sync status footer */}
       <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-border-light pt-3.5 font-sans text-xs text-ink-muted">
         {availability?.error ? (
-          <p className="flex items-center gap-1.5 text-warning-light">
-            <RefreshCw className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} aria-hidden="true" />
-            {availability.error}
-          </p>
+          <div className="flex w-full flex-wrap items-center justify-between gap-2">
+            <p className="flex items-center gap-1.5 text-warning-light">
+              <RefreshCw className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} aria-hidden="true" />
+              {availability.error}
+            </p>
+            <button
+              type="button"
+              onClick={handleRetry}
+              disabled={isLoading}
+              className="empress-press inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-xs border border-border-light-strong bg-ivory px-3 font-sans text-xs font-medium uppercase tracking-[0.1em] text-navy hover:border-navy disabled:opacity-50"
+            >
+              <RefreshCw className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+              Retry
+            </button>
+          </div>
         ) : isLiveSynced ? (
           <p>
-            Synced with Empress studio calendar &middot; Up to 2 events/day with 1.5 hr setup/travel buffer (PHT).
+            Synced with Empress studio calendar &middot; Up to 2 events/day with 1.5 hr setup/travel buffer (PHT / UTC+8).
             {availability?.stale ? ' Showing recent cached schedule.' : ''}
           </p>
         ) : (

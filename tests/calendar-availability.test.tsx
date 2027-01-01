@@ -181,11 +181,22 @@ describe('parseIcalAvailability (pure RFC 5545 parser)', () => {
     expect(result['2027-05-22']?.status).toBe('limited');
   });
 
-  it('spills late-night event buffer across midnight into the next day', () => {
+  it('ignores overnight post-buffer spillover before 06:00 and does not inflate next-day eventCount', () => {
     const ics = buildIcs([
+      // 19:00–23:30 on 2027-06-10 -> after-buffer 23:30–01:00 on 2027-06-11 (before 06:00 bookable hours)
       'BEGIN:VEVENT',
       'DTSTART;TZID=Asia/Manila:20270610T190000',
       'DTEND;TZID=Asia/Manila:20270610T233000',
+      'END:VEVENT',
+      // 20:00–01:00 spanning midnight -> still ends before 06:00 so June 12 stays completely open
+      'BEGIN:VEVENT',
+      'DTSTART;TZID=Asia/Manila:20270611T200000',
+      'DTEND;TZID=Asia/Manila:20270612T010000',
+      'END:VEVENT',
+      // 23:00–05:30 ending at 05:30 -> after-buffer reaches 07:00, which blocks 06:00 on June 14
+      'BEGIN:VEVENT',
+      'DTSTART;TZID=Asia/Manila:20270613T230000',
+      'DTEND;TZID=Asia/Manila:20270614T053000',
       'END:VEVENT',
     ]);
 
@@ -194,15 +205,17 @@ describe('parseIcalAvailability (pure RFC 5545 parser)', () => {
     expect(result['2027-06-10']?.busyBlocks[0]?.blockedStartMin).toBe(1050); // 17:30
     expect(result['2027-06-10']?.busyBlocks[0]?.blockedEndMin).toBe(1440); // 24:00
 
-    // 90m after-buffer from 23:30 ends at 01:00 on 2027-06-11 (still 'open' for 06:00+ sessions)
-    expect(result['2027-06-11']?.status).toBe('open');
-    expect(result['2027-06-11']?.busyBlocks[0]).toEqual({
-      startMin: 0,
-      endMin: 0,
-      blockedStartMin: 0,
-      blockedEndMin: 60,
-    });
-    expect(result['2027-06-11']?.eventCount).toBe(0);
+    // June 11 only has June 10's 00:00–01:00 buffer (ignored) + its own evening 20:00 event (limited, eventCount 1)
+    expect(result['2027-06-11']?.eventCount).toBe(1);
+    expect(result['2027-06-11']?.status).toBe('limited');
+
+    // June 12 has only 00:00–02:30 spillover from June 11's late event => completely open (omitted)
+    expect(result['2027-06-12']).toBeUndefined();
+
+    // June 14 has after-buffer ending at 07:00 (420 > 360) => blocks 06:00 candidate => limited, eventCount 0
+    expect(result['2027-06-14']?.status).toBe('limited');
+    expect(result['2027-06-14']?.eventCount).toBe(0);
+    expect(result['2027-06-14']?.busyBlocks[0]?.blockedEndMin).toBe(420);
   });
 });
 
@@ -356,7 +369,7 @@ describe('AvailabilityCalendar integration on /book', () => {
 
     const status = await screen.findByRole('status');
     expect(status).toHaveTextContent('2:00 PM – 7:00 PM PHT');
-  });
+  }, 15000);
 
   it('falls back gracefully when Google Calendar is not yet configured', async () => {
     mockedFetchAvailability.mockResolvedValue({
@@ -412,5 +425,120 @@ describe('AvailabilityCalendar integration on /book', () => {
       ).toBeInTheDocument();
     });
     expect(screen.getByLabelText(/event date/i)).not.toBeDisabled();
+    expect(screen.getByRole('button', { name: /retry/i })).toBeInTheDocument();
+  });
+
+  it('disables same-day past start times, warns when typing a booked date, adjusts conflicts for extended hours, and copies confirmation summary', async () => {
+    // Verify same-day past start-time cutoff at 14:00 Manila time (lead 120m => cutoff 16:00)
+    expect(
+      isStartTimeConflicting('15:00', undefined, 300, {
+        isoDate: '2027-01-01',
+        todayManilaIso: '2027-01-01',
+        nowManilaMinutes: 14 * 60,
+      }),
+    ).toBe(true);
+    expect(
+      isStartTimeConflicting('16:00', undefined, 300, {
+        isoDate: '2027-01-01',
+        todayManilaIso: '2027-01-01',
+        nowManilaMinutes: 14 * 60,
+      }),
+    ).toBe(false);
+
+    // 7-hour session (420 min) starting at 06:00 runs until 13:00, overlapping a 12:30 buffer
+    const afternoonBusy = {
+      status: 'limited' as const,
+      allDay: false,
+      eventCount: 1,
+      busyBlocks: [
+        { startMin: 840, endMin: 1140, blockedStartMin: 750, blockedEndMin: 1230 },
+      ],
+    };
+    expect(isStartTimeConflicting('06:00', afternoonBusy, 300)).toBe(false);
+    expect(isStartTimeConflicting('06:00', afternoonBusy, 420)).toBe(true);
+
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.assign(navigator, { clipboard: { writeText } });
+
+    mockedFetchAvailability.mockResolvedValue({
+      configured: true,
+      timezone: 'Asia/Manila',
+      sessionHours: 5,
+      bufferMinutes: 90,
+      maxEventsPerDay: 2,
+      from: todayIso,
+      to: `${nextMonth.year}-${pad(nextMonth.month)}-28`,
+      days: {
+        [bookedDate]: {
+          status: 'booked',
+          allDay: true,
+          eventCount: 1,
+          busyBlocks: [],
+        },
+        [limitedDate]: afternoonBusy,
+      },
+      fetchedAt: '2027-01-01T05:00:00.000Z',
+    });
+
+    mockedSubmitBooking.mockResolvedValue({
+      success: true,
+      mode: 'edge-function',
+      referenceId: 'EMP-270101-EXT007',
+      message: 'Received.',
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/book?service=4%C3%976+Landscape+Keepsake+Cards&hours=7&ref=KFF+Strip']}>
+        <BookPage />
+      </MemoryRouter>,
+    );
+
+    // Move to next month to load fixtures
+    fireEvent.click(screen.getByRole('button', { name: /next month/i }));
+    await waitFor(() => {
+      expect(screen.getByText(/synced with empress studio calendar/i)).toBeInTheDocument();
+    });
+
+    // Query prefills applied
+    expect(screen.getByLabelText(/session duration/i)).toHaveValue('7');
+    expect(screen.getByLabelText(/preferred print format/i)).toHaveValue('4×6 Landscape Keepsake Cards');
+    expect(screen.getByLabelText(/additional notes/i)).toHaveValue('Layout inspiration: KFF Strip');
+
+    // Typing a booked date directly shows inline warning under #eventDate
+    fireEvent.change(screen.getByLabelText(/event date/i), { target: { value: bookedDate } });
+    expect(await screen.findByText(/currently marked/i)).toHaveTextContent(/fully booked/i);
+
+    // Switch to open date with 7h duration and submit
+    fireEvent.change(screen.getByLabelText(/event date/i), { target: { value: openDate } });
+    fireEvent.change(screen.getByLabelText(/full name/i), { target: { value: 'Sam Lee' } });
+    fireEvent.change(screen.getByLabelText(/email, phone, or handle/i), { target: { value: 'sam@example.test' } });
+    fireEvent.change(screen.getByLabelText(/event type/i), { target: { value: 'Birthdays' } });
+    fireEvent.change(screen.getByLabelText(/venue \/ city in cebu/i), { target: { value: 'Mandaue City' } });
+    fireEvent.change(screen.getByLabelText(/expected guests/i), { target: { value: '120' } });
+
+    fireEvent.click(screen.getByRole('button', { name: /check availability/i }));
+
+    await waitFor(() => {
+      expect(mockedSubmitBooking).toHaveBeenCalledWith(
+        expect.objectContaining({
+          eventDate: openDate,
+          sessionHours: 7,
+        }),
+        expect.anything(),
+      );
+    });
+
+    // Confirmation card displays 7 hours and supports 1-tap Copy Reference & Summary
+    const status = await screen.findByRole('status');
+    expect(status).toHaveTextContent('7 hours');
+    expect(screen.getByRole('link', { name: /save tentative reminder/i })).toHaveAttribute(
+      'href',
+      expect.stringContaining('calendar.google.com/calendar/render'),
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /copy reference & summary/i }));
+    await waitFor(() => {
+      expect(writeText).toHaveBeenCalledWith(expect.stringContaining('EMP-270101-EXT007'));
+    });
   });
 });

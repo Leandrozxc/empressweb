@@ -13,9 +13,10 @@
   - `202612280003_private_is_admin_and_rls_date_check.sql` *(applied & verified; `get_advisors(type="security")` reports `0` lints)*
   - `202612280004_update_organization_frames_print_format.sql` *(applied & verified; updates `print_format` CHECK to `1x4|2x8|4x6|custom`)*
   - `202612310005_add_booking_event_start_time.sql` *(applied & verified; adds nullable `event_start_time text` with `HH:MM` CHECK)*
+  - `202701010006_add_booking_session_hours.sql` *(applied & verified; adds nullable `session_hours integer` with `5..12` CHECK)*
 - **Edge Functions Deployed:**
-  - `submit-booking-inquiry` (`ACTIVE`, `verify_jwt = false`, supports optional `eventStartTime` + 1-tap Google Calendar template link in admin notification email)
-  - `get-calendar-availability` (`ACTIVE`, `verify_jwt = false`, reads `GOOGLE_CALENDAR_ICAL_URL`, strips all PII, applies 1.5 hr buffer + 2 events/day capacity)
+  - `submit-booking-inquiry` (**v8**, `ACTIVE`, `verify_jwt = false`, supports optional `eventStartTime` & `sessionHours`, `reply_to` + branded customer receipt email via Resend, 1-tap Google Calendar template link in admin notification email)
+  - `get-calendar-availability` (**v4**, `ACTIVE`, `verify_jwt = false`, reads `GOOGLE_CALENDAR_ICAL_URL`, strips all PII, applies 1.5 hr buffer + 2 events/day capacity, `MAX_LOOKAHEAD_DAYS = 400`)
 - **Seed Data:** None. No fabricated client events, testimonials, or bookings were inserted.
 
 Existing unrelated projects (`onewallet`, `EVE`, `on time`) were not modified.
@@ -74,6 +75,7 @@ All timestamp triggers use `public.handle_updated_at()` (`SECURITY INVOKER`, `se
 | `event_type` | `text` | CHECK: 5 portfolio categories + `Other` |
 | `event_date` | `date` | `NOT NULL` |
 | `event_start_time` | `text` | Nullable; CHECK `^([01][0-9]|2[0-3]):[0-5][0-9]$` (24-hr `Asia/Manila`) |
+| `session_hours` | `integer` | Nullable; CHECK `BETWEEN 5 AND 12` (defaults to `5`) |
 | `event_location` | `text` | `NOT NULL`, 2–240 chars |
 | `expected_guests` | `integer` | CHECK `BETWEEN 1 AND 5000` |
 | `preferred_service` | `text` | `NOT NULL`, 2–160 chars |

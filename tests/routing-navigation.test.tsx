@@ -179,15 +179,31 @@ describe('Routing & Navigation', () => {
     expect(screen.getByRole('button', { name: /check availability/i })).toBeInTheDocument();
   });
 
-  it('redirects unknown routes "*" back to HomePage "/"', async () => {
+  it('renders branded 404 NotFoundPage on unknown routes "*" and redirects /pricing, /packages, /contact', async () => {
     renderAtRoute('/this-route-does-not-exist');
 
-    await waitFor(() => {
-      expect(window.location.pathname).toBe('/');
-    });
     expect(
-      screen.getByRole('heading', { level: 1, name: /every moment,\s*worth keeping\./i }),
+      await screen.findByRole(
+        'heading',
+        { level: 1, name: /we couldn’t find that page\./i },
+        { timeout: 5000 },
+      ),
     ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /services & pricing/i })).toHaveAttribute(
+      'href',
+      '/services#pricing',
+    );
+
+    renderAtRoute('/pricing');
+    await waitFor(() => {
+      expect(window.location.pathname).toBe('/services');
+      expect(window.location.hash).toBe('#pricing');
+    });
+
+    renderAtRoute('/contact');
+    await waitFor(() => {
+      expect(window.location.pathname).toBe('/book');
+    });
   });
 
   it('displays Navbar primary links and navigates between pages', async () => {

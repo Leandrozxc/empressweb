@@ -58,6 +58,18 @@ export function buildLightboxItems(events: PortfolioEvent[]): {
   return { items, startIndexByEventId };
 }
 
+export function buildLayoutInquiryHref(item: CuratedSoftCopyItem): string {
+  const service = item.printFormat.includes('4×6')
+    ? '4×6 Landscape Keepsake Cards'
+    : '2×8 Twin Strips (Cut into Two 1×4 Keepsakes)';
+  const params = new URLSearchParams({
+    type: item.category,
+    service,
+    ref: `${item.eventTitle} (${item.printFormat})`,
+  });
+  return `/book?${params.toString()}`;
+}
+
 /**
  * Converts curated soft copy items into Lightbox entries with an index lookup.
  */
@@ -77,6 +89,8 @@ export function buildSoftCopyLightboxItems(softCopies: CuratedSoftCopyItem[]): {
       eventDate: null,
       width: item.width,
       height: item.height,
+      bookingHref: buildLayoutInquiryHref(item),
+      bookingLabel: 'Request Similar Layout',
     };
   });
 

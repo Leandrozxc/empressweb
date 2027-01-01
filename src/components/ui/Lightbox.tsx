@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { Link } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { ChevronLeft, ChevronRight, ImageOff, X, ZoomIn, ZoomOut } from 'lucide-react';
+import { ArrowUpRight, ChevronLeft, ChevronRight, ImageOff, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { formatEventDate } from '@/components/portfolio/portfolioUtils';
 import {
   EASE_OUT,
@@ -19,6 +20,8 @@ export interface LightboxItem {
   eventDate?: string | null;
   width?: number;
   height?: number;
+  bookingHref?: string;
+  bookingLabel?: string;
 }
 
 export interface LightboxProps {
@@ -297,6 +300,17 @@ export function Lightbox({
             </div>
 
             <div className="flex shrink-0 items-center gap-2.5 sm:gap-3.5">
+              {currentItem.bookingHref ? (
+                <Link
+                  to={currentItem.bookingHref}
+                  onClick={onClose}
+                  className="empress-press hidden min-h-11 items-center gap-1.5 rounded-xs border border-gold bg-gold px-3.5 font-sans text-xs font-medium uppercase tracking-[0.12em] text-navy no-underline hover:bg-gold-hover md:inline-flex"
+                >
+                  {currentItem.bookingLabel || 'Request Similar Layout'}
+                  <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                </Link>
+              ) : null}
+
               {hasMultiple ? (
                 <span className="editorial-nums font-sans text-xs tracking-[0.14em] text-ink-on-dark-subtle">
                   {String(currentIndex + 1).padStart(2, '0')} /{' '}
@@ -464,6 +478,19 @@ export function Lightbox({
               >
                 {currentItem.altText}
               </p>
+            ) : null}
+
+            {currentItem.bookingHref ? (
+              <div className="mt-2 flex justify-center md:hidden">
+                <Link
+                  to={currentItem.bookingHref}
+                  onClick={onClose}
+                  className="empress-press inline-flex min-h-10 items-center gap-1.5 rounded-xs border border-gold bg-gold px-4 font-sans text-xs font-medium uppercase tracking-[0.12em] text-navy no-underline hover:bg-gold-hover"
+                >
+                  {currentItem.bookingLabel || 'Request Similar Layout'}
+                  <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                </Link>
+              </div>
             ) : null}
 
             {hasMultiple ? (

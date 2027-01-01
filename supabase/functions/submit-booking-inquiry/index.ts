@@ -4,7 +4,9 @@ import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
 const MAX_BODY_BYTES = 32768;
 const REFERENCE_CODE_REGEX = /^EMP-\d{6}-[A-F0-9]{6}$/;
 const START_TIME_REGEX = /^([01]\d|2[0-3]):[0-5]\d$/;
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const STANDARD_SESSION_HOURS = 5;
+const MAX_SESSION_HOURS = 12;
 const RESEND_TIMEOUT_MS = 5000;
 const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
 const RATE_LIMIT_MAX_REQUESTS = 8;
@@ -67,6 +69,7 @@ interface BookingInquiryInput {
   eventType: string;
   eventDate: string;
   eventStartTime?: string;
+  sessionHours?: number;
   eventLocation: string;
   expectedGuests: number;
   preferredService: string;
@@ -201,6 +204,7 @@ function validateInput(raw: unknown): {
   const eventType = readStr('eventType');
   const eventDate = readStr('eventDate');
   const rawStartTime = readStr('eventStartTime');
+  const rawSessionHours = record.sessionHours;
   const eventLocation = readStr('eventLocation');
   const preferredService = readStr('preferredService');
   const additionalRequirementsRaw = readStr('additionalRequirements');
@@ -210,6 +214,22 @@ function validateInput(raw: unknown): {
       eventStartTime = rawStartTime;
     } else {
       fieldErrors.eventStartTime = 'Please select a valid preferred start time (HH:MM).';
+    }
+  }
+  let sessionHours: number | undefined;
+  if (rawSessionHours !== undefined && rawSessionHours !== null && rawSessionHours !== '') {
+    const parsedHours =
+      typeof rawSessionHours === 'number'
+        ? rawSessionHours
+        : Number(String(rawSessionHours).trim());
+    if (
+      Number.isInteger(parsedHours) &&
+      parsedHours >= STANDARD_SESSION_HOURS &&
+      parsedHours <= MAX_SESSION_HOURS
+    ) {
+      sessionHours = parsedHours;
+    } else {
+      fieldErrors.sessionHours = `Session duration must be a whole number between ${STANDARD_SESSION_HOURS} and ${MAX_SESSION_HOURS} hours.`;
     }
   }
   const rawReferenceCode = record.referenceCode;
@@ -284,6 +304,7 @@ function validateInput(raw: unknown): {
       eventType,
       eventDate,
       ...(eventStartTime ? { eventStartTime } : {}),
+      ...(sessionHours ? { sessionHours } : {}),
       eventLocation,
       expectedGuests,
       preferredService,
@@ -320,6 +341,7 @@ async function insertBookingInquiry(
     event_type: data.eventType,
     event_date: data.eventDate,
     event_start_time: data.eventStartTime ?? null,
+    session_hours: data.sessionHours ?? null,
     event_location: data.eventLocation,
     expected_guests: data.expectedGuests,
     preferred_service: data.preferredService,
@@ -346,18 +368,24 @@ function formatMinutesTo12h(totalMinutes: number): string {
   return `${h12}:${String(m).padStart(2, '0')} ${period}`;
 }
 
-function formatPreferredTimeRange(startTime: string): string {
+function formatPreferredTimeRange(startTime: string, durationHours = STANDARD_SESSION_HOURS): string {
   const [hh, mm] = startTime.split(':').map(Number);
   const startMin = hh * 60 + mm;
-  const endMin = startMin + STANDARD_SESSION_HOURS * 60;
-  const nextDaySuffix = endMin >= 1440 ? ' (+1 day)' : '';
-  return `${formatMinutesTo12h(startMin)} – ${formatMinutesTo12h(endMin)}${nextDaySuffix} PHT (${STANDARD_SESSION_HOURS}-hr session)`;
+  const endMin = startMin + durationHours * 60;
+  const nextDaySuffix = endMin > 1440 ? ' (+1 day)' : '';
+  return `${formatMinutesTo12h(startMin)} – ${formatMinutesTo12h(endMin)}${nextDaySuffix} PHT (${durationHours}-hr session)`;
+}
+
+function extractValidEmail(contactInfo: string): string | null {
+  const trimmed = contactInfo.trim();
+  return EMAIL_REGEX.test(trimmed) ? trimmed : null;
 }
 
 function buildGoogleCalendarTemplateUrl(
   inquiry: BookingInquiryInput,
   referenceCode: string,
 ): string {
+  const durationHours = inquiry.sessionHours ?? STANDARD_SESSION_HOURS;
   const params = new URLSearchParams();
   params.set('action', 'TEMPLATE');
   params.set('text', `[Empress] ${inquiry.eventName} (${inquiry.clientName})`);
@@ -368,7 +396,7 @@ function buildGoogleCalendarTemplateUrl(
     const [hh, mm] = inquiry.eventStartTime.split(':').map(Number);
     const startCompactDate = inquiry.eventDate.replaceAll('-', '');
     const startStr = `${startCompactDate}T${String(hh).padStart(2, '0')}${String(mm).padStart(2, '0')}00`;
-    const endTotalMinutes = hh * 60 + mm + STANDARD_SESSION_HOURS * 60;
+    const endTotalMinutes = hh * 60 + mm + durationHours * 60;
     const dayOverflow = Math.floor(endTotalMinutes / 1440);
     const endMinOfDay = endTotalMinutes % 1440;
     const endCompactDate = addCalendarDaysCompact(inquiry.eventDate, dayOverflow);
@@ -388,11 +416,12 @@ function buildGoogleCalendarTemplateUrl(
     `Client: ${inquiry.clientName}`,
     `Contact: ${inquiry.contactInfo}`,
     `Event Type: ${inquiry.eventType}`,
+    `Session Duration: ${durationHours} hours`,
     `Expected Guests: ${inquiry.expectedGuests}`,
     `Print Format: ${inquiry.preferredService}`,
   ];
   if (inquiry.eventStartTime) {
-    detailsLines.push(`Preferred Time: ${formatPreferredTimeRange(inquiry.eventStartTime)}`);
+    detailsLines.push(`Preferred Time: ${formatPreferredTimeRange(inquiry.eventStartTime, durationHours)}`);
   }
   if (inquiry.additionalRequirements) {
     detailsLines.push('', `Notes: ${inquiry.additionalRequirements}`);
@@ -404,7 +433,8 @@ function buildGoogleCalendarTemplateUrl(
 
 async function sendAdminNotificationEmail(
   inquiry: BookingInquiryInput,
-  referenceCode: string
+  referenceCode: string,
+  customerEmail: string | null
 ): Promise<boolean> {
   const resendApiKey = Deno.env.get('RESEND_API_KEY')?.trim();
   const notificationEmail = Deno.env.get('ADMIN_NOTIFICATION_EMAIL')?.trim();
@@ -423,6 +453,7 @@ async function sendAdminNotificationEmail(
     Deno.env.get('RESEND_FROM_EMAIL')?.trim() ||
     'Empress and Co. Inquiries <onboarding@resend.dev>';
 
+  const durationHours = inquiry.sessionHours ?? STANDARD_SESSION_HOURS;
   const calendarUrl = buildGoogleCalendarTemplateUrl(inquiry, referenceCode);
   const html = `
     <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; color: #0B192C; max-width: 600px; margin: 0 auto;">
@@ -435,7 +466,12 @@ async function sendAdminNotificationEmail(
         <tr><td style="padding: 8px 0; font-weight: 600;">Date</td><td style="padding: 8px 0;">${escapeHtml(inquiry.eventDate)}</td></tr>
         ${
           inquiry.eventStartTime
-            ? `<tr><td style="padding: 8px 0; font-weight: 600;">Preferred Time</td><td style="padding: 8px 0;">${escapeHtml(formatPreferredTimeRange(inquiry.eventStartTime))}</td></tr>`
+            ? `<tr><td style="padding: 8px 0; font-weight: 600;">Preferred Time</td><td style="padding: 8px 0;">${escapeHtml(formatPreferredTimeRange(inquiry.eventStartTime, durationHours))}</td></tr>`
+            : ''
+        }
+        ${
+          durationHours > STANDARD_SESSION_HOURS
+            ? `<tr><td style="padding: 8px 0; font-weight: 600;">Session Duration</td><td style="padding: 8px 0;">${durationHours} hours (extended)</td></tr>`
             : ''
         }
         <tr><td style="padding: 8px 0; font-weight: 600;">Location</td><td style="padding: 8px 0;">${escapeHtml(inquiry.eventLocation)}</td></tr>
@@ -459,18 +495,23 @@ async function sendAdminNotificationEmail(
   `.trim();
 
   try {
+    const emailPayload: Record<string, unknown> = {
+      from: fromAddress,
+      to: [notificationEmail],
+      subject: `[Empress Inquiry ${referenceCode}] ${inquiry.eventName} — ${inquiry.eventDate}`,
+      html,
+    };
+    if (customerEmail) {
+      emailPayload.reply_to = customerEmail;
+    }
+
     const response = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${resendApiKey}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({
-        from: fromAddress,
-        to: [notificationEmail],
-        subject: `[Empress Inquiry ${referenceCode}] ${inquiry.eventName} — ${inquiry.eventDate}`,
-        html,
-      }),
+      body: JSON.stringify(emailPayload),
       signal: AbortSignal.timeout(RESEND_TIMEOUT_MS),
     });
 
@@ -482,6 +523,86 @@ async function sendAdminNotificationEmail(
   } catch (error) {
     console.error(
       'Admin notification email request error:',
+      error instanceof Error ? error.name : 'unknown'
+    );
+    return false;
+  }
+}
+
+async function sendCustomerReceiptEmail(
+  inquiry: BookingInquiryInput,
+  referenceCode: string,
+  customerEmail: string
+): Promise<boolean> {
+  const resendApiKey = Deno.env.get('RESEND_API_KEY')?.trim();
+  if (!resendApiKey) return false;
+
+  const fromAddress =
+    Deno.env.get('RESEND_FROM_EMAIL')?.trim() ||
+    'Empress and Co. Inquiries <onboarding@resend.dev>';
+  const durationHours = inquiry.sessionHours ?? STANDARD_SESSION_HOURS;
+
+  const html = `
+    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; color: #031D3E; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8e0;">
+      <div style="background-color: #031D3E; padding: 24px 28px; color: #F8FCF7;">
+        <p style="margin: 0; font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; color: #D8AB31;">Empress and Co. &middot; Cebu</p>
+        <h2 style="margin: 8px 0 0; font-family: Georgia, serif; font-weight: 400; font-size: 24px;">We received your inquiry.</h2>
+      </div>
+      <div style="padding: 24px 28px; background-color: #F8FCF7;">
+        <p style="margin: 0 0 12px; font-size: 14px; line-height: 1.6;">Hi ${escapeHtml(inquiry.clientName)},</p>
+        <p style="margin: 0 0 16px; font-size: 14px; line-height: 1.6; color: #3f4e62;">
+          Thank you for reaching out to Empress Photobooth. Keep your reference code below for faster follow-up:
+        </p>
+        <div style="display: inline-block; border: 1px solid rgba(3,29,62,0.2); background: #EEF3EC; padding: 10px 16px; margin-bottom: 18px;">
+          <div style="font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: #56657a;">Reference ID</div>
+          <div style="font-size: 16px; font-weight: 600; color: #031D3E; margin-top: 2px;">${escapeHtml(referenceCode)}</div>
+        </div>
+        <p style="margin: 0 0 18px; padding: 12px 14px; border-left: 3px solid #7C6522; background: #FFFFFF; font-size: 12px; line-height: 1.55; color: #3f4e62;">
+          <strong>Not yet confirmed:</strong> Submitting an inquiry does not automatically reserve or hold your date. Our team will verify live availability and reply within 24 hours.
+        </p>
+        <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
+          <tr><td style="padding: 6px 0; color: #56657a;">Event</td><td style="padding: 6px 0; font-weight: 500;">${escapeHtml(inquiry.eventName)} (${escapeHtml(inquiry.eventType)})</td></tr>
+          <tr><td style="padding: 6px 0; color: #56657a;">Date</td><td style="padding: 6px 0; font-weight: 500;">${escapeHtml(inquiry.eventDate)}</td></tr>
+          ${
+            inquiry.eventStartTime
+              ? `<tr><td style="padding: 6px 0; color: #56657a;">Preferred Time</td><td style="padding: 6px 0; font-weight: 500;">${escapeHtml(formatPreferredTimeRange(inquiry.eventStartTime, durationHours))}</td></tr>`
+              : ''
+          }
+          <tr><td style="padding: 6px 0; color: #56657a;">Duration</td><td style="padding: 6px 0; font-weight: 500;">${durationHours} hours</td></tr>
+          <tr><td style="padding: 6px 0; color: #56657a;">Location</td><td style="padding: 6px 0; font-weight: 500;">${escapeHtml(inquiry.eventLocation)}</td></tr>
+          <tr><td style="padding: 6px 0; color: #56657a;">Expected Guests</td><td style="padding: 6px 0; font-weight: 500;">${inquiry.expectedGuests}</td></tr>
+          <tr><td style="padding: 6px 0; color: #56657a;">Print Format</td><td style="padding: 6px 0; font-weight: 500;">${escapeHtml(inquiry.preferredService)}</td></tr>
+        </table>
+        <p style="margin: 22px 0 0; font-size: 13px; color: #3f4e62;">
+          Want a faster chat? Message us on <a href="https://m.me/empressnco" style="color: #031D3E; font-weight: 600;">Messenger</a> or call/text <a href="tel:+639167347200" style="color: #031D3E; font-weight: 600;">+63 916 734 7200</a> with your reference code.
+        </p>
+      </div>
+    </div>
+  `.trim();
+
+  try {
+    const response = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${resendApiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        from: fromAddress,
+        to: [customerEmail],
+        subject: `Inquiry Received (${referenceCode}) — Empress and Co.`,
+        html,
+      }),
+      signal: AbortSignal.timeout(RESEND_TIMEOUT_MS),
+    });
+    if (!response.ok) {
+      console.error('Customer receipt email failed with status:', response.status);
+      return false;
+    }
+    return true;
+  } catch (error) {
+    console.error(
+      'Customer receipt email request error:',
       error instanceof Error ? error.name : 'unknown'
     );
     return false;
@@ -708,8 +829,14 @@ Deno.serve(async (req: Request) => {
     );
   }
 
-  // Optional admin notification — never fails the inquiry save if unset or failing.
-  await sendAdminNotificationEmail(data, referenceCode);
+  // Optional admin notification + customer receipt — never fails the inquiry save.
+  const customerEmail = extractValidEmail(data.contactInfo);
+  await Promise.allSettled([
+    sendAdminNotificationEmail(data, referenceCode, customerEmail),
+    customerEmail
+      ? sendCustomerReceiptEmail(data, referenceCode, customerEmail)
+      : Promise.resolve(false),
+  ]);
 
   return jsonResponse(
     {

@@ -61,6 +61,9 @@ function normalizePayload(input: BookingInquiryInput): BookingInquiryInput {
   if (trimmedStartTime) {
     normalized.eventStartTime = trimmedStartTime;
   }
+  if (typeof input.sessionHours === 'number' && Number.isInteger(input.sessionHours) && input.sessionHours >= 5) {
+    normalized.sessionHours = input.sessionHours;
+  }
   return normalized;
 }
 
@@ -229,6 +232,7 @@ export async function submitBookingInquiry(
       event_type: payload.eventType,
       event_date: payload.eventDate,
       event_start_time: payload.eventStartTime ?? null,
+      session_hours: payload.sessionHours ?? null,
       event_location: payload.eventLocation,
       expected_guests: payload.expectedGuests,
       preferred_service: payload.preferredService,

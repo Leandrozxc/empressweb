@@ -286,14 +286,23 @@ describe('PortfolioPage & Lightbox', () => {
     ).toBeInTheDocument();
     expect(screen.getByText(/university events · 5 photos/i)).toBeInTheDocument();
 
-    // Renders ONLY UC Tourism's 5 approved documentation photos (no other events, no Soft Copies)
-    const galleryImgs = screen.getAllByRole('img');
+    // Renders ONLY UC Tourism's 5 approved live documentation photos inside the docs section
+    // (no other events, no Soft Copies), plus its matching custom prints inline in #event-custom-prints.
+    const ucHeading = screen.getByRole('heading', {
+      level: 1,
+      name: /college of tourism masquerade ball/i,
+    });
+    const docsSection = ucHeading.closest('section')!.nextElementSibling as HTMLElement;
+    const galleryImgs = within(docsSection).getAllByRole('img');
     expect(galleryImgs).toHaveLength(5);
     galleryImgs.forEach((img) => {
       const src = img.getAttribute('src') ?? '';
       expect(src).toMatch(/^\/gallery\/documentations\/doc-uc-tourism-0[1-5]\.webp$/);
       expect(src).not.toContain('/soft-copies/');
     });
+    const printsSection = document.getElementById('event-custom-prints')!;
+    expect(printsSection).toBeInTheDocument();
+    expect(within(printsSection).getAllByRole('img').length).toBeGreaterThanOrEqual(1);
 
     // Clicking a photo opens Lightbox scoped to this event (01 / 05)
     fireEvent.click(screen.getByRole('button', { name: /open photo 1 of 5/i }));
@@ -382,16 +391,24 @@ describe('PortfolioPage & Lightbox', () => {
     expect(screen.getByText(/university events · 5 photos · live coverage/i)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /view matching custom prints/i })).toHaveAttribute(
       'href',
-      '/portfolio?category=University%20Events#custom-print-archive',
+      '#event-custom-prints',
     );
 
-    const galleryImgs = screen.getAllByRole('img');
+    const psychHeading = screen.getByRole('heading', {
+      level: 1,
+      name: /psychology enchanted reverie/i,
+    });
+    const docsSection = psychHeading.closest('section')!.nextElementSibling as HTMLElement;
+    const galleryImgs = within(docsSection).getAllByRole('img');
     expect(galleryImgs).toHaveLength(5);
     galleryImgs.forEach((img) => {
       expect(img.getAttribute('src')).toMatch(/^\/gallery\/documentations\/doc-psych-0[1-5]\.webp$/);
       expect(img.className).toMatch(/\bobject-cover\b/);
       expect(img.parentElement!.className).toMatch(/aspect-\[5\/4\]/);
     });
+    const printsSection = document.getElementById('event-custom-prints')!;
+    expect(printsSection).toBeInTheDocument();
+    expect(within(printsSection).getAllByRole('img')).toHaveLength(4);
   });
 
   it('renders portrait-only live Supabase galleries uncropped in aspect-[2/3] object-contain frames', async () => {
@@ -800,5 +817,40 @@ describe('PortfolioPage & Lightbox', () => {
     kffImgs.forEach((img) => {
       expect(img.getAttribute('src')).toMatch(/^\/gallery\/documentations\/doc-kff-0[1-5]\.webp$/);
     });
+  });
+
+  it('supports print format filtering on /portfolio, inline matching prints + Copy Event Link on /portfolio/:slug, and Request similar layout handoff', async () => {
+    mockedFetchPublished.mockResolvedValue({ events: [], source: 'unconfigured' });
+    renderPortfolioPage('/portfolio');
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: /event\s*portfolio/i }),
+    ).toBeInTheDocument();
+
+    // Filter custom print archive to 4×6 Landscape Cards only (2 items)
+    fireEvent.click(screen.getByRole('button', { name: /4×6 landscape cards \(2\)/i }));
+    await waitFor(() => {
+      expect(screen.getByText('02 Prints')).toBeInTheDocument();
+    });
+    const layoutLinks = screen.getAllByRole('link', { name: /request similar layout/i });
+    expect(layoutLinks.length).toBe(2);
+    expect(layoutLinks[0].getAttribute('href')).toContain('service=4%C3%976+Landscape+Keepsake+Cards');
+
+    // Open Lightbox on 4×6 card and confirm Request Similar Layout link exists inside dialog
+    fireEvent.click(screen.getAllByRole('button', { name: /view 4×6 landscape card/i })[0]);
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getAllByRole('link', { name: /request similar layout/i }).length).toBeGreaterThanOrEqual(1);
+    fireEvent.keyDown(window, { key: 'Escape' });
+
+    // EventDocumentationPage shows Copy Event Link and inline matching custom prints section
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.assign(navigator, { clipboard: { writeText } });
+    renderPortfolioPage('/portfolio/talisay-city-lgbt-white-party');
+    const copyBtn = await screen.findByRole('button', { name: /copy event link/i });
+    fireEvent.click(copyBtn);
+    await waitFor(() => {
+      expect(writeText).toHaveBeenCalled();
+    });
+    expect(screen.getByText(/print designs from this event\./i)).toBeInTheDocument();
   });
 });

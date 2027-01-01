@@ -218,6 +218,20 @@ export function AboutPage() {
                   ) : null}
                   <li className="flex flex-col gap-1 border-b border-border-light py-4 sm:flex-row sm:items-center sm:justify-between">
                     <span className="font-sans text-xs font-medium uppercase tracking-[0.14em] text-gold-ink">
+                      Messenger
+                    </span>
+                    <a
+                      href={contact.messengerUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-11 items-center gap-1 font-sans text-sm text-navy no-underline underline-offset-4 hover:text-gold-ink hover:underline sm:min-h-0"
+                    >
+                      Message us on Messenger
+                      <ArrowUpRight className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} aria-hidden="true" />
+                    </a>
+                  </li>
+                  <li className="flex flex-col gap-1 border-b border-border-light py-4 sm:flex-row sm:items-center sm:justify-between">
+                    <span className="font-sans text-xs font-medium uppercase tracking-[0.14em] text-gold-ink">
                       Facebook
                     </span>
                     <a
