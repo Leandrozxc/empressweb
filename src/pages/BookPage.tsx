@@ -12,6 +12,7 @@ import {
   Info,
   Mail,
   Phone,
+  Printer,
   RotateCw,
 } from 'lucide-react';
 import { getTodayManilaIsoDate, useBookingForm } from '@/hooks/useBookingForm';
@@ -473,7 +474,7 @@ export function BookPage() {
               </div>
 
               {/* Top 1-tap Social DM Fast-Lane */}
-              <div className="mb-6 rounded-xs border border-border-light-strong bg-ivory-alt p-5 sm:p-6">
+              <div className="no-print mb-6 rounded-xs border border-border-light-strong bg-ivory-alt p-5 sm:p-6">
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <p className="font-sans text-xs font-medium uppercase tracking-[0.14em] text-gold-ink">
@@ -675,7 +676,7 @@ export function BookPage() {
                         ) : null}
 
                         {submittedInquiry ? (
-                          <div className="mt-5 flex flex-wrap gap-2.5">
+                          <div className="no-print mt-5 flex flex-wrap gap-2.5">
                             <button
                               type="button"
                               onClick={handleCopySummary}
@@ -711,6 +712,14 @@ export function BookPage() {
                               <CalendarPlus className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
                               Save Tentative Reminder
                             </a>
+                            <button
+                              type="button"
+                              onClick={() => window.print()}
+                              className="empress-press inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xs border border-border-light-strong bg-ivory px-4 font-sans text-xs font-medium uppercase tracking-[0.12em] text-navy hover:border-navy"
+                            >
+                              <Printer className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+                              Print / Save PDF
+                            </button>
                           </div>
                         ) : null}
                         <p className="sr-only" aria-live="polite">
@@ -774,7 +783,7 @@ export function BookPage() {
                           </div>
                         )}
 
-                        <div className="mt-8 flex flex-wrap gap-3.5">
+                        <div className="no-print mt-8 flex flex-wrap gap-3.5">
                           <Button
                             type="button"
                             variant="outline-dark"

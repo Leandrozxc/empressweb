@@ -106,11 +106,10 @@ export async function submitBookingInquiry(
   }
 
   // Reuse caller-supplied referenceCode across retries so network drops stay idempotent.
-  let referenceCode = options?.referenceCode || generateReferenceCode('EMP');
+  const referenceCode = options?.referenceCode || generateReferenceCode('EMP');
 
-  // 1. Preferred path: server-side validation, DB insert, and optional Resend notification.
-  let fallbackReason: 'not-found' | 'network' | null = null;
-
+  // Public inquiries submit exclusively through the rate-limited Edge Function.
+  // Direct anon PostgREST INSERT on booking_inquiries is revoked for abuse protection.
   try {
     const requestBody: Record<string, unknown> = { ...payload, referenceCode };
     if (options?.honeypot) {
@@ -181,107 +180,57 @@ export async function submitBookingInquiry(
         }
 
         if (status === 404) {
-          // Edge Function undeployed: fall back to direct anon insert under strict RLS.
-          fallbackReason = 'not-found';
-        } else {
-          // Do NOT fall back on arbitrary 5xx or other 4xx responses to avoid duplicate
-          // rows if the DB insert succeeded before a downstream step (e.g. email) failed.
-          const parsed = await readErrorBody(response);
           return {
             success: false,
             mode: 'edge-function',
             message:
-              parsed?.message ||
-              'We could not process your inquiry right now. Please try again shortly.',
+              'Unable to reach the inquiry service right now. Please retry in a moment or message us directly on Messenger or phone.',
           };
         }
-      } else if (
-        errorName === 'FunctionsFetchError' ||
-        errorName === 'FunctionsRelayError'
-      ) {
-        fallbackReason = 'network';
-      } else {
+
+        // Do NOT fall back on arbitrary 5xx or other 4xx responses to avoid duplicate
+        // rows if the DB insert succeeded before a downstream step (e.g. email) failed.
+        const parsed = await readErrorBody(response);
         return {
           success: false,
           mode: 'edge-function',
           message:
+            parsed?.message ||
             'We could not process your inquiry right now. Please try again shortly.',
         };
       }
+
+      if (
+        errorName === 'FunctionsFetchError' ||
+        errorName === 'FunctionsRelayError'
+      ) {
+        return {
+          success: false,
+          mode: 'edge-function',
+          message:
+            'Unable to reach the inquiry service right now. Please retry in a moment or message us directly on Messenger or phone.',
+        };
+      }
+
+      return {
+        success: false,
+        mode: 'edge-function',
+        message:
+          'We could not process your inquiry right now. Please try again shortly.',
+      };
     }
   } catch {
-    fallbackReason = 'network';
-  }
-
-  if (!fallbackReason) {
     return {
       success: false,
       mode: 'edge-function',
-      message: 'We could not process your inquiry right now. Please try again shortly.',
+      message:
+        'Unable to reach the inquiry service right now. Please retry in a moment or message us directly on Messenger or phone.',
     };
   }
 
-  // 2. Fallback path: direct INSERT into booking_inquiries under strict anon RLS.
-  // Do NOT chain .select() because anon has INSERT-only permission (no SELECT policy).
-  const insertWithCode = (code: string) =>
-    client.from('booking_inquiries').insert({
-      reference_code: code,
-      client_name: payload.clientName,
-      contact_info: payload.contactInfo,
-      event_name: payload.eventName,
-      event_type: payload.eventType,
-      event_date: payload.eventDate,
-      event_start_time: payload.eventStartTime ?? null,
-      session_hours: payload.sessionHours ?? null,
-      event_location: payload.eventLocation,
-      expected_guests: payload.expectedGuests,
-      preferred_service: payload.preferredService,
-      additional_requirements: payload.additionalRequirements ?? null,
-      status: 'new',
-      admin_notes: null,
-    });
-
-  try {
-    let { error: insertError } = await insertWithCode(referenceCode);
-
-    if (insertError?.code === '23505') {
-      if (fallbackReason === 'network') {
-        // The Edge Function likely committed this exact reference_code before the
-        // response dropped. Treat as idempotent success rather than creating a duplicate row.
-        return {
-          success: true,
-          referenceId: referenceCode,
-          mode: 'supabase',
-          message:
-            'Thank you for inquiring with Empress and Co. Your inquiry has been received and our team will review it shortly.',
-        };
-      }
-      referenceCode = generateReferenceCode('EMP');
-      ({ error: insertError } = await insertWithCode(referenceCode));
-    }
-
-    if (insertError) {
-      return {
-        success: false,
-        mode: 'supabase',
-        message:
-          'We could not save your inquiry right now. Please double-check your details and try again.',
-      };
-    }
-
-    return {
-      success: true,
-      referenceId: referenceCode,
-      mode: 'supabase',
-      message:
-        'Thank you for inquiring with Empress and Co. Your inquiry has been saved and our team will review it shortly.',
-    };
-  } catch {
-    return {
-      success: false,
-      mode: 'supabase',
-      message:
-        'Unable to reach the inquiry service right now. Please check your connection and try again.',
-    };
-  }
+  return {
+    success: false,
+    mode: 'edge-function',
+    message: 'We could not process your inquiry right now. Please try again shortly.',
+  };
 }

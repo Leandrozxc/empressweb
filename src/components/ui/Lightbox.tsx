@@ -268,7 +268,7 @@ export function Lightbox({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0, transition: { duration: prefersReducedMotion ? 0.12 : 0.16, ease: EASE_OUT } }}
           transition={{ duration: prefersReducedMotion ? 0.14 : 0.22, ease: EASE_OUT }}
-          className="fixed inset-0 z-50 flex flex-col bg-navy/[0.97] text-ink-on-dark"
+          className="fixed inset-0 z-50 flex flex-col overscroll-contain bg-navy/[0.97] text-ink-on-dark"
           onClick={(event) => {
             if (event.target === event.currentTarget && !isZoomed) {
               onClose();
@@ -281,7 +281,7 @@ export function Lightbox({
           </p>
 
           {/* Minimal hairline top bar */}
-          <div className="flex shrink-0 items-center justify-between gap-4 border-b border-border-dark px-5 py-3.5 sm:px-8">
+          <div className="flex shrink-0 items-center justify-between gap-4 border-b border-border-dark px-5 py-3.5 pt-[max(0.875rem,env(safe-area-inset-top,0px))] sm:px-8">
             <div className="min-w-0">
               <p className="truncate font-serif text-lg font-normal text-ink-on-dark sm:text-xl">
                 {currentItem.eventTitle}
@@ -470,7 +470,7 @@ export function Lightbox({
           </div>
 
           {/* Stable anchored caption + thumbnail strip / mobile navigation */}
-          <div className="shrink-0 border-t border-border-dark bg-navy px-5 py-3 sm:px-8">
+          <div className="shrink-0 border-t border-border-dark bg-navy px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] sm:px-8">
             {currentItem.altText ? (
               <p
                 aria-hidden="true"

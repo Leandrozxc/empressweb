@@ -34,8 +34,7 @@
 - **Graceful Fallback:** If Supabase env vars are not configured yet (e.g., local preview), `portfolioService` returns an empty published dataset and `bookingService` performs full validation and returns a clear `local-preview` status without crashing the UI.
 - **Inquiry Submission Path:**
   1. Client validates with Zod and calls `submitBookingInquiry(input)`.
-  2. Preferred path: invokes Supabase Edge Function `submit-booking-inquiry` (server-side validation + DB insert + optional Resend admin email alert).
-  3. Direct DB fallback (if Edge Function is unavailable): inserts directly into `booking_inquiries` via strict RLS `INSERT`-only policy for `anon`.
+  2. Public inquiries submit exclusively through the Supabase Edge Function `submit-booking-inquiry` (honeypot, IP rate limit, server-side validation, idempotent `23505`, DB insert via privileged role, and optional Resend admin/customer email). Direct `anon` PostgREST `INSERT` on `public.booking_inquiries` is revoked.
 - **Database Tables (v1 active):** `booking_inquiries`, `portfolio_events`, `portfolio_photos`.
 - **Database Tables (future-ready, locked by RLS):** `admin_profiles`, `client_galleries`, `organization_frames`.
 - **Storage Bucket:** `portfolio-media` (public read for published portfolio photography; admin-only write).
